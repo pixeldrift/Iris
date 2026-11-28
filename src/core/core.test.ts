@@ -3,6 +3,7 @@ import { addDays, dayHint, dayLabel, diffDays, fromISO, MONTHS, monthGrid, ordin
 import { fuzzyRank, fuzzyScore, sameName } from './fuzzy'
 import { canReparent, descendantIds, pathLabel, placeInTree } from './folders'
 import { setDayEnds, graceToday } from './dayend'
+import { normalizeTask, withoutHabit } from './normalize'
 import { groupLook, MAX_DOTS } from './looks'
 import { groupOfKey, instancesOf, realId } from './instances'
 import { completedDateMatches, filterTasks, isLate, isOverdue, scopeMatcher, formatTime, habitStreak, sortTasks, urgencyForDue, weightOf } from './tasks'
@@ -280,7 +281,7 @@ describe('repeating items never carry forward', () => {
   const base = seedData().tasks[0]
   const series = [
     { ...base, kind: 'task' as const, repeat: { freq: 'daily' as const, interval: 1, from: '2026-10-01' }, day: '2026-10-01', status: 'todo' as const, rollover: true },
-    { ...base, kind: 'habit' as const, repeat: null, day: '2026-10-01', status: 'todo' as const, rollover: true },
+    { ...base, kind: 'task' as const, repeat: { freq: 'daily' as const, interval: 1, from: '2026-10-01' }, day: '2026-10-01', status: 'todo' as const, rollover: true },
     { ...base, kind: 'task' as const, repeat: { freq: 'weekly' as const, interval: 1, from: '2026-10-01', byDay: [1] }, day: null, status: 'todo' as const, rollover: true },
   ]
   it('is never moved to a later day, however many days pass, and never multiplies', () => {
@@ -361,13 +362,13 @@ describe('ordinals', () => {
   })
 })
 
-describe('events and habits', () => {
+describe('events and repeating tasks', () => {
   it('formats times', () => {
     expect([formatTime('15:30'), formatTime('09:00'), formatTime('00:05'), formatTime('12:00')]).toEqual(['3:30 pm', '9 am', '12:05 am', '12 pm'])
   })
   const habit = (log: string[], days: number[] | null = null) => ({
     ...seedData().tasks[0],
-    kind: 'habit' as const,
+    kind: 'task' as const,
     log,
     day: null,
     repeat: days ? { freq: 'weekly' as const, interval: 1, byDay: days, from: '2026-03-01' } : { freq: 'daily' as const, interval: 1, from: '2026-03-01' },
@@ -482,7 +483,7 @@ describe('quick add', () => {
     expect(p('Team meeting 3-4:30pm tomorrow')).toMatchObject({ title: 'Team meeting', time: '15:00', endTime: '16:30', day: '2026-10-28' })
   })
   it('repeats', () => {
-    expect(p('Stretch every day')).toMatchObject({ title: 'Stretch', kind: 'habit', repeat: { freq: 'daily', interval: 1 } })
+    expect(p('Stretch every day')).toMatchObject({ title: 'Stretch', kind: 'task', repeat: { freq: 'daily', interval: 1 } })
     expect(p('Yoga every mon/wed/fri 7am')).toMatchObject({ title: 'Yoga', time: '07:00', repeat: { freq: 'weekly', byDay: [1, 3, 5] } })
     expect(p('Water plants every 2 weeks').repeat).toMatchObject({ freq: 'weekly', interval: 2 })
     expect(p('Pay rent every month on the 1st').repeat).toMatchObject({ freq: 'monthly', monthDay: 1 })
@@ -539,7 +540,6 @@ describe('search', () => {
     expect(hit(`${due.getDate()}${ordinalSuffix(due.getDate())}`)).toContain('Lab report: osmosis')
   })
   it('knows kinds and states', () => {
-    expect(hit('habit')).toContain('Morning stretch')
     expect(hit('bloomed')).toContain('Water the ferns')
   })
 })
@@ -1294,5 +1294,18 @@ describe('where an item in several groups shows', () => {
   it('while a group is viewed, only the places inside it show', () => {
     expect(instancesOf({ id: 't', folderIds: ['c', 'b'] }, folders, { type: 'folder', id: 'a' })).toEqual([{ key: 't@b', folderId: 'b' }])
     expect(instancesOf({ id: 't', folderIds: ['c', 'b'] }, folders, { type: 'all' }).length).toBe(2)
+  })
+})
+
+describe('habits are repeating tasks', () => {
+  it('an older habit becomes a task that repeats (every day, or on the weekdays it ran), and anything else is left alone', () => {
+    const made = new Date(2026, 2, 4).getTime()
+    expect(withoutHabit({ kind: 'habit', createdAt: made, repeat: null, days: null })).toMatchObject({ kind: 'task', repeat: { freq: 'daily', interval: 1, from: '2026-03-04' }, days: null })
+    expect(withoutHabit({ kind: 'habit', createdAt: made, repeat: null, days: [1, 3] })).toMatchObject({ kind: 'task', repeat: { freq: 'weekly', byDay: [1, 3] } })
+    const own = { freq: 'weekly', interval: 2, from: '2026-01-01' }
+    expect(withoutHabit({ kind: 'habit', createdAt: made, repeat: own })).toMatchObject({ kind: 'task', repeat: own })
+    const plain = { kind: 'list', repeat: null }
+    expect(withoutHabit(plain)).toBe(plain)
+    expect(normalizeTask({ id: 'x', kind: 'habit', createdAt: made }).kind).toBe('task')
   })
 })

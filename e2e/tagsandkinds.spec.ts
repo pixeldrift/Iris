@@ -11,7 +11,7 @@ test.describe('quick add hints, tags and repeats', () => {
     await page.keyboard.press('n')
     const box = page.locator('div.glass-strong').filter({ has: page.getByLabel('New item') }).first()
     const heights: number[] = []
-    for (const k of ['Task', 'Event', 'Habit', 'List', 'Idea']) {
+    for (const k of ['Task', 'Event', 'List', 'Idea']) {
       await page.getByRole('radiogroup', { name: 'Type' }).getByRole('radio', { name: k }).click()
       heights.push(Math.round((await box.boundingBox())!.height))
     }

@@ -123,7 +123,7 @@ export function parseQuickAdd(
   let dueMode = false
 
   // "idea: ...", "list: ..." etc
-  let r = take(t, /^\s*(task|event|habit|list|idea|notion)\s*:\s*/i)
+  let r = take(t, /^\s*(task|event|list|idea|notion)\s*:\s*/i)
   if (r.m) {
     out.kind = (r.m[1].toLowerCase() === 'notion' ? 'idea' : r.m[1].toLowerCase()) as TaskKind
     t = ` ${r.rest.trim()} `
@@ -435,7 +435,7 @@ export function parseQuickAdd(
   }
   if (rec) {
     rec.from = out.day ?? out.due ?? todayISO
-    if (out.kind !== 'event' && !out.kind) out.kind = start ? 'event' : 'habit'
+    if (out.kind !== 'event' && !out.kind) out.kind = start ? 'event' : 'task'
     if (start && !out.day) out.day = rec.from
     out.repeat = rec
     chip('repeat', describeRecurrence(rec))

@@ -2,7 +2,6 @@ import { effectiveUrgency } from '../core/tasks'
 import type { Task } from '../core/types'
 import { SegmentedToggle } from './SegmentedToggle'
 import { ListEditor } from './ListEditor'
-import { ReminderField } from './ReminderField'
 import { RecentStrip, RepeatField, ScheduleFields } from './KindFields'
 import { useEffect, useRef, useState } from 'react'
 import { allLinks } from '../core/people'
@@ -154,14 +153,12 @@ function ProgressBox({ task, onUseList }: { task: Task; onUseList: () => void })
 
 /**
  * Something to do (or be at, or keep doing), in the order people reach for things: where it belongs, when it is due, the reminder, then the
- * rest. The type only decides which of these show (it is a layout, not a category): a list adds its entries, a habit leaves out the dates
- * and opens its repeats.
+ * rest. The type only decides which of these show (it is a layout, not a category): a list adds its entries.
  */
 function TaskLayout({ task, links }: { task: Task; links: { href: string; label: string; who: string }[] }) {
   const update = useStore((s) => s.updateTask)
-  const habit = task.kind === 'habit'
   const list = task.kind === 'list'
-  const [repeatOpen, setRepeatOpen] = useState(() => !!task.repeat || habit)
+  const [repeatOpen, setRepeatOpen] = useState(() => !!task.repeat)
   const [focusListEntry, setFocusListEntry] = useState(false)
   const imageCount = task.images?.length || (task.image ? 1 : 0)
   const whenSummary = [task.day || task.due, task.time || task.dueTime].filter(Boolean).join(' · ')
@@ -179,24 +176,15 @@ function TaskLayout({ task, links }: { task: Task; links: { href: string; label:
         </div>
       )}
       <TagsBox task={task} />
-      {!habit && (
-        <Box title="When" icon={<IconCalendar size={13} />} startOpen={!list || !!(task.day || task.due || task.time || task.dueTime || task.repeat)} summary={whenSummary || (task.repeat ? describeRecurrence(task.repeat) : 'Not scheduled')}>
-          <ScheduleFields task={task} />
-          {task.kind !== 'list' && (
-            <Twirl title="Repeat" icon={<IconRepeat size={13} />} summary={task.repeat ? describeRecurrence(task.repeat) : undefined} open={repeatOpen} onToggle={() => setRepeatOpen((o) => !o)}>
-              <RepeatField task={task} />
-              {!!task.repeat && <RecentStrip task={task} />}
-            </Twirl>
-          )}
-        </Box>
-      )}
-      {habit && (
-        <Box title="Repeat" icon={<IconRepeat size={13} />} summary={task.repeat ? describeRecurrence(task.repeat) : 'Not repeating'}>
-          <RepeatField task={task} />
-          <RecentStrip task={task} />
-          <ReminderField task={task} />
-        </Box>
-      )}
+      <Box title="When" icon={<IconCalendar size={13} />} startOpen={!list || !!(task.day || task.due || task.time || task.dueTime || task.repeat)} summary={whenSummary || (task.repeat ? describeRecurrence(task.repeat) : 'Not scheduled')}>
+        <ScheduleFields task={task} />
+        {task.kind !== 'list' && (
+          <Twirl title="Repeat" icon={<IconRepeat size={13} />} summary={task.repeat ? describeRecurrence(task.repeat) : undefined} open={repeatOpen} onToggle={() => setRepeatOpen((o) => !o)}>
+            <RepeatField task={task} />
+            {!!task.repeat && <RecentStrip task={task} />}
+          </Twirl>
+        )}
+      </Box>
       <Box title="Where" icon={<IconPin size={13} />} startOpen={!list || !!task.place} summary={task.place || 'No location'}>
         <PlaceField task={task} />
       </Box>

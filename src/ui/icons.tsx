@@ -295,7 +295,7 @@ export const IconTask = (p: P) => (
   </Svg>
 )
 export function KindIcon({ kind, size = 14 }: { kind: string; size?: number }) {
-  return kind === 'event' ? <IconCalendar size={size} /> : kind === 'habit' ? <IconRepeat size={size} /> : kind === 'list' ? <IconList size={size} /> : kind === 'idea' ? <IconThought size={size} /> : <IconTask size={size} />
+  return kind === 'event' ? <IconCalendar size={size} /> : kind === 'list' ? <IconList size={size} /> : kind === 'idea' ? <IconThought size={size} /> : <IconTask size={size} />
 }
 
 export const IconChart = (p: P) => (

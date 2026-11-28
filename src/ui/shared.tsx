@@ -38,7 +38,6 @@ export function CountBubble({ n, className = '' }: { n: number; className?: stri
 export const KINDS = [
   { id: 'task', label: 'Task', hint: 'Something to get done.' },
   { id: 'event', label: 'Event', hint: 'Happens at a set time or place.' },
-  { id: 'habit', label: 'Habit', hint: 'Repeats, aiming for consistency.' },
   { id: 'list', label: 'List', hint: 'Things to check off, like groceries.' },
   { id: 'idea', label: 'Idea', hint: 'A passing thought, link or scribble to keep for later. No dates, no fuss.' },
 ] as const
@@ -146,7 +145,7 @@ export function ItemBadges({ task, max = 3, progress = true }: { task: Task; max
   const out: { key: string; label: string; node: React.ReactNode }[] = []
   if ((task.remindAt !== null && !task.reminded) || (task.dueRemindAt != null && !task.dueReminded) || (task.alerts?.length ?? 0) > 0) out.push({ key: 'bell', label: 'Reminder set', node: <IconBell size={11} /> })
   const streak = habitStreak(task)
-  if (task.repeat || task.kind === 'habit')
+  if (task.repeat)
     out.push({ key: 'repeat', label: streak > 0 ? `Repeats, ${streak} in a row` : 'Repeats', node: <><IconRepeat size={11} />{streak > 0 && <span className="tabular-nums">{streak}</span>}</> })
   if (task.kind === 'list' && task.listStyle === 'check' && task.items.length > 0) out.push({ key: 'list', label: 'Checklist', node: <span className="tabular-nums">{task.items.filter((i) => i.done).length}/{task.items.length}</span> })
   else if (progress && hasProgress(task.kind) && task.status !== 'done' && progressOf(task) > 0) out.push({ key: 'progress', label: `${progressOf(task)}% done`, node: <span className="tabular-nums">{task.tally ? `${task.tally.done}/${task.tally.total}` : `${progressOf(task)}%`}</span> })

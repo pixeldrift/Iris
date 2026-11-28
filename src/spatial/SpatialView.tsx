@@ -687,9 +687,11 @@ export default function SpatialView() {
           <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex items-end justify-between gap-2">
             <span className="pointer-events-auto flex flex-wrap items-center gap-1.5">
               {!simple && !wall && (
-                <button type="button" onClick={() => scene.current?.recenter()} className="whitespace-nowrap rounded-full bg-white/80 px-3.5 py-1.5 text-sm text-ink-soft shadow-md backdrop-blur transition hover:bg-white">
-                  Recenter
-                </button>
+                <Tip label="Reset level: look straight ahead, level">
+                  <button type="button" aria-label="Reset level" onClick={() => scene.current?.recenter()} className="glass-soft grid h-10 w-10 touch-none select-none place-items-center rounded-full text-ink-soft transition hover:bg-white/80 active:scale-95">
+                    <IconLevel size={22} />
+                  </button>
+                </Tip>
               )}
               {wall && (
                 <button

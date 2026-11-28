@@ -82,8 +82,6 @@ export const createTasksSlice = (set: SetState, get: GetState): TasksSlice => ({
               next.dueReminded = false
             }
             // (a date or a time never changes what kind of item this is: that is only changed by choosing it)
-            // adding a repeat makes a plain task a habit (something you keep doing)
-            if (patch.repeat && !t.repeat && next.kind === 'task') next.kind = 'habit'
             return next
           }),
         })),

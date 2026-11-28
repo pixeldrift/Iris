@@ -23,7 +23,7 @@ export interface Recurrence {
   skip?: string[]
 }
 
-export type TaskKind = 'task' | 'idea' | 'list' | 'event' | 'habit'
+export type TaskKind = 'task' | 'idea' | 'list' | 'event'
 
 /** How a list's entries are marked: check boxes, bullets, or automatic numbers. */
 export type ListStyle = 'check' | 'bullet' | 'number'

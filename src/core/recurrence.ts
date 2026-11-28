@@ -89,10 +89,9 @@ export function prevOccurrence(r: Recurrence, from: string, anchor: string = r.f
   return null
 }
 
-/** The series a task follows: its own, or every day for a habit that has none yet. */
-export function repeatOf(t: Pick<Task, 'repeat' | 'kind' | 'createdAt'>): Recurrence | null {
-  if (t.repeat) return t.repeat
-  return t.kind === 'habit' ? { freq: 'daily', interval: 1, from: toISO(new Date(t.createdAt)) } : null
+/** The series a task follows, if it repeats. */
+export function repeatOf(t: Pick<Task, 'repeat'>): Recurrence | null {
+  return t.repeat ?? null
 }
 
 /** A task's own planned day, when set, moves where the series starts. */

@@ -4,7 +4,7 @@ import { describeRecurrence, repeatOf } from './recurrence'
 import { formatTime, isOverdue, plannedDate } from './tasks'
 import type { Folder, Person, Task } from './types'
 
-const KIND_WORDS: Record<string, string> = { task: 'task', event: 'event appointment', habit: 'habit routine', list: 'list', idea: 'idea thought' }
+const KIND_WORDS: Record<string, string> = { task: 'task', event: 'event appointment', list: 'list', idea: 'idea thought' }
 const STATUS_WORDS: Record<string, string> = { todo: 'seed todo', doing: 'growing doing in progress', done: 'bloomed done finished complete' }
 
 /** Words that describe a date the way someone might type it: "friday", "oct", "28", "28th", "tomorrow". */

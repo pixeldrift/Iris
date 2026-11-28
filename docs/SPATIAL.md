@@ -32,7 +32,7 @@ With very many tasks the card pictures are drawn smaller (over 120 tasks, then o
    position and whose quality comes from ARKit's tracking state. The layout's `anchor` fields are where persistent anchors attach.
 2. **Visual tracking (camera feature tracking):** *investigated, not built*; see below.
 3. **Motion tracking (implemented):** orientation only. We never integrate the accelerometer (it drifts within seconds and gives no
-   usable room-scale position). We use the OS's fused orientation, relative to where you were facing on entry or last *Recenter*,
+   usable room-scale position). We use the OS's fused orientation, relative to where you were facing on entry or last *Reset level*,
    smoothed (more at small movements, less at large), with the screen-rotation correction. (An earlier version also nudged the heading
    toward the iOS compass; that was wrong and made the view spin steadily, so it was removed. Tests now hold a still phone, with a
    compass heading present, to under a thousandth of a radian over 1200 readings.) If events stop it drops to touch by itself and says so.
@@ -45,7 +45,7 @@ choose *Motion* / *Touch only*, the background (*Room* / *Camera* / *Photo*), an
 
 ## Known limits
 
-- Orientation only: you can turn and tilt, not walk. Heading can drift a little on some devices (use *Recenter*).
+- Orientation only: you can turn and tilt, not walk. Heading can drift a little on some devices (use *Reset level*).
 - "Lock to space" is not offered yet. Without world tracking the honest options are heading-based (approximate) or re-placing the
   pane each session; ARKit (native) is the real answer.
 - Not yet tested on a real iPhone: see the testing notes below.
@@ -84,7 +84,7 @@ feel and drift, camera in a home-screen app, GPU/battery/heat. Those need a pass
 
 ## Org-chart layout, radius and flat canvas
 - New layouts are drawn like an org chart: each group centred over its subgroups on the row below; top-level groups side by side across ~110 degrees, wrapping into bands. Panes stand upright (no lean).
-- **Radius** (Settings, default 200) is the cylinder the wall hangs on. Sizes and arc-length spacing never change: a smaller radius wraps the wall around you, a larger one flattens it. **View angle** and pinch zoom the lens. 3D / Flat, Recenter, Fit all and Clean up are always on the canvas.
+- **Radius** (Settings, default 200) is the cylinder the wall hangs on. Sizes and arc-length spacing never change: a smaller radius wraps the wall around you, a larger one flattens it. **View angle** and pinch zoom the lens. 3D / Flat, Reset level, Fit all and Clean up are always on the canvas.
 - **Flat** has no 3D or sensors: the same org chart on a plain canvas with connector curves; drag to pan, pinch or scroll to zoom, Fit button.
 - Stored layout key is now `lilac-spatial-v5` (old arrangements start afresh).
 

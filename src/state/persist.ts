@@ -1,6 +1,7 @@
 import { shapeFor } from '../core/folders'
 import { dropSampleCopies } from '../core/seed'
 import { eventStart } from '../core/reminders'
+import { withoutHabit } from '../core/normalize'
 import { applyAudio, DEFAULT_SETTINGS } from './defaults'
 import { SECTION_IDS } from './types'
 import type { Settings, State } from './types'
@@ -9,7 +10,7 @@ import type { PersistOptions } from 'zustand/middleware'
 /** How the store is saved to the device, and how an older save is brought up to date when the app loads. */
 export const persistOptions: PersistOptions<State, Partial<State>> = {
   name: 'lilac-v1',
-  version: 15,
+  version: 16,
   partialize: (s) => ({
     tasks: s.tasks,
     folders: s.folders,
@@ -53,7 +54,7 @@ export const persistOptions: PersistOptions<State, Partial<State>> = {
       p.tasks = (p.tasks ?? []).map((t) => {
         const start = new Date(t.createdAt ?? Date.now())
         const from = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`
-        if (t.kind === 'habit' && !t.repeat) {
+        if ((t.kind as string) === 'habit' && !t.repeat) {
           return { ...t, repeat: t.days?.length ? { freq: 'weekly' as const, interval: 1, byDay: t.days, from } : { freq: 'daily' as const, interval: 1, from }, days: null }
         }
         return { ...t, repeat: t.repeat ?? null }
@@ -73,6 +74,7 @@ export const persistOptions: PersistOptions<State, Partial<State>> = {
     p.settings = { ...DEFAULT_SETTINGS, ...(p.settings as Settings) }
     // (the old "complete past-due items" switch, which also finished tasks, is gone: nothing is finished for you unless you turn on events)
     if (from < 15) delete (p.settings as unknown as Record<string, unknown>).autoCompletePastDue
+    if (from < 16) p.tasks = (p.tasks ?? []).map((t) => withoutHabit(t as never) as typeof t)
     return p as State
   },
   merge: (persisted, current) => {

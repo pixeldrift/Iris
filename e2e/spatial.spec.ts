@@ -22,7 +22,7 @@ test.describe('spatial workspace', () => {
     await page.getByRole('button', { name: 'Start looking around' }).click() // (a desktop browser has no motion: it falls back to touch)
     await expect(intro(page).locator('canvas')).toBeVisible()
     await expect(page.getByText('Touch navigation', { exact: true })).toBeVisible({ timeout: 6000 })
-    await expect(page.getByRole('button', { name: 'Recenter' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Reset level' })).toBeVisible()
     // the tasks are all there for the keyboard and screen readers
     await expect(page.getByRole('list', { name: 'Tasks in your workspace' }).getByRole('button', { name: 'Pay rent' }).first()).toBeAttached()
   })
@@ -36,7 +36,7 @@ test.describe('spatial workspace', () => {
     await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.8, { steps: 8 })
     await page.mouse.up()
     await page.mouse.wheel(0, -300)
-    await page.getByRole('button', { name: 'Recenter' }).click()
+    await page.getByRole('button', { name: 'Reset level' }).click()
     // places are stored by id, apart from the tasks
     const layout = await page.evaluate(() => JSON.parse(localStorage.getItem('lilac-spatial-v5') ?? 'null')?.state?.layout)
     expect(Object.keys(layout.tasks).length).toBeGreaterThan(5)
@@ -87,7 +87,7 @@ test.describe('spatial workspace', () => {
     })
     await enter(page, 'Start looking around')
     await expect(page.getByText('Motion tracking', { exact: true })).toBeVisible({ timeout: 6000 })
-    await page.getByRole('button', { name: 'Recenter' }).click()
+    await page.getByRole('button', { name: 'Reset level' }).click()
     await page.setViewportSize({ width: 390, height: 700 }) // (turning the phone changes the window; it must stay put)
     await page.setViewportSize({ width: 700, height: 390 })
     await expect(intro(page).locator('canvas')).toBeVisible()
@@ -217,7 +217,7 @@ test.describe('spatial workspace', () => {
 
   test('fit, clean up and the 3D / Flat switch are always on the canvas', async ({ page }) => {
     await enter(page)
-    for (const n of ['Fit all', 'Clean up', 'Recenter']) await expect(page.getByRole('button', { name: n })).toBeVisible()
+    for (const n of ['Fit all', 'Clean up', 'Reset level']) await expect(page.getByRole('button', { name: n })).toBeVisible()
     await expect(page.getByRole('radio', { name: '2D' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Back', exact: true })).toHaveCount(0)
     await page.getByRole('radio', { name: '2D' }).click()

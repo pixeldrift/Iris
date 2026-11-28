@@ -89,8 +89,7 @@ function nextOccurrence(r, from, anchor = r.from) {
   return null;
 }
 function repeatOf(t) {
-  if (t.repeat) return t.repeat;
-  return t.kind === "habit" ? { freq: "daily", interval: 1, from: toISO(new Date(t.createdAt)) } : null;
+  return t.repeat ?? null;
 }
 var anchorOf = (t) => t.day ?? repeatOf(t)?.from ?? toISO(new Date(t.createdAt));
 

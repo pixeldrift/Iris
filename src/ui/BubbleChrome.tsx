@@ -47,7 +47,7 @@ export function BubbleChrome({ task, r: radius, minExtras = 0, floor = 44, hideI
     extras.push({ key: 'bell', w: 13, node: <span title="Reminder set" role="img" aria-label="Reminder set" className="text-lilac-500"><IconBell size={13} /></span> })
   if (task.place.trim())
     extras.push({ key: 'pin', w: 13, node: <span title={task.place} role="img" aria-label={`At ${task.place}`} className="text-lilac-500"><IconPin size={13} /></span> })
-  if ((!!task.repeat || task.kind === 'habit') && habitStreak(task) > 0)
+  if (!!task.repeat && habitStreak(task) > 0)
     extras.push({ key: 'streak', w: 24, node: <span title={`${habitStreak(task)}-day streak`} className="flex items-center gap-0.5 text-[0.6rem] tabular-nums text-lilac-600">↻ {habitStreak(task)}</span> })
   if (task.kind === 'list')
     extras.push({

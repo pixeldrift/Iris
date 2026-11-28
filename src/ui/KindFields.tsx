@@ -210,7 +210,7 @@ export function RepeatField({ task }: { task: Task }) {
 
   return (
     <div>
-      <SegmentedToggle label="Repeat" value={active} options={PRESETS.filter((f) => f.id !== 'none' || task.kind !== 'habit')} onChange={choose} />
+      <SegmentedToggle label="Repeat" value={active} options={PRESETS} onChange={choose} />
       {r && active === 'custom' && (
         <div className="mt-2.5 space-y-2.5 rounded-2xl bg-white/35 p-3">
           <div className="flex items-center gap-2 text-sm text-ink-soft">

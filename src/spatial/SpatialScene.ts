@@ -1074,7 +1074,7 @@ export class SpatialScene {
       return
     }
     if (!this.grid) {
-      this.grid = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ map: gridTexture(), transparent: true, depthWrite: false, side: DoubleSide }))
+      this.grid = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ map: gridTexture(), transparent: true, depthWrite: false, side: DoubleSide, vertexColors: true }))
       this.grid.renderOrder = 0
       this.grid.frustumCulled = false
       this.scene.add(this.grid)
@@ -1087,9 +1087,15 @@ export class SpatialScene {
     const R = r + 0.6 * K
     const half = Math.min(420, Math.PI * r * 0.98)
     const nx = 96
-    const ny = 20
-    const yMax = 11 * K
+    const ny = 48
+    // (well past any group, up and down; the lines fade out gently toward the ends instead of stopping short)
+    const yMax = 30 * K
+    const fade = (t: number) => {
+      const k = Math.min(1, Math.max(0, (1 - Math.abs(t)) / 0.55)) // 1 until 45% of the way out, then down to 0 at the end
+      return k * k * (3 - 2 * k)
+    }
     const pos: number[] = []
+    const col: number[] = []
     const uv: number[] = []
     const idx: number[] = []
     for (let iy = 0; iy <= ny; iy++)
@@ -1097,6 +1103,7 @@ export class SpatialScene {
         const s = -half + (2 * half * ix) / nx
         const y = -yMax + (2 * yMax * iy) / ny
         pos.push(R * Math.sin(s / r), y, -R * Math.cos(s / r))
+        col.push(1, 1, 1, fade(y / yMax) * fade(s / half))
         uv.push(s / GRID_CELL, y / GRID_CELL)
       }
     for (let iy = 0; iy < ny; iy++)
@@ -1108,6 +1115,7 @@ export class SpatialScene {
       }
     const g = this.grid.geometry as BufferGeometry
     g.setAttribute('position', new Float32BufferAttribute(pos, 3))
+    g.setAttribute('color', new Float32BufferAttribute(col, 4))
     g.setAttribute('uv', new Float32BufferAttribute(uv, 2))
     g.setIndex(idx)
     g.computeBoundingSphere()
