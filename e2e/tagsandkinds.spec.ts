@@ -50,7 +50,7 @@ test.describe('quick add hints, tags and repeats', () => {
     expect(t.tagOrder![0]).toBe(t.personIds[0]) // (the person first, as added, though groups used to come first)
   })
 
-  test('adding a repeat makes the task a habit', async ({ page }) => {
+  test('adding a repeat keeps it a task, now with a repeat', async ({ page }) => {
     await page.keyboard.press('n')
     await page.keyboard.type('Stretch')
     await page.keyboard.press('Enter')
@@ -58,7 +58,8 @@ test.describe('quick add hints, tags and repeats', () => {
     expect((await taskNamed(page, 'Stretch'))?.kind).toBe('task')
     await dialog.getByRole('button', { name: /^Repeat/ }).click()
     await dialog.getByRole('radio', { name: 'Daily' }).click()
-    await expect.poll(async () => (await taskNamed(page, 'Stretch'))?.kind).toBe('habit')
+    await expect.poll(async () => (await taskNamed(page, 'Stretch'))?.repeat?.freq).toBe('daily')
+    expect((await taskNamed(page, 'Stretch'))?.kind).toBe('task')
   })
 
   test('the default stages are Not started, In progress and Completed', async ({ page }) => {

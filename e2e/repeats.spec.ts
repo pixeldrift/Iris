@@ -23,7 +23,7 @@ test.describe('repeats that end, and skipping one', () => {
       return !!r?.until && r.count === undefined
     }).toBe(true)
     await expect(page.getByText(/^Every day, until /)).toBeVisible()
-    await page.getByRole('radio', { name: 'Never' }).click()
+    await page.getByRole('radiogroup', { name: 'Ends' }).getByRole('radio', { name: 'Never' }).click()
     await expect.poll(async () => {
       const r = (await taskNamed(page, 'Feed the starter'))?.repeat
       return !!r && r.until === undefined && r.count === undefined
