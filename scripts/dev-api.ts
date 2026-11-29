@@ -111,6 +111,16 @@ async function mockAuth(req: Request, path: string): Promise<Response> {
     if (u) u.unverified = false
     return json({ status: true, user: null })
   }
+  if (path === '/change-password' && req.method === 'POST') {
+    const s = sessionOf(req)
+    if (!s) return json({ message: 'Unauthorized' }, 401)
+    const b = (await req.json()) as { currentPassword?: string; newPassword?: string; revokeOtherSessions?: boolean }
+    if (s.user.password !== b.currentPassword) return json({ message: 'Invalid password', code: 'INVALID_PASSWORD' }, 400)
+    if ((b.newPassword ?? '').length < 8) return json({ message: 'Password too short', code: 'PASSWORD_TOO_SHORT' }, 400)
+    s.user.password = b.newPassword!
+    if (b.revokeOtherSessions) for (const [t, id] of sessions) if (id === s.user.id && t !== s.token) sessions.delete(t)
+    return json({ token: null, user: publicUser(s.user) })
+  }
   if (path === '/sign-out' && req.method === 'POST') {
     const s = sessionOf(req)
     if (s) sessions.delete(s.token)

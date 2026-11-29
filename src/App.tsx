@@ -6,6 +6,7 @@ import { applyAudio } from './state/store'
 import { Decor } from './ui/Decor'
 import { NameDialogHost } from './ui/NameDialog'
 import { FeedbackHost } from './ui/FeedbackDialog'
+import { PasswordHost } from './ui/PasswordDialog'
 import { DialogHost } from './ui/dialogs'
 import { DragLayer } from './ui/dnd'
 import { ContactPromptHost, PersonDialog } from './ui/PeopleDialogs'
@@ -162,6 +163,7 @@ export default function App() {
       <DialogHost />
       <NameDialogHost />
       <FeedbackHost />
+      <PasswordHost />
       <ToastHost />
       <UpdateBubble />
       <DragLayer />

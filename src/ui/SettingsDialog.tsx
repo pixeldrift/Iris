@@ -7,7 +7,8 @@ import { Modal } from './dialogs'
 import { MenuItem, Popover } from './Popover'
 import { applySpace, applyTheme, BASE_HUE, setScrubbing } from './theme'
 import { DATE_STYLES, deviceTimeZone, formatClock } from '../core/locale'
-import { accountsConfigured } from '../sync/auth'
+import { accountsConfigured, authClient } from '../sync/auth'
+import { openPasswordChange } from './PasswordDialog'
 import { openDanger } from './DangerZone'
 import { SegmentedToggle } from './SegmentedToggle'
 import { askNotify, notifyState } from './notify'
@@ -349,6 +350,21 @@ function LiveRange({ value, preview, commit, ...rest }: { value: number; preview
 }
 
 /** One place for the display, sound and notification options (also reachable from the icons at the top). */
+/** Account things, for someone who is signed in (asking for the session only happens where accounts are switched on). */
+function AccountGroup() {
+  const signedIn = !!authClient.useSession().data
+  if (!signedIn) return null
+  return (
+    <Group title="Account">
+      <div className="flex flex-wrap items-center gap-2 px-2 pb-1">
+        <button type="button" onClick={openPasswordChange} className="glass-soft rounded-full px-3.5 py-1.5 text-sm text-lilac-700 hover:bg-white/80">
+          Change password
+        </button>
+      </div>
+    </Group>
+  )
+}
+
 export function SettingsDialog() {
   const { open } = useSettingsDialog()
   const [crop, setCrop] = useState<{ top: number; right: number; bottom: number; left: number } | null>(null)
@@ -527,6 +543,7 @@ export function SettingsDialog() {
             </button>
           </div>
         </Group>
+        {accountsConfigured && <AccountGroup />}
         <div className="!mt-4 border-t border-danger/25" role="separator" />
         <Group title="Danger zone">
           <div className="flex gap-2 px-2 pb-1">

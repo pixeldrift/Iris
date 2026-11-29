@@ -45,6 +45,7 @@ test.describe('accounts', () => {
     // and the login no longer works
     await page.getByRole('button', { name: 'Sign in' }).click()
     const dialog = page.getByRole('dialog')
+    await page.waitForTimeout(700) // (it clears the password field as it opens: let it, then type)
     await expect(async () => {
       // (the dialog clears its password field as it opens; fill until it sticks)
       await dialog.getByPlaceholder('Email').fill(email)
@@ -99,6 +100,7 @@ test.describe('confirming an email', () => {
     await expect(page.getByRole('heading', { name: 'Confirm your email' })).toBeHidden()
     await page.getByRole('button', { name: 'Sign in' }).click()
     const dialog = page.getByRole('dialog').filter({ hasText: 'Welcome back' })
+    await page.waitForTimeout(700) // (it clears the password field as it opens: let it, then type)
     await expect(async () => {
       await dialog.getByPlaceholder('Email').fill(email)
       await dialog.getByPlaceholder('Password').fill('hunter2hunter2')
@@ -133,5 +135,60 @@ test.describe('reporting a bug or requesting a feature', () => {
     await send.click()
     await expect(page.getByText(/Your idea is on its way/)).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+})
+
+test.describe('changing the password', () => {
+  test('needs the current password and a matching new one, and the new one works from then on', async ({ page }) => {
+    const email = `pw${Date.now()}@example.com`
+    await page.goto('/')
+    await page.locator('[data-node]').first().waitFor()
+    await page.getByRole('button', { name: 'Dismiss' }).click({ timeout: 2500 }).catch(() => {})
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await page.getByRole('button', { name: 'Create an account' }).click()
+    await page.getByPlaceholder('Your name').fill('Pass Word')
+    await page.getByPlaceholder('Email').fill(email)
+    await page.getByPlaceholder(/Password/).fill('old-password-1')
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await expect(page.locator('[aria-label^="Account"]')).toBeVisible()
+    await page.locator('[aria-label^="Account"]').click()
+    await page.getByRole('button', { name: /My settings/ }).click()
+    await page.getByRole('button', { name: 'Change password' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Change password' })
+    const save = dialog.getByRole('button', { name: 'Change password' })
+    await expect(save).toBeDisabled()
+    // a wrong current password is refused, with a plain message
+    await dialog.getByLabel('Current password').fill('not-it-at-all')
+    await dialog.getByLabel('New password', { exact: true }).fill('new-password-2')
+    await dialog.getByLabel('Confirm new password').fill('different-1')
+    await expect(dialog.getByText('The two don’t match.')).toBeVisible()
+    await expect(save).toBeDisabled()
+    await dialog.getByLabel('Confirm new password').fill('new-password-2')
+    await save.click()
+    await expect(dialog.getByRole('alert')).toContainText('isn’t your current password')
+    // the right one changes it
+    await dialog.getByLabel('Current password').fill('old-password-1')
+    await save.click()
+    await expect(page.getByText('Your password is changed.')).toBeVisible()
+    // sign out, and only the new password gets back in
+    await page.getByRole('button', { name: 'Close settings' }).click()
+    await page.locator('[aria-label^="Account"]').click()
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await page.getByRole('dialog', { name: 'Sign out?' }).getByRole('button', { name: 'Sign out' }).click()
+    const signIn = async (pw: string) => {
+      const d = page.getByRole('dialog')
+      await page.waitForTimeout(700) // (the dialog clears its password field as it opens: let it, then type)
+      await expect(async () => {
+        await d.getByPlaceholder('Email').fill(email)
+        await d.getByPlaceholder('Password').fill(pw)
+        await expect(d.getByPlaceholder('Password')).toHaveValue(pw)
+      }).toPass()
+      await d.getByRole('button', { name: 'Sign in', exact: true }).click()
+    }
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await signIn('old-password-1')
+    await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible()
+    await signIn('new-password-2')
+    await expect(page.locator('[aria-label^="Account"]')).toBeVisible()
   })
 })
