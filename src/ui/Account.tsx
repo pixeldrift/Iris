@@ -288,7 +288,7 @@ function AccountMenu() {
             openFeedback()
           }}
         >
-          <IconFeedback size={16} /> Report a bug or request a feature
+          <IconFeedback size={16} /> Bugs and features
         </button>
         <div aria-hidden className="mx-2.5 my-1 h-px bg-ink-faint/20" />
         <button

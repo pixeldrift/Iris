@@ -126,7 +126,7 @@ test.describe('reporting a bug or requesting a feature', () => {
     await page.getByRole('button', { name: 'Create account' }).click()
     await expect(page.locator('[aria-label^="Account"]')).toBeVisible()
     await page.locator('[aria-label^="Account"]').click()
-    await page.getByRole('button', { name: /Report a bug or request a feature/ }).click()
+    await page.getByRole('button', { name: 'Bugs and features' }).click()
     const send = page.getByRole('button', { name: 'Send', exact: true })
     await expect(send).toBeDisabled()
     await page.getByRole('radio', { name: 'Request a feature' }).click()

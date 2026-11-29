@@ -125,7 +125,7 @@ database when the item holding them is deleted.
 
 ## Bug reports and feature requests
 
-The account menu has "Report a bug or request a feature" (signed in only). The form posts to `/api/feedback`, which:
+The account menu has "Bugs and features" (signed in only). The form posts to `/api/feedback`, which:
 
 1. **keeps the report** in the `feedback` table first (run the new part of `db/schema.sql` in the Neon SQL editor), so none is lost;
 2. **tells the owner**, best effort, by whichever of these are set on the server (Vercel project settings):
