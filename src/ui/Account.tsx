@@ -10,6 +10,7 @@ import { useUnread } from './useUnread'
 import { acceptToken, startShare } from '../sync/share'
 import { openNotices } from './notices'
 import { openVerify, sendCode, VerifyDialog } from './VerifyDialog'
+import { openPasswordReset, ResetPasswordHost } from './ResetPasswordDialog'
 import { askConfirm, Modal } from './dialogs'
 import { IconBell, IconFeedback, IconGear, IconPerson, IconRepeat, IconSignOut } from './icons'
 import { openPerson } from './PeopleDialogs'
@@ -54,6 +55,7 @@ function AccountSync() {
       <ConnectHost />
       <ShareDialog />
       <VerifyDialog onSignIn={() => openAuth('in')} />
+      <ResetPasswordHost onDone={() => openAuth('in')} />
     </>
   )
 }
@@ -137,6 +139,20 @@ function AuthDialog() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        {mode === 'in' && (
+          <p className="-mt-1 text-right text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                closeAuth()
+                openPasswordReset(email.trim())
+              }}
+              className="text-lilac-700 underline-offset-2 hover:underline"
+            >
+              Forgot password?
+            </button>
+          </p>
+        )}
         {error && (
           <p role="alert" className="rounded-xl bg-rose-soft/50 px-3 py-2 text-sm text-danger-ink">
             {error}

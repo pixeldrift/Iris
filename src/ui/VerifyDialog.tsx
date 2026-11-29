@@ -90,7 +90,7 @@ export function VerifyDialog({ onSignIn }: { onSignIn: () => void }) {
           </p>
         )}
         <p className="text-center text-sm text-ink-soft">
-          Nothing arrived?{' '}
+          Nothing arrived? It can take a minute, and it may be in spam.{' '}
           <button
             type="button"
             className="font-medium text-lilac-700 underline-offset-2 hover:underline"

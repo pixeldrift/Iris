@@ -108,7 +108,7 @@ put the variables from `.env.example` in `.env.local` and run `vercel dev`.
 
 - Last-write-wins uses the device clocks, so a badly wrong clock can win conflicts. Fine for one person's devices;
   revisit before collaboration (server-assigned versions or field-level merge).
-- Email verification and password reset need Neon Auth's email settings (production needs custom SMTP).
+- Email verification and password reset need Neon Auth's email settings (production needs custom SMTP). See "Emails" below.
   Passkeys / social sign-in are Neon Auth settings plus a button in `src/ui/Account.tsx`.
 - Deleting an account in Neon Auth does not delete its `entities` rows yet.
 - Reminders still fire only while the app is open; Web Push will use the account to store subscriptions.
@@ -135,3 +135,17 @@ The account menu has "Bugs and features" (signed in only). The form posts to `/a
    - `FEEDBACK_WEBHOOK_URL`: a Discord or Slack incoming webhook, which lands on your phone at once.
 
 A person can send five reports an hour. Nothing is emailed: Vercel functions have no mail server, so nothing here needs one.
+
+## Emails (confirmation codes, forgotten passwords)
+
+Both flows are code based, so no page or link has to be reachable: Neon Auth emails a short code, and the app has the person type it.
+Confirming an email at sign-up uses `emailOtp.verifyEmail`; "Forgot password?" on the sign-in box uses `emailOtp.sendVerificationOtp({ type: 'forget-password' })`
+and `emailOtp.resetPassword` (a new password is chosen together with the code).
+
+**The emails are sent by Neon Auth, not by this app** (Vercel has no mail server, and nothing here sends mail). If people do not receive them, the cause
+is the project's email settings in the Neon console, not the code: the built-in sender is meant for trying things out, so mail from it is limited and often
+lands in spam or is dropped. For real use, set up your own sender in the Neon console's Auth settings (custom SMTP: Resend, Postmark, Brevo, Amazon SES and the like),
+with a sender address on a domain you have verified (SPF and DKIM records) so it is trusted. Then use the console's test email, and try a sign-up with
+a throwaway address.
+
+Until delivery works, a forgotten password cannot be recovered by the person. The local test server (`npm run dev:api`) accepts the code `123456`.

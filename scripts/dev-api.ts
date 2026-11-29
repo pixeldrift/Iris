@@ -111,6 +111,17 @@ async function mockAuth(req: Request, path: string): Promise<Response> {
     if (u) u.unverified = false
     return json({ status: true, user: null })
   }
+  if (path === '/email-otp/reset-password' && req.method === 'POST') {
+    const b = (await req.json()) as { email?: string; otp?: string; password?: string }
+    if (b.otp !== '123456') return json({ message: 'Invalid OTP', code: 'INVALID_OTP' }, 400)
+    if ((b.password ?? '').length < 8) return json({ message: 'Password too short', code: 'PASSWORD_TOO_SHORT' }, 400)
+    const u = [...users.values()].find((x) => x.email === (b.email ?? '').toLowerCase())
+    if (u) {
+      u.password = b.password!
+      for (const [t, id] of sessions) if (id === u.id) sessions.delete(t)
+    }
+    return json({ success: true })
+  }
   if (path === '/change-password' && req.method === 'POST') {
     const s = sessionOf(req)
     if (!s) return json({ message: 'Unauthorized' }, 401)
