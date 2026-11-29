@@ -203,12 +203,31 @@ export function StaticCanvas({ content, layout, fitTick = 0, edgeDots: dotsOn = 
     return places.size ? { x0, y0, x1, y1 } : { x0: 0, y0: 0, x1: 300, y1: 200 }
   }, [places])
 
-  const fit = () => {
+  // buttons that change the view (Fit all, turning to a group) glide there instead of jumping; touching the canvas stops it
+  const vNow = useRef(v)
+  vNow.current = v
+  const glide = useRef(0)
+  const glideTo = (to: { k: number; x: number; y: number }) => {
+    cancelAnimationFrame(glide.current)
+    const from = { ...vNow.current }
+    const t0 = performance.now()
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / 480)
+      const e = 1 - Math.pow(1 - t, 3)
+      setV({ k: from.k + (to.k - from.k) * e, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e })
+      if (t < 1) glide.current = requestAnimationFrame(step)
+    }
+    glide.current = requestAnimationFrame(step)
+  }
+  useEffect(() => () => cancelAnimationFrame(glide.current), [])
+  const fit = (instant = false) => {
     const r = box.current?.getBoundingClientRect()
     if (!r) return
     const pad = Math.min(48, Math.max(14, Math.min(r.width, r.height) * 0.05)) // (a phone has no room to spare)
     const k = Math.min(1.4, Math.max(0.2, Math.min((r.width - pad * 2) / (bounds.x1 - bounds.x0), (r.height - pad * 2) / (bounds.y1 - bounds.y0))))
-    setV({ k, x: (r.width - (bounds.x1 - bounds.x0) * k) / 2 - bounds.x0 * k, y: (r.height - (bounds.y1 - bounds.y0) * k) / 2 - bounds.y0 * k })
+    const to = { k, x: (r.width - (bounds.x1 - bounds.x0) * k) / 2 - bounds.x0 * k, y: (r.height - (bounds.y1 - bounds.y0) * k) / 2 - bounds.y0 * k }
+    if (instant) setV(to)
+    else glideTo(to)
   }
   useEffect(() => {
     if (fitTick) fit()
@@ -218,7 +237,7 @@ export function StaticCanvas({ content, layout, fitTick = 0, edgeDots: dotsOn = 
   useLayoutEffect(() => {
     if (fitted.current || !places.size) return
     fitted.current = true
-    fit()
+    fit(true) // (the first sight of it is already framed)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [places])
   useEffect(() => {
@@ -257,7 +276,7 @@ export function StaticCanvas({ content, layout, fitTick = 0, edgeDots: dotsOn = 
     const r = box.current?.getBoundingClientRect()
     if (!b || !r) return
     const k = Math.min(1.6, Math.max(v.k, 1))
-    setV({ k, x: r.width / 2 - (b.x + b.w / 2) * k, y: r.height / 3 - b.y * k })
+    glideTo({ k, x: r.width / 2 - (b.x + b.w / 2) * k, y: r.height / 3 - b.y * k })
   }
   const canvasPoint = (e: { clientX: number; clientY: number }) => {
     const r = box.current!.getBoundingClientRect()
@@ -393,7 +412,7 @@ export function StaticCanvas({ content, layout, fitTick = 0, edgeDots: dotsOn = 
           title={d.id.startsWith('task:') ? 'A task out of view this way' : 'A group out of view this way'}
           style={{ left: d.x, top: d.y, width: 11, height: 11, translate: '-50% -50%', borderRadius: 9999, ['--h' as string]: String(Math.max(0, d.hue)), ['--s' as string]: d.hue < 0 ? '0' : '1' }}
           onPointerDown={(e) => e.stopPropagation()}
-          onClick={() => (d.id.startsWith('task:') ? setV({ k: v.k, x: size.w / 2 - d.at.x * v.k, y: size.h / 2 - d.at.y * v.k }) : focus(d.id))}
+          onClick={() => (d.id.startsWith('task:') ? glideTo({ k: v.k, x: size.w / 2 - d.at.x * v.k, y: size.h / 2 - d.at.y * v.k }) : focus(d.id))}
         />
       ))}
     </>
@@ -413,6 +432,7 @@ export function StaticCanvas({ content, layout, fitTick = 0, edgeDots: dotsOn = 
         }
       }}
       onPointerDown={(e) => {
+        cancelAnimationFrame(glide.current)
         suppress.current = false
         pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
         const [a, b] = [...pts.current.values()]
@@ -585,6 +605,7 @@ export function StaticCanvas({ content, layout, fitTick = 0, edgeDots: dotsOn = 
         }
       }}
       onWheel={(e) => {
+        cancelAnimationFrame(glide.current)
         const r = box.current!.getBoundingClientRect()
         zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top)
       }}

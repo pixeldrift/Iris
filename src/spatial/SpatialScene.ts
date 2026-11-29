@@ -719,6 +719,17 @@ export class SpatialScene {
     this.tracking.recenter()
     this.dirty = true
   }
+  /**
+   * "Reset level": how the device is held right now becomes level and straight ahead (for when the content has come to sit rotated oddly), and any
+   * looking-about by touch is eased back. The view glides to the new frame rather than jumping. In Wall mode it faces the groups level instead.
+   */
+  resetLevel() {
+    if (this.rig) return this.rig.levelNow()
+    this.tracking.levelNow()
+    const t = this.tracking.touch
+    this.focusTween = { t0: performance.now(), from: [t.yaw, t.pitch], to: [0, 0] }
+    this.dirty = true
+  }
   get lens(): number {
     return this.fov
   }

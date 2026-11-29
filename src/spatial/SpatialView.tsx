@@ -687,8 +687,8 @@ export default function SpatialView() {
           <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex items-end justify-between gap-2">
             <span className="pointer-events-auto flex flex-wrap items-center gap-1.5">
               {!simple && !wall && (
-                <Tip label="Reset level: look straight ahead, level">
-                  <button type="button" aria-label="Reset level" onClick={() => scene.current?.recenter()} className="glass-soft grid h-10 w-10 touch-none select-none place-items-center rounded-full text-ink-soft transition hover:bg-white/80 active:scale-95">
+                <Tip label="Reset level: treat the way you are holding the device as level">
+                  <button type="button" aria-label="Reset level" onClick={() => scene.current?.resetLevel()} className="glass-soft grid h-10 w-10 touch-none select-none place-items-center rounded-full text-ink-soft transition hover:bg-white/80 active:scale-95">
                     <IconLevel size={22} />
                   </button>
                 </Tip>

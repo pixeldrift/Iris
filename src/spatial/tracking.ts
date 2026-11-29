@@ -53,7 +53,10 @@ export class SensorTracking {
   /** The last second or two of raw readings, with their times (for asking what the phone was doing a moment ago). */
   private history: { t: number; q: Quaternion }[] = []
   private smooth = new Quaternion()
-  private yawRef = 0
+  /** What the sensor's rotation is measured against: just a heading (the usual), or the whole attitude when the person says "this is level". */
+  private refQ = new Quaternion()
+  /** A change of reference glides (from, to, when it began, how long it takes): a turn that jumped would be disorienting. */
+  private refAnim: { from: Quaternion; to: Quaternion; t0: number; ms: number } | null = null
   private haveRef = false
   private last = 0
   private running = false
@@ -68,7 +71,7 @@ export class SensorTracking {
     this.last = performance.now()
     this.history.push({ t: this.last, q: this.target.clone() })
     if (this.history.length > 150) this.history.shift()
-    if (!this.haveRef) this.recenter()
+    if (!this.haveRef) this.recenter(false)
     if (first) {
       this.smooth.copy(this.target)
       this.cb?.(true)
@@ -108,9 +111,35 @@ export class SensorTracking {
     this.last = 0
   }
   /** Forget the heading: "ahead" is wherever the device points now (the up/down tilt is kept). */
-  recenter() {
-    this.yawRef = yawOf(this.target)
+  recenter(animate = true) {
+    this.setRef(new Quaternion().setFromAxisAngle(YAXIS, -yawOf(this.target)), animate)
+  }
+  /** "This is level": ahead, upright and flat is however the device is held right now (for when the content has come to sit rotated oddly). */
+  level(animate = true) {
+    this.setRef(this.smooth.clone().invert(), animate)
+  }
+  private setRef(to: Quaternion, animate: boolean) {
+    const from = this.currentRef()
     this.haveRef = true
+    if (animate && this.last > 0) this.refAnim = { from: from.clone(), to: to.clone(), t0: performance.now(), ms: 520 }
+    else {
+      this.refAnim = null
+      this.refQ.copy(to)
+    }
+  }
+  /** The reference right now (part way between the old one and the new while it glides). */
+  private currentRef(): Quaternion {
+    const a = this.refAnim
+    if (!a) return this.refQ
+    const k = Math.min(1, (performance.now() - a.t0) / a.ms)
+    const e = 1 - Math.pow(1 - k, 3)
+    this.refQ.copy(a.from).slerp(a.to, e)
+    if (k >= 1) this.refAnim = null
+    return this.refQ
+  }
+  /** Still gliding to a new reference. */
+  get settling(): boolean {
+    return this.refAnim !== null
   }
   get quality(): TrackingQuality {
     if (!this.running || this.last === 0) return 'none'
@@ -135,13 +164,13 @@ export class SensorTracking {
         q = a.q.clone().slerp(b.q, Math.min(1, Math.max(0, (t - a.t) / Math.max(1, b.t - a.t))))
       }
     }
-    return out.setFromAxisAngle(YAXIS, -this.yawRef).multiply(q)
+    return out.copy(this.currentRef()).multiply(q)
   }
   /** The smoothed rotation relative to the reference. Small movements are smoothed hard (no jitter), big ones follow quickly. */
   read(out = new Quaternion()): Quaternion {
     const angle = this.smooth.angleTo(this.target)
     this.smooth.slerp(this.target, Math.min(0.85, 0.08 + angle * 5))
-    out.setFromAxisAngle(YAXIS, -this.yawRef).multiply(this.smooth)
+    out.copy(this.currentRef()).multiply(this.smooth)
     return out
   }
 }
@@ -206,6 +235,13 @@ export class SpatialTracking implements TrackingProvider {
   recenter() {
     this.touch.reset()
     if (this.motionOn) this.sensor.recenter()
+  }
+  /** Treat how the device is held right now as level (and straight ahead). The touch look is turned back by the renderer, gently. */
+  levelNow() {
+    if (this.motionOn) this.sensor.level()
+  }
+  get settling(): boolean {
+    return this.motionOn && this.sensor.settling
   }
   /** Let the sensor go (e.g. the person turned motion off) and carry on by touch. */
   disableMotion() {

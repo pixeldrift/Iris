@@ -78,3 +78,24 @@ test.describe('clean up on a phone', () => {
     expect(w / h).toBeLessThan(1)
   })
 })
+
+test.describe('buttons glide', () => {
+  test.use({ viewport: { width: 1300, height: 900 } })
+  test('Fit all eases the canvas to its place instead of jumping', async ({ page }) => {
+    await enter(page)
+    await page.mouse.move(700, 500)
+    for (let i = 0; i < 5; i++) await page.mouse.wheel(0, -500)
+    await page.waitForTimeout(400)
+    const hub = page.locator('[data-hub]').first()
+    const start = (await hub.boundingBox())!
+    await page.getByRole('button', { name: 'Fit all' }).click()
+    await page.waitForTimeout(120)
+    const mid = (await hub.boundingBox())!
+    await page.waitForTimeout(900)
+    const end = (await hub.boundingBox())!
+    const d = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
+    expect(d(start, end)).toBeGreaterThan(40) // it did move
+    expect(d(start, mid)).toBeGreaterThan(2) // part way
+    expect(d(mid, end)).toBeGreaterThan(2) // and not there yet
+  })
+})

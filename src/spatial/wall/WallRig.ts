@@ -10,9 +10,11 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
+  Quaternion,
   PlaneGeometry,
   Points,
   PointsMaterial,
@@ -271,10 +273,36 @@ export class WallRig {
   levelNow() {
     const R = this.wall?.levelNow()
     if (!R) return
-    this.levelRot = R
-    this.pinsDirty = true
+    // (it turns to the new level over half a second, rather than snapping)
+    this.levelAnim = { from: this.levelRot ?? [1, 0, 0, 0, 1, 0, 0, 0, 1], to: R, t0: performance.now(), ms: 520 }
     this.h.invalidate()
   }
+  private levelAnim: { from: Mat3; to: Mat3; t0: number; ms: number } | null = null
+  /** Ease the wall's turn, zoom and slide toward where the last button press asked for (called every frame). */
+  private advanceEases() {
+    const now = performance.now()
+    const la = this.levelAnim
+    if (la) {
+      const k = Math.min(1, (now - la.t0) / la.ms)
+      const e = 1 - Math.pow(1 - k, 3)
+      const q = (R: Mat3) => new Quaternion().setFromRotationMatrix(new Matrix4().set(R[0], R[1], R[2], 0, R[3], R[4], R[5], 0, R[6], R[7], R[8], 0, 0, 0, 0, 1))
+      const m = new Matrix4().makeRotationFromQuaternion(q(la.from).slerp(q(la.to), e)).elements
+      this.levelRot = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => m[c * 4 + r])) as Mat3
+      this.pinsDirty = true
+      this.h.invalidate()
+      if (k >= 1) this.levelAnim = null
+    }
+    const fa = this.frameAnim
+    if (fa) {
+      const k = Math.min(1, (now - fa.t0) / fa.ms)
+      const e = 1 - Math.pow(1 - k, 3)
+      this.wallZoom = Math.exp(Math.log(fa.from.z) + (Math.log(fa.to.z) - Math.log(fa.from.z)) * e)
+      this.wallPan = [fa.from.p[0] + (fa.to.p[0] - fa.from.p[0]) * e, fa.from.p[1] + (fa.to.p[1] - fa.from.p[1]) * e]
+      this.applyWall()
+      if (k >= 1) this.frameAnim = null
+    }
+  }
+  private frameAnim: { from: { z: number; p: [number, number] }; to: { z: number; p: [number, number] }; t0: number; ms: number } | null = null
 
   /** A point of the tracked surface (its own x, y) in the groups' world, for things that belong to the real wall (the pins). */
   private surfaceToWorld(x: number, y: number, z = 0): [number, number, number] {
@@ -340,8 +368,17 @@ export class WallRig {
     return true
   }
 
-  /** Wall mode: bring every group into view (the zoom that fits them at the distance the phone is at, centred on the screen). */
+  /** Wall mode: bring every group into view, easing there (the zoom that fits them at the distance the phone is at, centred on the screen). */
   frameAll() {
+    const from = { z: this.wallZoom, p: [...this.wallPan] as [number, number] }
+    this.frameAllNow()
+    const to = { z: this.wallZoom, p: [...this.wallPan] as [number, number] }
+    this.wallZoom = from.z
+    this.wallPan = from.p
+    this.applyWall()
+    this.frameAnim = { from, to, t0: performance.now(), ms: 600 }
+  }
+  private frameAllNow() {
     const L = this.wallLay
     const M = this.wallMatrix()
     const Wc = Math.max(1, this.h.host.clientWidth)
@@ -474,6 +511,7 @@ export class WallRig {
 
   /** One frame: the scan effect, the virtual room, then the 3D camera made from the surface's picture. */
   update() {
+    this.advanceEases()
     this.updateWallOverlay()
     this.updateWallSet()
     const cam = this.h.camera

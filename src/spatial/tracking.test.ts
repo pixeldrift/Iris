@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { Vector3 } from 'three'
+import { describe, expect, it, vi } from 'vitest'
+import { Quaternion, Vector3 } from 'three'
 import { orientationToQuaternion, TouchTracking } from './tracking'
 
 const forward = (q: ReturnType<typeof orientationToQuaternion>) => new Vector3(0, 0, -1).applyQuaternion(q)
@@ -57,10 +57,42 @@ describe('the motion sensor reading', () => {
     for (let i = 0; i < 200; i++) q = s.read()
     const f = new Vector3(0, 0, -1).applyQuaternion(q)
     expect(Math.atan2(-f.x, -f.z) * (180 / Math.PI)).toBeGreaterThan(55)
-    s.recenter()
+    s.recenter(false)
     for (let i = 0; i < 5; i++) s.read()
     const g = new Vector3(0, 0, -1).applyQuaternion(s.read())
     expect(g.z).toBeLessThan(-0.99)
+  })
+  it('Reset level makes the way the device is held right now level and straight ahead, gliding there rather than jumping', async () => {
+    const { SensorTracking } = await import('./tracking')
+    const s = new SensorTracking()
+    s.ingest({ alpha: 10, beta: 90, gamma: 0 })
+    s.read()
+    // held tilted back 40 degrees and rolled 15, turned 50 degrees
+    s.ingest({ alpha: 60, beta: 50, gamma: 15 })
+    for (let i = 0; i < 300; i++) s.read()
+    const tilted = new Vector3(0, 1, 0).applyQuaternion(s.read())
+    expect(tilted.y).toBeLessThan(0.99) // (not level to begin with)
+    const t = vi.spyOn(performance, 'now')
+    const t0 = performance.now()
+    t.mockReturnValue(t0)
+    s.level()
+    expect(s.settling).toBe(true)
+    t.mockReturnValue(t0 + 60) // a moment in: part of the way
+    const early = s.read().angleTo(new Quaternion())
+    t.mockReturnValue(t0 + 2000) // long after: there
+    const late = s.read()
+    expect(early).toBeGreaterThan(0.02)
+    expect(late.angleTo(new Quaternion())).toBeLessThan(0.02)
+    expect(s.settling).toBe(false)
+    const f = new Vector3(0, 0, -1).applyQuaternion(late)
+    const u = new Vector3(0, 1, 0).applyQuaternion(late)
+    expect(f.z).toBeLessThan(-0.99)
+    expect(u.y).toBeGreaterThan(0.99)
+    // turning on from there is measured from the new level
+    s.ingest({ alpha: 90, beta: 50, gamma: 15 })
+    for (let i = 0; i < 300; i++) s.read()
+    t.mockRestore()
+    expect(Math.abs(Math.atan2(-new Vector3(0, 0, -1).applyQuaternion(s.read()).x, 1)) * (180 / Math.PI)).toBeGreaterThan(10)
   })
   it('does not jitter on tiny sensor noise', async () => {
     const { SensorTracking } = await import('./tracking')
