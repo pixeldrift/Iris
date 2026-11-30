@@ -1,6 +1,28 @@
 # Lilac roadmap
 
+## To do first (set-up and checks, not features)
+- [ ] **Make account emails actually arrive.** Confirmation codes at sign-up and the new *Forgot password?* codes are sent by Neon Auth, not by
+  the app, and the built-in sender is for testing only (limited, often dropped or sent to spam). In the Neon console's Auth settings, set up a
+  custom email sender (SMTP: Resend, Postmark, Brevo, SES…) with a sender address on a domain you have verified (SPF and DKIM), send a test
+  email, then try a real sign-up and a password reset. Until this is done a forgotten password cannot be recovered by the person, and anyone
+  whose project requires a confirmed email may not be able to finish signing up. (Steps: `docs/ACCOUNTS.md`, *Emails*.)
+- [ ] **Run the newest parts of `db/schema.sql`** in the Neon SQL editor if they have not been (`images` for pictures, `feedback` for
+  *Bugs and features*), and set the `GITHUB_FEEDBACK_*` / `FEEDBACK_WEBHOOK_URL` variables so reports reach you (`docs/ACCOUNTS.md`).
+- [ ] **Check on real devices:** the sync fixes (an edit made on one device appears on another that was not open at the time; also after
+  closing a tab straight after an edit); Space on a phone (motion tracking, *Reset level*, *Clean up* in portrait); sharing between two real
+  accounts; push for shared-group news.
+- [ ] **Renew the GitHub token** used for *Bugs and features* when it expires (reports are still kept in the database; only the issue stops).
+
 ## Recently shipped
+Since the last update: Space (flat first, with a 3D look-around and a Wall mode): groups and subgroups that can be moved on their own, *Keep tidy*,
+resizing groups by their corner dots, *Clean up* that suits the screen (tall for a phone held upright), *Reset level*, edge dots for what is out of
+view; pictures stored in the database and shown at full size; checklists you can nest and reorder like groups, with ticked entries sinking to the
+bottom; items in several groups (glows and dots in tag order); list view sorted by group with fold-away headings; favorite people you can put in
+your own order; the *Habit* type is gone (a habit is a task that repeats); *Bugs and features* in the account menu (kept in the database and opened
+as a GitHub issue); *Change password* in settings and *Forgot password?* on sign-in (the emails still need set-up: see *To do first*); and sync that
+no longer reports "Synced" while an edit has not been sent, sends what is waiting when you leave, and survives a wrong device clock.
+
+Earlier:
 The Space view (first cut of the Room view below): your tasks around you in 3D with touch and motion look-around, a virtual room, camera or
 photo background, and a flat fallback (see `docs/SPATIAL.md`; not yet tested on a real iPhone);
 Progress (percent complete): a slider, a count (12 of 20) with a tally and keypad, or a list's ticks; break points for the Progress
@@ -14,10 +36,12 @@ multi-select filters and the views/filters split in the sidebar; auto urgency; t
 Delete modes, stats and a play limit; a tidier Settings. (The README describes each.)
 
 ## Next, in order
-1. **Sharing and assigning, per group. (The headline feature: see *Collaboration* below.)** Share a group with someone, as you
+1. **Sharing and assigning, per group. (First cut built; see *Collaboration* below for what is left.)** Share a group with someone, as you
    would share a note in iOS: you both see and edit its tasks, and you can **assign a task to a person**, who is told and can
    filter to what is theirs. People asked for this first.
-2. **A structured canvas view ("Map"): the whole of your tasks in one navigable place, compact and readable.** The Pond is for
+2. **A structured canvas view ("Map"). (Largely delivered as the flat Space view: groups as boxes with compact cards, pan and zoom, fit all, folding,
+   dragging to retag, edge dots. What follows is the original design; the parts not built yet are semantic zoom, the mini-map, tree
+   connectors by default, and the lenses.)** The whole of your tasks in one navigable place, compact and readable. The Pond is for
    feeling and play, but a bubble's text is sized by its circle, so it takes a lot of room and is hard to read. This view is the
    serious counterpart: still one large canvas you pan and zoom (same gestures as the Pond), but laid out like an org chart or
    family tree, with the group hierarchy drawn as structure and tasks as dense one-line cards. *(Planned; the design is below.)*
@@ -47,7 +71,8 @@ Delete modes, stats and a play limit; a tidier Settings. (The README describes e
    - **Order of work.** (1) Nested columns, compact cards, pan/zoom, fit all, collapse; (2) drag to retag and reorder, semantic
      zoom, mini-map; (3) tree connectors and the by-person lens; (4) stage swimlanes and the by-time lens. Open questions:
      the name (Map, Atlas, Board), and whether the by-person lens should start from the address book or from shared members.
-3. **Room view (AR): your tasks in the space around you, as a mode of the Map.** Hold up the phone and look around: the Map's canvas
+3. **Room view (AR): your tasks in the space around you, as a mode of the Map. (Tier 1 and 2 are built as Space's 3D look-around and Wall mode;
+   Android WebXR anchoring and the native ARKit version are still ahead. See `docs/SPATIAL.md`.)** Hold up the phone and look around: the Map's canvas
    is spread out around you like post-its on a wall, or one giant pane of glass in the middle of the room, and the device is a
    window onto it. It is a **toggle in the Map view** (*Flat* | *Around me*), not a separate set of screens: the Map's pure layout
    (`layoutMap`, boxes in 2D) is simply placed on a surface in 3D, so every Map feature (collapse, focus, lenses, search) carries over.
@@ -86,12 +111,17 @@ Delete modes, stats and a play limit; a tidier Settings. (The README describes e
 4. **Blended bubbles** (a gradient of a bubble's groups): a small visual win to slot in alongside.
 5. **Attachments and dropping things onto the pond** (images first; the storage choice is worth a design chat), then
    **Overview goals**.
-6. **Accounts you can rely on:** email verification and password reset (needs an email provider). Needed before inviting
-   people into shared groups at any scale, and for email invitations.
+6. **Accounts you can rely on.** Change password and *Forgot password?* are built (code by email); what is left is the email delivery set-up
+   at the top of this file, then passkeys or social sign-in. Needed before inviting people into shared groups at any scale, and for email
+   invitations.
 7. **Calendar sync** (CalDAV, Google), now that accounts and sync are live.
 8. **Themes**, then the **native Swift port** of `src/core`.
+9. **Subtasks and "starts after" (idea, not started).** A task's *steps* are its subtasks: today's checklist, with optional dates and people
+   on a step and a way to promote a step to a task of its own; in List a twirl opens them under the parent; in the Timeline a parent with
+   dated steps draws as a bar with sub-bars, and one optional "starts after…" field draws an arrow and warns of a clash (never blocks).
+   Other views stay flat. Rule for anything new: reuse a concept people already know or stay hidden until used, with no new view or setting.
 
-Also worth a pass on real devices: the recent calendar touch behaviour (drag-scrolling, the unscheduled tray, sideways phone), and sharing between two real accounts.
+Also worth a pass on real devices: the recent calendar touch behaviour (drag-scrolling, the unscheduled tray, sideways phone), and sharing between two real accounts (see *To do first*).
 
 ## Near term
 - **Connections. (First version built.)** People who use Lilac can link their address-book entries so details fill in and
@@ -115,10 +145,9 @@ Also worth a pass on real devices: the recent calendar touch behaviour (drag-scr
   effort went by group; it follows the sidebar's group or person filter. Built on `src/core/overview.ts` (pure, tested).
   Still to do: goals ("2 L every day for 7 days") with their own progress, weekly summaries, comparing periods,
   and sharing a streak.
-- **Sync + accounts. (Built; needs your Neon database to go live.)** Neon Auth (managed Better Auth) email + password, a Neon `entities`
-  table, last-write-wins sync of tasks, folders and people (`docs/ACCOUNTS.md`). Still to do: email verification
-  and password reset (needs an email provider), passkeys / social sign-in, syncing settings, shared rate limiting,
-  and server-assigned versions before collaboration.
+- **Sync + accounts. (Live.)** Neon Auth (managed Better Auth) email + password, a Neon `entities` table, last-write-wins sync of tasks,
+  folders and people (`docs/ACCOUNTS.md`); change password and forgot password are built. Still to do: working email delivery (see *To do
+  first*), passkeys / social sign-in, syncing settings, shared rate limiting, and server-assigned versions before collaboration.
 - **Reminders & push.** In-app reminders and system notifications (while the app is open) have shipped.
   Web Push (VAPID) delivery for the PWA is built and tested on two real phones (see README, "Notifications"). Still to do: APNs for native, and Web Push for sharing news and assignments (they appear in the bell for now; see *Collaboration*).
   iOS only delivers web push to PWAs added to the Home Screen (16.4+).
@@ -170,7 +199,8 @@ Also worth a pass on real devices: the recent calendar touch behaviour (drag-scr
   and so on, each with its own level.
 
 ## Accounts
-- **Email confirmation** when an account is created, and **password reset**. (**Delete my account** has shipped:
+- **Email confirmation** when an account is created, and **password reset**: the screens are built (a code by email); the email sender still
+  has to be set up in the Neon console. (**Delete my account** has shipped:
   `POST /api/account` removes the person's workspace, devices and sign-in after they re-enter their email and
   password; "Clear everything" and the demo data switches are in My settings.)
 
