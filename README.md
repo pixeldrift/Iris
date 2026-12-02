@@ -210,7 +210,7 @@ bloomed tasks); *Views* (a folded list: uncheck the views you do not use and the
 *Push Notifications*); *Region* (date format, time format, time zone); demo data; and your data, account and connections.
 Add your profile image and contact details.
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for what's next: the set-up to do first (making account emails arrive, running the latest `db/schema.sql`, checks on real devices), then subtasks, blended bubbles, attachments, calendar sync and themes…,
+See [docs/ROADMAP.md](docs/ROADMAP.md) for what is still ahead (first: reliable email and notifications, then collaboration, subtasks, attachments, calendar sync, themes…) and [docs/SHIPPED.md](docs/SHIPPED.md) for what has been built,
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the stack, the Swift
 porting plan and next steps, and [db/schema.sql](db/schema.sql) for the Neon
 schema.

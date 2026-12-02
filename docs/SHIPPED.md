@@ -1,0 +1,43 @@
+# What has shipped
+
+The README describes how each feature works; this is the record of what is built, newest first, with the design notes worth keeping.
+What is still ahead is in [ROADMAP.md](ROADMAP.md).
+
+## Most recent
+- **Space** (flat first, with a 3D look-around and a Wall mode; `docs/SPATIAL.md`): groups and subgroups that can be moved on their own
+  (*Subgroups stay attached* in settings), *Keep tidy*, resizing a group by its corner dots, *Clean up* that suits the screen (tall for a phone held
+  upright), *Reset level* (the device's current attitude becomes level), a faint grid that fades out, edge dots for what is out of view, buttons that glide
+  rather than jump. Items in several groups appear in each.
+- **Pictures** are kept in the database (a preview inside the item, the sharp version fetched when opened).
+- **Checklists** you can nest and reorder with the same drag as groups, new entries at the top, ticked entries sinking to the bottom.
+- **List view** sorted by group, with fold-away headings; favorite people in your own order (the same drag).
+- **The Habit type is gone**: a habit is a task that repeats (older habits convert on load and on sync).
+- **Bugs and features** in the account menu: kept in the database and opened as a GitHub issue and/or posted to a chat webhook.
+- **Change password** in settings and **Forgot password?** on sign-in. *The emails these rely on are not set up yet: see the roadmap.*
+- **Sync that holds up:** it no longer says "Synced" while an edit has not been sent, it sends what is waiting when you leave, it survives a
+  wrong device clock, and an oversized item can no longer block everyone else's edits.
+
+## Earlier
+- **Connections.** People who use Lilac can link address-book entries so details fill in and stay current. Invitations always look the same to
+  the sender whether or not the address matches; only a *verified* email can be matched (a keyed hash, `IDENTITY_SECRET`); findable can be switched
+  off; invitations are rate-limited (25 a day); what the other side receives is filtered on the server by what each person chose to share; a linked
+  entry fills the *same* address-book entry, and unlinking removes only what they had shared (`api/_lib/connect.ts`).
+- **Sharing a group.** Share from the group's menu: invite a connection or send a one-use link (14 days), *can edit* or *can view*, remove someone,
+  stop sharing or leave. Each shared group is its own workspace, so tasks move in and out through ordinary sync. Tasks have *Assigned to* (the person
+  is told in the bell). When sharing ends, the owner chooses whether the others may keep a copy and they choose whether to. Tested with two browsers
+  against the local backend.
+- **Overview.** Items finished per day, week or month, summary tiles, streaks for every repeating item, effort by group (`src/core/overview.ts`).
+- **Sync and accounts.** Neon Auth (managed Better Auth), email and password; last-write-wins sync of tasks, folders and people; *Delete my account*
+  and *Clear everything* behind a password re-entry (`docs/ACCOUNTS.md`).
+- **Reminders and Web Push.** In-app reminders and system notifications; Web Push (VAPID) delivery when the app is closed, tested on two real phones
+  installed to the Home Screen; per-device de-duplication and retry (see the README, *Notifications*).
+- **Progress** (percent complete) as a slider, a count with a keypad, or a list's ticks; break points that move items between Progress columns.
+- **Recurring tasks.** Daily, weekly (chosen weekdays), monthly, yearly, every n units; end dates and counts; skipping one; one bubble in the pond,
+  every occurrence on the calendar, each ticked off with a streak (`src/core/recurrence.ts`).
+- **Location.** A place, room or link on any item, a pin chip, a map button; quick add understands "at <place>".
+- **Natural-language quick add.** "Dentist friday 2:30pm #Health", "Yoga every mon/wed/fri 7am", "remind me to call mom at 5pm", "idea: ..."
+  (`src/core/quickadd.ts`, with a live preview and "Keep as typed").
+- **Folder identity.** 12 flower shapes by 12 colours, so groups stay distinguishable without colour.
+- **The rest:** list ordering ("My order"); the Progress view with editable stages; the calendar's endless month grid and day schedule; separate
+  *Scheduled for* and *Deadline* dates with their own reminders; multi-select filters and the views/filters split; automatic urgency; the Timeline
+  restyle; the pop game with Fun / Game / Delete modes, stats and a play limit; a tidier Settings.
