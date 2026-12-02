@@ -26,21 +26,40 @@ console (Settings, Better Auth) a *Custom SMTP provider* can be set. Free provid
 domain you own with SPF and DKIM set up; one provider account can serve both apps with a sender address each. The app's code does not change: the
 sign-up code and the forgot-password code are already built.
 
-**C. Stop polling the database every minute.**
-1. Replace the free pinger with a **Cloudflare Worker cron trigger** (free, every minute, does not switch itself off, logs its failures, can
-   retry), and add a health check and a record of each sweep's result so a failure is visible.
-2. Make the sweep cheap, and skip it when nothing is due: keep each person's *next reminder time* in a small summary updated when they sync, and let the
-   Worker hold the list of upcoming times so the database is only woken when a reminder is actually due.
-3. If the free allowance is still too tight, the database's paid plan is the fallback; by then there will be users to justify it.
+**C. Why the free database runs out, and the choices (no new accounts needed to decide).** The database's free allowance counts *awake time*, not
+queries, and it only sleeps after 5 idle minutes. So the number of polls does not matter: any call at least every 5 minutes keeps it awake. What keeps
+it awake all day and night is the reminder pinger (once a minute), plus any open app. 24 hours a day is about 730 awake hours a month; the free
+allowance covers about 400. The options, simplest first:
+1. **Change nothing yet and measure.** Check the Neon usage page: if the allowance is what ran out, the rest below is worth doing; if not, we have been
+   guessing at the wrong cause. The new alerts (README, *Knowing when reminders stop*) now tell you when it happens.
+2. **Let the pinger rest at night** (cron-job.org can run a job only between set hours). Fewer awake hours, at the cost of no server reminders
+   overnight. Not enough alone to fit the allowance.
+3. **Coarser reminders when the app is closed** (every 10 to 15 minutes instead of every minute): close to half the awake time. Reminders that come
+   while the app is open stay exact, because the app times those itself.
+4. **Exact-time reminders with no pinger**, using a scheduling service that calls the app at the moment a reminder is due, so the database is only
+   woken then (for example Upstash QStash, which can be added from inside Vercel's own dashboard). One more service, so not until it is needed.
+5. **The database's paid plan**, which bills by awake time (an always-on database costs a few tens of dollars a month at the smallest size). The
+   fallback once there are users to justify it.
+Cloudflare was an idea for (4); it is not needed.
+
+**Fast updates between two open devices are already about a second, and cheap.** While another of your devices is open and visible, each one asks
+once a second (one small read); alone, once every 15 seconds (45 seconds in the background). Edits go out 250 ms after a change when another device
+is open. That stays as it is. What changed: a tab left in the background now stops asking after 10 minutes and syncs fully when it is looked at again, so a
+forgotten tab no longer keeps the database awake all day.
+
+A true forward push needs something that holds a connection open for each person. A Vercel function can do it, but each open connection uses the
+function's allowance for the whole time it is open, which the free plan covers for only a handful of people; the other route is a realtime service
+(Ably, Pusher), which is one more account. Revisit when there are enough users that polling costs more than that does. Web Push is not a substitute:
+iPhones refuse silent pushes, so every one would have to show a notification.
 
 ## 1b. Spending the database's effort wisely (before there are real users)
 The app already avoids most waste (it asks "has anything changed?" with one cheap read, sends only what changed, and keeps pictures out of
 the synced items), but the shape of the work grows with users in four places:
 1. **Polling.** Every open app asks the database every 15 seconds (1 second while two devices are open), and each ask is two or three queries
-   including a presence write. A thousand people at once would be about 200 queries a second, nearly all of them "nothing new". Fix: stop polling;
-   have the server publish "something changed in workspace X" to a free realtime service (Ably, Pusher or similar) that the open apps listen to, and
-   fall back to slow polling only when that connection is down. Until then: back off to a minute or more after a few quiet checks, stop when
-   the app has been hidden a while, and share one poll across several tabs.
+   including a presence write. A thousand people at once would be about 200 queries a second, nearly all of them "nothing new". Done: a tab in the
+   background stops after 10 minutes. Next: share one poll across several tabs of the same browser, and write presence at most every 30 seconds.
+   Later, when it matters: stop polling by having the server publish "something changed in workspace X" to a realtime service that open apps listen to
+   (see the note on forward push above).
 2. **Writes per request.** A sync with N edits does N separate inserts, and every request first makes sure the person's home workspace exists. Fix: one
    statement for all the edits (numbering them in one step), create the home workspace only at sign-up, and write presence at most every 30 seconds.
 3. **The reminder sweep.** Every minute it reads every subscribed person's reminder-bearing tasks. Done: only tasks that have a reminder or alert are

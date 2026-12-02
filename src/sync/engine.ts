@@ -333,6 +333,8 @@ function announceArrivals(ids: string[]) {
 const FAST_MS = 1000
 const CALM_MS = 15_000
 const HIDDEN_MS = 45_000
+/** A tab that has been in the background this long stops asking until it is looked at again. */
+const REST_AFTER_MS = 10 * 60_000
 /** How often a device checks in (presence) and re-counts the others. */
 const BEAT_MS = 15_000
 
@@ -390,15 +392,22 @@ export function startSync(userId: string): () => void {
     if (s.tasks !== prev.tasks || s.folders !== prev.folders || s.people !== prev.people) dirty = true
     if (s.tasks !== prev.tasks || s.folders !== prev.folders || s.people !== prev.people || s.selectedId !== prev.selectedId) soon()
   })
+  // a tab left in the background does not keep asking forever (it would keep the database awake all day for nobody): after a while it rests,
+  // and coming back into view is a full sync anyway
+  let hiddenSince: number | null = null
   const tick = async (full: boolean) => {
     await (full ? syncNow(userId) : poll(userId))
     if (stopped) return
-    const fast = isVisible() && useSync.getState().peers > 0
+    if (isVisible()) hiddenSince = null
+    else if (hiddenSince === null) hiddenSince = Date.now()
     window.clearTimeout(loop)
+    if (hiddenSince !== null && Date.now() - hiddenSince > REST_AFTER_MS) return
+    const fast = isVisible() && useSync.getState().peers > 0
     loop = window.setTimeout(() => void tick(false), fast ? FAST_MS : isVisible() ? CALM_MS : HIDDEN_MS)
   }
   const wake = () => {
     if (!isVisible()) return
+    hiddenSince = null
     window.clearTimeout(loop)
     void tick(true)
   }
