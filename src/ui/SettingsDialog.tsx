@@ -1,4 +1,4 @@
-import { disablePush, enablePush } from '../sync/push'
+import { disablePush, enablePush, usePushHealth } from '../sync/push'
 import { create } from 'zustand'
 import { unlock } from '../audio/engine'
 import { useStore } from '../state/store'
@@ -124,7 +124,10 @@ export function NotificationsRow({ compact = false }: { compact?: boolean }) {
     set('systemNotifications', !wanted)
     void (wanted ? disablePush() : enablePush())
   }
-  const hint = on
+  const paused = usePushHealth((s) => s.paused)
+  const hint = on && paused
+    ? 'Paused right now: reminders only show while Lilac is open'
+    : on
     ? 'Alerts arrive even when Lilac is closed'
     : perm === 'granted'
       ? 'Off: reminders only appear inside Lilac'

@@ -107,6 +107,18 @@ list); it needs you to be signed in, and the browser's permission.
    open Lilac from there.
 5. Only if you change `src/core/reminders.ts`: run `npm run bundle:core` and commit the result.
 
+### Knowing when reminders stop (so they never fail silently)
+
+Each good sweep saves a heartbeat in `job_status` (run `db/schema.sql` again for the table). From it:
+- **People are told.** Anyone signed in with alerts on sees "Alerts are paused for now" (a small notice, and a line under *Push Notifications* in Settings)
+  when there has been no good sweep for 6 minutes. The app asks every 10 minutes while it is in view (`POST /api/push`, `action: 'status'`).
+- **You are told, even from your phone.** Set `ALERT_WEBHOOK_URL` (a Discord or Slack incoming webhook; `FEEDBACK_WEBHOOK_URL` is used if it is not set).
+  After 3 failed sweeps in a row the sweep sends you the error, and the first person whose app notices a stoppage sends you a message too, at most once
+  every 6 hours.
+- **An outside watcher catches what the server cannot.** Make a free check at healthchecks.io (period 1 minute, grace 5 minutes, send alerts to your
+  email or chat) and set `HEALTHCHECK_URL` to its ping address. Every good sweep pings it and a failed one pings `/fail`, so you hear about it when the
+  pings stop, even if the whole server or database is down. Also turn on the failure emails in your pinger (cron-job.org).
+
 ## The mental model (keep this in mind)
 
 **Views and filters are two separate things.** The purple *View* card in the

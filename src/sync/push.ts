@@ -1,3 +1,4 @@
+import { create } from 'zustand'
 import { accountsConfigured, apiToken } from './auth'
 
 /**
@@ -45,5 +46,18 @@ export async function disablePush(): Promise<void> {
     await sub.unsubscribe()
   } catch {
     /* nothing to undo */
+  }
+}
+
+/** Whether the server is sending reminders right now (it can stop: a failing job, a database out of allowance). Unknown counts as fine: never alarm without cause. */
+export const usePushHealth = create<{ paused: boolean }>(() => ({ paused: false }))
+
+/** Ask the server whether reminders are going out; quietly leaves things as they were if it cannot be asked. */
+export async function refreshPushHealth(): Promise<void> {
+  try {
+    const r = await call({ action: 'status' })
+    if (r && typeof r.paused === 'boolean') usePushHealth.setState({ paused: r.paused })
+  } catch {
+    /* offline or the server is down: say nothing new */
   }
 }

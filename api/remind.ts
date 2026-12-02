@@ -1,6 +1,7 @@
 import webpush from 'web-push'
 import { getPool } from './_lib/db.js'
 import { sweep, type Sender } from './_lib/push.js'
+import { alertOwner, pingWatcher, recordFailure, recordOk } from './_lib/health.js'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 
@@ -24,10 +25,23 @@ export async function GET(request: Request) {
       throw e
     }
   }
+  const db = getPool()
   try {
-    return json(await sweep(getPool(), send))
+    const out = await sweep(db, send)
+    await recordOk(db).catch((e) => console.error('heartbeat not saved', e))
+    await pingWatcher(true)
+    return json(out)
   } catch (e) {
     console.error('remind failed', e)
+    const message = e instanceof Error ? e.message : 'unknown'
+    // (best effort: if the database is what is down, none of this can be saved, which is why the outside watcher is told too)
+    try {
+      const fails = await recordFailure(db, message)
+      if (fails >= 3) await alertOwner(db, `⚠️ Lilac reminders are failing (${fails} sweeps in a row): ${message.slice(0, 200)}`)
+    } catch {
+      /* the database itself is unreachable */
+    }
+    await pingWatcher(false, message)
     return json({ error: 'Sweep failed. See the function log.' }, 500)
   }
 }

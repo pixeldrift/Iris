@@ -1,5 +1,6 @@
 import { getPool } from './_lib/db.js'
 import { BadRequest, removeSubscription, saveSubscription } from './_lib/push.js'
+import { alertOwner, pausedText, sweepHealth } from './_lib/health.js'
 import { getVerifier } from './_lib/verify.js'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
@@ -11,6 +12,12 @@ export async function POST(request: Request) {
     if (!('userId' in who)) return json({ error: 'The server did not accept your sign-in token', reason: who.reason }, 401)
     const body = (await request.json()) as Record<string, unknown>
     if (body.action === 'config') return json({ publicKey: process.env.VAPID_PUBLIC_KEY ?? null })
+    // are reminders going out from the server right now? (the app tells people when they are not; the first to ask also tells the owner)
+    if (body.action === 'status') {
+      const h = await sweepHealth(getPool())
+      if (h.paused) await alertOwner(getPool(), pausedText(h)).catch(() => undefined)
+      return json({ paused: h.paused, since: h.lastOkAt })
+    }
     if (body.action === 'subscribe') await saveSubscription(getPool(), who.userId, body)
     else if (body.action === 'unsubscribe') await removeSubscription(getPool(), who.userId, body.endpoint)
     else throw new BadRequest('Unknown action')

@@ -83,7 +83,10 @@ export async function sweep(db: Db, send: Sender, now = Date.now()): Promise<{ s
   for (const [userId, list] of byUser) {
     const rows = (await db.query<{ data: Task }>(
       `select e.data from entities e join workspace_members m on m.workspace_id = e.workspace_id
-       where m.user_id = $1 and e.kind = 'task' and not e.deleted and e.data is not null`, [userId])).rows
+       where m.user_id = $1 and e.kind = 'task' and not e.deleted and e.data is not null
+         -- (only the tasks that have a reminder or an alert at all: most have neither, and their JSON need not travel)
+         and ((e.data->>'remindAt') is not null or (e.data->>'dueRemindAt') is not null
+              or (jsonb_typeof(e.data->'alerts') = 'array' and jsonb_array_length(e.data->'alerts') > 0))`, [userId])).rows
     const due = dueForPush(rows.map((r) => r.data), now, list[0].tz)
     dueCount += due.length
     for (const d of due) {
@@ -111,7 +114,8 @@ export async function sweep(db: Db, send: Sender, now = Date.now()): Promise<{ s
       }
     }
   }
-  await db.query(`delete from push_sent where sent_at < now() - interval '3 days'`)
+  // (housekeeping about once an hour, not on every sweep)
+  if (Math.floor(now / 60_000) % 60 === 0) await db.query(`delete from push_sent where sent_at < now() - interval '3 days'`)
   // (one line a minute that says what the sweep saw: no devices subscribed, nothing due, or sends that failed)
   if (sent || removed || failed || dueCount) console.log('push sweep', { devices: subs.length, due: dueCount, sent, removed, failed })
   return { sent, removed, failed, devices: subs.length, due: dueCount }

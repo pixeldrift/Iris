@@ -7,6 +7,10 @@ What has been built is in [SHIPPED.md](SHIPPED.md); the README describes how eac
 Accounts and reminders both depend on things outside the app that are not set up well yet. The goal is to fix both without spending money, and in a
 way the sister app (Bird Box) can share.
 
+**Done so far:** a heartbeat for the sweep, a notice in the app when reminders are paused, a message to you after repeated failures or when the app
+notices a stoppage, and an outside watcher (see the README, *Knowing when reminders stop*). **You still need to set `ALERT_WEBHOOK_URL` and
+`HEALTHCHECK_URL` in Vercel and make the free check.**
+
 **A. Find out why the reminder pinger keeps failing and being switched off.** Check three places before changing anything:
 the pinger's run history (the status code and time of each call), the Vercel function log for `/api/remind`, and the Neon console's usage page.
 The leading suspect is the free database's compute allowance: Neon's Free plan gives 100 compute-hours a month (about 400 hours of the smallest
@@ -28,6 +32,21 @@ sign-up code and the forgot-password code are already built.
 2. Make the sweep cheap, and skip it when nothing is due: keep each person's *next reminder time* in a small summary updated when they sync, and let the
    Worker hold the list of upcoming times so the database is only woken when a reminder is actually due.
 3. If the free allowance is still too tight, the database's paid plan is the fallback; by then there will be users to justify it.
+
+## 1b. Spending the database's effort wisely (before there are real users)
+The app already avoids most waste (it asks "has anything changed?" with one cheap read, sends only what changed, and keeps pictures out of
+the synced items), but the shape of the work grows with users in four places:
+1. **Polling.** Every open app asks the database every 15 seconds (1 second while two devices are open), and each ask is two or three queries
+   including a presence write. A thousand people at once would be about 200 queries a second, nearly all of them "nothing new". Fix: stop polling;
+   have the server publish "something changed in workspace X" to a free realtime service (Ably, Pusher or similar) that the open apps listen to, and
+   fall back to slow polling only when that connection is down. Until then: back off to a minute or more after a few quiet checks, stop when
+   the app has been hidden a while, and share one poll across several tabs.
+2. **Writes per request.** A sync with N edits does N separate inserts, and every request first makes sure the person's home workspace exists. Fix: one
+   statement for all the edits (numbering them in one step), create the home workspace only at sign-up, and write presence at most every 30 seconds.
+3. **The reminder sweep.** Every minute it reads every subscribed person's reminder-bearing tasks. Done: only tasks that have a reminder or alert are
+   read, and housekeeping runs hourly. Next: a small table of upcoming reminder times kept up to date when tasks sync, so a sweep reads only what is due, and
+   the Worker can skip waking the database when nothing is.
+4. **Seeing it.** Turn on the database's slow-query view, log a one-line timing for each sync, and keep an eye on the usage page. Optimise what is measured.
 
 ## 2. Set-up and checks (not features)
 - [ ] Run the newest parts of `db/schema.sql` in Neon (`images`, `feedback`) and set the `GITHUB_FEEDBACK_*` / `FEEDBACK_WEBHOOK_URL` variables.

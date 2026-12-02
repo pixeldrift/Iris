@@ -233,3 +233,16 @@ create table if not exists feedback (
   created_at timestamptz not null default now()
 );
 create index if not exists feedback_user_time on feedback (user_id, created_at desc);
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Background jobs' heartbeat (the reminder sweep): when it last worked, what went wrong last, and when the owner was last told, so that
+-- reminders that stop being sent are noticed (by the owner, and by the app, which can then tell people they are paused) instead of failing silently.
+create table if not exists job_status (
+  name                 text primary key,
+  last_ok_at           timestamptz,
+  last_error_at        timestamptz,
+  last_error           text,
+  consecutive_failures int not null default 0,
+  runs                 bigint not null default 0,
+  alerted_at           timestamptz
+);

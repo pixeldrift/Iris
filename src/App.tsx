@@ -18,6 +18,8 @@ import { NoticesHost } from './ui/ConnectDialogs'
 import { LandscapeInput } from './ui/LandscapeInput'
 import { ToastHost } from './ui/Toast'
 import { UpdateBubble } from './ui/UpdateBubble'
+import { PushStatus } from './ui/PushStatus'
+import { accountsConfigured } from './sync/auth'
 import { NewTask, openCompose } from './ui/NewTask'
 import { Sidebar } from './ui/Sidebar'
 import { TaskDetail } from './ui/TaskDetail'
@@ -166,6 +168,7 @@ export default function App() {
       <PasswordHost />
       <ToastHost />
       <UpdateBubble />
+      {accountsConfigured && <PushStatus />}
       <DragLayer />
     </div>
   )
