@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
+// (the welcome screen is covered in its own tests: these start past it)
+test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('lilac-welcomed', '1')))
+
 // Two people, two browsers, the local backend: an invitation, an acceptance, and what each side ends up with.
 const stamp = Date.now()
 const password = 'hunter2hunter2'

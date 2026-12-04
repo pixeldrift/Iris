@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test'
 
+// (the welcome screen is covered in its own tests: these start past it)
+test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('lilac-welcomed', '1')))
+
 // Runs against the local backend (a mock of Neon Auth + the real API on an in-memory database): see playwright.config.ts
 test.describe('accounts', () => {
   const email = `tester${Date.now()}@example.com`

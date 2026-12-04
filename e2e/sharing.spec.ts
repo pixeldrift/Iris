@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
+// (the welcome screen is covered in its own tests: these start past it)
+test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('lilac-welcomed', '1')))
+
 // Two people, two browsers, the local backend: share a group, join it, be given a task, and be removed again.
 const stamp = Date.now()
 const password = 'hunter2hunter2'

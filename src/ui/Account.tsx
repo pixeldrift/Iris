@@ -11,6 +11,7 @@ import { acceptToken, startShare } from '../sync/share'
 import { openNotices } from './notices'
 import { openVerify, sendCode, VerifyDialog } from './VerifyDialog'
 import { openPasswordReset, ResetPasswordHost } from './ResetPasswordDialog'
+import { Welcome } from './Welcome'
 import { askConfirm, Modal } from './dialogs'
 import { IconBell, IconFeedback, IconGear, IconPerson, IconRepeat, IconSignOut } from './icons'
 import { openPerson } from './PeopleDialogs'
@@ -29,7 +30,7 @@ export function AccountHost() {
 }
 
 function AccountSync() {
-  const { data } = authClient.useSession()
+  const { data, isPending: pending } = authClient.useSession()
   const userId = data?.user.id ?? null
   const ensureMe = useStore((s) => s.ensureMe)
   useEffect(() => {
@@ -52,6 +53,7 @@ function AccountSync() {
   return (
     <>
       <AuthDialog />
+      <Welcome signedOut={!pending && !data} onSignIn={() => openAuth('in')} onCreate={() => openAuth('up')} />
       <ConnectHost />
       <ShareDialog />
       <VerifyDialog onSignIn={() => openAuth('in')} />
