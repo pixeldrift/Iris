@@ -1,4 +1,5 @@
 import { disablePush, enablePush, usePushHealth } from '../sync/push'
+import { useTrophies } from '../state/trophies'
 import { create } from 'zustand'
 import { unlock } from '../audio/engine'
 import { useStore } from '../state/store'
@@ -353,6 +354,23 @@ function LiveRange({ value, preview, commit, ...rest }: { value: number; preview
 }
 
 /** One place for the display, sound and notification options (also reachable from the icons at the top). */
+/** The Garden's trophies and points, as a switch. Off, nothing is earned or announced (what was earned stays on the shelf). */
+function TrophiesRow() {
+  const on = useTrophies((s) => s.on)
+  const setOn = useTrophies((s) => s.setOn)
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={() => setOn(!on)} className="flex w-full items-center gap-3 rounded-xl py-1.5 pl-2 pr-2 text-left transition hover:bg-white/50">
+      <span className="min-w-0 flex-1">
+        <span className="text-sm">Trophies and points</span>
+        <span className="block text-[0.7rem] text-ink-faint">little congratulations as you go; the Garden keeps your shelf</span>
+      </span>
+      <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${on ? 'bg-lilac-500' : 'bg-ink-faint/40'}`}>
+        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? 'left-[1.1rem]' : 'left-0.5'}`} />
+      </span>
+    </button>
+  )
+}
+
 /** Account things, for someone who is signed in (asking for the session only happens where accounts are switched on). */
 function AccountGroup() {
   const signedIn = !!authClient.useSession().data
@@ -500,6 +518,7 @@ export function SettingsDialog() {
           <Row k="viewsClearFilters" label="Switching views resets filters" hint="start every view from Everything" />
           <Row k="autoUrgency" label="Automatic urgency" hint="increase urgency as deadline nears" />
           <Row k="limitPlay" label="Limit play time" hint="3 minutes of play at a time, then a break" />
+          <TrophiesRow />
           <Row k="tooltips" label="Tooltips" hint="labels when you hover an icon" />
           <NotificationsRow />
           <Row k="autoRemind" label="Remind me about due dates" hint="a reminder comes with every due date (you can change or remove it)" />

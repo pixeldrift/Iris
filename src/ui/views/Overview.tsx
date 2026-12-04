@@ -11,6 +11,7 @@ import { IconChevron } from '../icons'
 import { ScrollFade } from '../ScrollFade'
 import { SegmentedToggle } from '../SegmentedToggle'
 import { useVisibleTasks } from '../useVisible'
+import { Garden } from './Garden'
 
 type Range = 'week' | 'month' | 'year'
 const RANGES = [
@@ -98,7 +99,8 @@ function Streak({ task, hue, now }: { task: Task; hue: number | null; now: strin
 }
 
 /** How you're doing over time: what got finished, which habits are on a run, and where the effort went. */
-export function Overview() {
+/** The charts and numbers (the second tab of the Garden). */
+function Numbers() {
   const tasks = useVisibleTasks(true)
   const folders = useStore((s) => s.folders)
   const [range, setRange] = useState<Range>('month')
@@ -127,7 +129,7 @@ export function Overview() {
   const spanDays = Math.min(sum.days, Math.max(1, range === 'year' ? 365 : sum.days))
 
   return (
-    <div className="glass mx-auto flex h-full max-w-3xl flex-col rounded-[2rem] p-4 md:p-5">
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <SegmentedToggle label="Range" value={range} options={RANGES} onChange={(r) => (setRange(r), setOffset(0))} />
         <div className="ml-auto flex items-center gap-1">
@@ -199,6 +201,40 @@ export function Overview() {
           )}
         </div>
       </ScrollFade>
+    </div>
+  )
+}
+
+type Tab = 'garden' | 'numbers'
+const TABS = [
+  { id: 'garden', label: 'Garden' },
+  { id: 'numbers', label: 'Numbers' },
+] as const
+
+/** The Garden: a level, streaks and a trophy shelf (see docs/TROPHIES.md), with the charts and numbers one tap away. */
+export function Overview() {
+  const [tab, setTab] = useState<Tab>(() => {
+    try {
+      return localStorage.getItem('lilac-garden-tab') === 'numbers' ? 'numbers' : 'garden'
+    } catch {
+      return 'garden'
+    }
+  })
+  const pick = (t: Tab) => {
+    setTab(t)
+    try {
+      localStorage.setItem('lilac-garden-tab', t)
+    } catch {
+      /* not remembered */
+    }
+  }
+  return (
+    <div className="glass mx-auto flex h-full max-w-3xl flex-col rounded-[2rem] p-4 md:p-5">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <SegmentedToggle label="Garden or numbers" value={tab} options={TABS} onChange={pick} />
+        {tab === 'garden' && <span className="ml-auto text-xs text-ink-faint">Points don’t matter. They’re just for you.</span>}
+      </div>
+      {tab === 'garden' ? <Garden /> : <Numbers />}
     </div>
   )
 }

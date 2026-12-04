@@ -12,11 +12,11 @@ test.describe('hiding views you do not use', () => {
     await expect(dialog.getByRole('checkbox', { name: /Timeline/ })).toHaveCount(0)
     await dialog.getByRole('button', { name: /Sidebar menu/ }).click()
     await dialog.getByRole('checkbox', { name: /Timeline/ }).uncheck()
-    await dialog.getByRole('checkbox', { name: /Overview/ }).uncheck()
+    await dialog.getByRole('checkbox', { name: /Garden/ }).uncheck()
     await expect.poll(async () => (await saved(page))!.settings.hiddenViews).toEqual(['timeline', 'overview'])
     await dialog.getByRole('button', { name: 'Close settings' }).click()
     await expect(page.getByRole('button', { name: /^Timeline/ })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /^Overview/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Garden/ })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /^List/ }).first()).toBeVisible()
   })
 
@@ -34,7 +34,7 @@ test.describe('hiding views you do not use', () => {
     await page.getByRole('button', { name: 'My settings' }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('button', { name: /Sidebar menu/ }).click()
-    const grip = (await dialog.getByRole('button', { name: 'Move Overview' }).boundingBox())!
+    const grip = (await dialog.getByRole('button', { name: 'Move Garden' }).boundingBox())!
     const top = (await dialog.getByRole('checkbox', { name: /Pond/ }).boundingBox())!
     await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
     await page.mouse.down()
@@ -43,6 +43,6 @@ test.describe('hiding views you do not use', () => {
     await expect.poll(async () => (await saved(page))!.settings.viewOrder?.[0]).toBe('overview')
     await dialog.getByRole('button', { name: 'Close settings' }).click()
     const labels = await page.locator('section[data-section-id="views"] button[aria-pressed]').evaluateAll((els) => els.map((e) => (e as HTMLElement).innerText.split('\n')[0].trim()))
-    expect(labels[0]).toBe('Overview')
+    expect(labels[0]).toBe('Garden')
   })
 })

@@ -1,4 +1,5 @@
 import { addDays, fromISO, today } from '../../core/dates'
+import { trophyEvent } from '../../trophies/events'
 import { descendantIds, pathOf } from '../../core/folders'
 import { detectContactIntent, matchPerson } from '../../core/people'
 import { hasProgress, patchForStage, percentForStage, percentOfCount, percentsFor, planRank, stageForPercent, stageIndex, stagesForTask, stagesOf, topRank } from '../../core/progress'
@@ -343,6 +344,7 @@ export const createTasksSlice = (set: SetState, get: GetState): TasksSlice => ({
             if (!s.folders.some((f) => f.id === value)) return false
             s.addToFolder(taskId, value)
             sound.plink()
+            trophyEvent('movedToGroup')
             return true
           case 'person':
             if (!s.people.some((p) => p.id === value)) return false
@@ -372,6 +374,7 @@ export const createTasksSlice = (set: SetState, get: GetState): TasksSlice => ({
               const plan = priorityDrop(others, Math.max(0, Math.min(others.length, hint.index)), t, key)
               if (!plan) return false
               set((st) => ({ tasks: st.tasks.map((x) => (x.id === taskId ? { ...x, importance: plan.importance, ...(plan.urgency !== undefined ? { urgency: plan.urgency } : {}), tie: plan.ties[x.id] ?? x.tie } : x.id in plan.ties ? { ...x, tie: plan.ties[x.id] } : x)) }))
+              trophyEvent('reordered')
               get().showToast(plan.urgency !== undefined ? `Importance is now ${Math.round(plan.importance * 100)}% and urgency ${Math.round(plan.urgency * 100)}%.` : `Importance is now ${Math.round(plan.importance * 100)}%.`)
               return true
             }
@@ -381,6 +384,7 @@ export const createTasksSlice = (set: SetState, get: GetState): TasksSlice => ({
             get().applyRanks(Object.fromEntries(merged.map((id, i) => [id, i * 1024])))
             get().setSetting('sortKey', 'manual')
             get().setSetting('sortDesc', false)
+            trophyEvent('reordered')
             return true
           }
           case 'stage': {

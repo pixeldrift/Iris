@@ -1,4 +1,5 @@
 import { useDialogKeys } from './dialogs'
+import { trophyEvent } from '../trophies/events'
 import { TagSuggestions } from './TagSuggest'
 import { composeOpen } from '../audio/engine'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -164,6 +165,7 @@ export function NewTask() {
   const ensureDraft = (): string => {
     if (draftId) return draftId
     const q = parsed
+    if (q && q.detected.length > 0) trophyEvent('quickPhrase')
     const clean = q?.title || title.trim()
     const id = add({ title: clean, kind: shownKind, ...spot.current, ...fieldsFrom(q), draft: true })
     setDraftId(id)
@@ -219,6 +221,7 @@ export function NewTask() {
       return done(id)
     }
     const q = parsed
+    if (q && q.detected.length > 0) trophyEvent('quickPhrase') // (a phrase Lilac understood)
     const id = add({ title: q?.title || name, kind: shownKind, ...spot.current, ...fieldsFrom(q) })
     if (q?.remindAt) void askNotify()
     done(id)

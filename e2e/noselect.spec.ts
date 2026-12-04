@@ -4,7 +4,7 @@ import { goto, open } from './helpers'
 test.describe('nothing is highlighted by dragging', () => {
   test('text and images are not selectable in any view, but text boxes still select @slow', async ({ page }) => {
     await open(page)
-    for (const view of ['Pond', 'List', 'Progress', 'Priority', 'Calendar', 'Timeline', 'Overview']) {
+    for (const view of ['Pond', 'List', 'Progress', 'Priority', 'Calendar', 'Timeline', 'Garden']) {
       await goto(page, view)
       const sel = await page.evaluate(() => getComputedStyle(document.querySelector('main')!).userSelect || getComputedStyle(document.querySelector('main')!).webkitUserSelect)
       expect(sel).toBe('none')

@@ -77,7 +77,7 @@ the synced items), but the shape of the work grows with users in four places:
 1. **Collaboration, the rest.** *Assigned to me* filter and an avatar on assigned tasks; Web Push for invitations and assignments; *added by* /
    *completed by* and a recent-activity line; conflict handling for two people editing one task (server-assigned versions, then field-level merge);
    comments and @mentions; presence; a link several people can use.
-2. **The Garden: statistics as a game.** Overview becomes Garden (a level and personal bests, a trophy shelf with cards, and secret trophies), with the old charts under Numbers. Designed from mock-ups; the full list of trophies and secrets, the rules and the build plan are in [TROPHIES.md](TROPHIES.md).
+2. **The Garden, next.** The first version is built (see [TROPHIES.md](TROPHIES.md)). Next: keep trophies in the account so they follow someone between devices; its own chime; a way to look back (a gentle weekly summary); level names if they turn out to be wanted.
 3. **Subtasks and "starts after" (idea).** A task's *steps* are its subtasks: today's checklist, with optional dates and people and a way to promote a
    step to a task. In List a twirl opens them; in the Timeline a parent with dated steps draws as a bar with sub-bars, and one optional "starts after"
    field draws an arrow and warns of a clash (it never blocks). Other views stay flat.

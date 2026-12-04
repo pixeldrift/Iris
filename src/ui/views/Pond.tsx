@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { trophyEvent } from '../../trophies/events'
 import { ZoomControl } from '../ZoomControl'
 import { SegmentedToggle } from '../SegmentedToggle'
 import { IconGame, IconPop, IconTrash } from '../icons'
@@ -221,6 +222,9 @@ export function Pond() {
   // pop mode: `fun` pops bubbles that come back (the words and marks fade away), `delete` really deletes them, `game` is Simon
   const [popMode, setPopMode] = useState<PopMode>('off')
   const pop = popMode !== 'off'
+  useEffect(() => {
+    if (popMode !== 'off') trophyEvent('popMode', popMode)
+  }, [popMode])
   const popRef = useRef<PopMode>('off')
   popRef.current = popMode
   const playful = popMode === 'fun' || popMode === 'game'

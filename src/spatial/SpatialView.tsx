@@ -2,6 +2,7 @@
 // tracking and environment the device allows, falls back step by step (motion, then touch, then a flat canvas when there is no WebGL),
 // and tears everything down on exit. The task data is only read; places live in the spatial store.
 
+import { trophyEvent } from '../trophies/events'
 import { useShallow } from 'zustand/react/shallow'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../state/store'
@@ -333,6 +334,7 @@ export default function SpatialView() {
       return
     }
     scene.current = sc
+    trophyEvent('look3d') // (the 3D look is up)
     registerSceneTaskAt((x, y) => {
       const k = sc.taskAt(x, y)
       return k ? realId(k) : null
@@ -688,7 +690,7 @@ export default function SpatialView() {
             <span className="pointer-events-auto flex flex-wrap items-center gap-1.5">
               {!simple && !wall && (
                 <Tip label="Reset level: treat the way you are holding the device as level">
-                  <button type="button" aria-label="Reset level" onClick={() => scene.current?.resetLevel()} className="glass-soft grid h-10 w-10 touch-none select-none place-items-center rounded-full text-ink-soft transition hover:bg-white/80 active:scale-95">
+                  <button type="button" aria-label="Reset level" onClick={() => (trophyEvent('resetLevel'), scene.current?.resetLevel())} className="glass-soft grid h-10 w-10 touch-none select-none place-items-center rounded-full text-ink-soft transition hover:bg-white/80 active:scale-95">
                     <IconLevel size={22} />
                   </button>
                 </Tip>

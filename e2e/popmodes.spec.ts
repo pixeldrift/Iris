@@ -184,7 +184,8 @@ test.describe('pop modes', () => {
     expect(st.points).toBeGreaterThan(0)
     expect(st.best).toBe(st.points)
     // and the totals are in the overview
-    await goto(page, 'Overview')
+    await goto(page, 'Garden')
+    await page.getByRole('radio', { name: 'Numbers' }).click()
     await expect(page.getByLabel('Popping')).toContainText('high score')
     await expect(page.getByLabel('Popping')).toContainText('bubbles popped')
   })

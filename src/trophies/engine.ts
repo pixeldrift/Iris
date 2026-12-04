@@ -1,0 +1,131 @@
+import * as sound from '../audio/engine'
+import { today } from '../core/dates'
+import { evaluate, noteOpen, observe, ownOnly, TROPHY_BY_ID, withBests, type Counters, type Snapshot, type Watched } from '../core/trophies'
+import { useStore } from '../state/store'
+import { useTrophies } from '../state/trophies'
+import { onTrophyEvent, type TrophyEvent } from './events'
+
+const FLUSH_MS = 350
+const AWAY_MS = 10 * 60_000
+const IDLE_MS = 5 * 60_000
+
+const watched = (): Watched => {
+  const s = useStore.getState()
+  const me = s.people.find((p) => p.isMe)
+  return { tasks: s.tasks, folders: s.folders, people: s.people, popGames: s.settings.popStats.games, me: me?.id.startsWith('me-') ? me.id.slice(3) : undefined }
+}
+
+/** Work out what has just been earned, keep it, and say so (one quiet toast; never a dialog). */
+function settle(c0: Counters, quiet = false) {
+  const ts = useTrophies.getState()
+  const now = Date.now()
+  const w = ownOnly(watched())
+  const counters = withBests(c0, today())
+  const snap: Snapshot = { tasks: w.tasks, folders: w.folders, people: w.people, counters, today: today(), now }
+  const results = evaluate(snap)
+  const earned = { ...ts.earned }
+  const fresh: string[] = []
+  for (const [id, r] of results) {
+    if (r.done && !earned[id]) {
+      earned[id] = now
+      fresh.push(id)
+    }
+  }
+  ts.save(counters, earned)
+  if (!fresh.length || quiet) return
+  const st = useStore.getState()
+  const first = TROPHY_BY_ID.get(fresh[0])!
+  sound.plink()
+  const see = { label: 'See', run: () => { useStore.getState().setView('overview'); useTrophies.getState().setOpen(fresh[0]) } }
+  // (a secret is announced as one: its name is part of the surprise until its card is opened)
+  st.showToast(fresh.length > 1 ? `You earned ${fresh.length} trophies.` : first.secret ? 'A secret trophy! Tap to see.' : `Trophy: ${first.name}`, see)
+}
+
+/** Start noticing: changes to the tasks, groups and people, the views opened, and the odd moment. Returns what stops it. */
+export function startTrophies(): () => void {
+  let prev = watched()
+  let timer = 0
+  let firstAt = 0
+  let lastActive = Date.now()
+  let hiddenAt = 0
+
+  const live = () => useTrophies.getState().on
+  const opened = noteOpen(useTrophies.getState().counters, Date.now())
+  if (live()) settle(opened, true)
+
+  const flush = () => {
+    timer = 0
+    if (!live()) {
+      prev = watched()
+      return
+    }
+    const next = watched()
+    settle(observe(prev, next, useTrophies.getState().counters, firstAt))
+    prev = next
+  }
+  const unsub = useStore.subscribe((s, p) => {
+    lastActive = Date.now()
+    if (s.tasks !== p.tasks || s.folders !== p.folders || s.people !== p.people || s.settings.popStats !== p.settings.popStats) {
+      if (!timer) {
+        firstAt = Date.now()
+        timer = window.setTimeout(flush, FLUSH_MS)
+      }
+    }
+    if (live() && s.view !== p.view) {
+      const c = useTrophies.getState().counters
+      if (!c.viewsOpened.includes(s.view)) settle({ ...c, viewsOpened: [...c.viewsOpened, s.view] })
+    }
+    if (live() && s.selectedId && s.selectedId !== p.selectedId) {
+      const c = useTrophies.getState().counters
+      if (!c.viewsWithTask.includes(s.view)) settle({ ...c, viewsWithTask: [...c.viewsWithTask, s.view] })
+    }
+  })
+  // the first view is opened too
+  if (live()) {
+    const c = useTrophies.getState().counters
+    const v = useStore.getState().view
+    if (!c.viewsOpened.includes(v)) settle({ ...c, viewsOpened: [...c.viewsOpened, v] }, true)
+  }
+
+  onTrophyEvent((e: TrophyEvent, arg?: string) => {
+    if (!live()) return
+    const c = useTrophies.getState().counters
+    if (e === 'popMode') {
+      if (arg && ['fun', 'game', 'delete'].includes(arg) && !c.popModes.includes(arg)) settle({ ...c, popModes: [...c.popModes, arg] })
+    } else if (e === 'look3d') settle({ ...c, look3d: true })
+    else if (e === 'resetLevel') settle({ ...c, resetLevel: true })
+    else if (e === 'quickPhrase') settle({ ...c, quickPhrase: true })
+    else if (e === 'reordered') settle({ ...c, reordered: true })
+    else if (e === 'movedToGroup') settle({ ...c, movedToGroup: true })
+    else if (e === 'pondIdle') settle({ ...c, stillWater: true })
+  })
+
+  // coming back to the app after a while counts as opening it again
+  const vis = () => {
+    if (document.visibilityState === 'hidden') hiddenAt = Date.now()
+    else if (hiddenAt && Date.now() - hiddenAt > AWAY_MS && live()) {
+      hiddenAt = 0
+      settle(noteOpen(useTrophies.getState().counters, Date.now()))
+    }
+  }
+  document.addEventListener('visibilitychange', vis)
+  // the Pond left open and untouched
+  const touch = () => (lastActive = Date.now())
+  for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, touch, { passive: true })
+  const idle = window.setInterval(() => {
+    if (live() && document.visibilityState === 'visible' && useStore.getState().view === 'pond' && Date.now() - lastActive >= IDLE_MS && !useTrophies.getState().counters.stillWater) {
+      lastActive = Date.now()
+      const c = useTrophies.getState().counters
+      settle({ ...c, stillWater: true })
+    }
+  }, 30_000)
+
+  return () => {
+    unsub()
+    window.clearTimeout(timer)
+    window.clearInterval(idle)
+    document.removeEventListener('visibilitychange', vis)
+    for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) window.removeEventListener(ev, touch)
+    onTrophyEvent(null)
+  }
+}

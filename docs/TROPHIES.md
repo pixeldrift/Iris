@@ -1,6 +1,6 @@
-# The Garden: statistics as a game (design, not built yet)
+# The Garden: statistics as a game
 
-Overview becomes **Garden**: a friendly game layer over the statistics. There are no real prizes, and that is the point: the score is a personal best,
+**Built (first version).** Overview is now **Garden**: a friendly game layer over the statistics. There are no real prizes, and that is the point: the score is a personal best,
 praise for showing up, and a shelf of trophies to discover. The old charts (finished per day, groups, the pop game's numbers, streaks per item)
 move to a **Numbers** tab beside it. The look was agreed from mock-ups (a hero card with the level and streak, four personal-best tiles, the trophy
 shelf, and a card that opens when a trophy is tapped).
@@ -124,3 +124,24 @@ Rules for secrets:
 5. **Later:** keep trophies in the account so they follow someone between devices (a few small synced entries).
 
 First slice: the core and tests, the unlock card and sound, and the Garden view with the *First steps* trophies, then grow the shelf.
+
+## What is built (and how it works)
+- `src/core/trophies.ts`: all 50 trophies as data with their checks, the counters, `observe` (turns a change in the data into counters: first times, the
+  day's tally, secrets in the moment), `evaluate`, levels and personal bests. Pure and tested (`src/core/trophies.test.ts`).
+- `src/state/trophies.ts`: what is kept on this device (`lilac-trophies`): the on/off switch, the counters, and when each trophy was earned.
+- `src/trophies/engine.ts`: watches the store (changes are gathered for a third of a second), counts opens and returns, and awards trophies with a
+  small toast and a soft sound (a secret is announced only as "A secret trophy!"). `src/trophies/events.ts` lets other code say "this happened" (pop mode,
+  3D look, Reset level, a quick-add phrase, a reorder, a drag into a group, the Pond left still) without knowing about trophies.
+- `src/ui/views/Garden.tsx`: the level, streak, personal bests, shelf and card; `Overview.tsx` holds the **Garden | Numbers** tabs (the old charts are Numbers).
+  The view's id is still `overview`; its name is Garden.
+- Settings > App options > **Trophies and points** switches it off (nothing is earned or announced; the shelf stays).
+- The sample data never counts: first times are noticed from changes the person makes, and only their own groups, people and tasks are read.
+
+Notes on how a few are decided:
+- **Explorer**: every view opened, and a task opened from every view that has tasks (the Garden has none, so seven).
+- **Habit forming**: a repeating task whose record has at least 3 entries, spans 14 days or more, and has one in the last week.
+- **Clean sweep**: the overdue list going from something to nothing. **Clean slate**: finishing the last of at least 3 tasks planned for a day.
+- **Shared win**: finishing a task in a shared group that was assigned to you.
+- Trophies for things done before this was built are not backfilled, except those read from the data as it is (bouquet, rainbow, planned ahead, habit forming).
+
+Still to do: keep trophies in the account so they follow someone between devices; the sound could be its own chime; levels could get names later.

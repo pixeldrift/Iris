@@ -4,6 +4,11 @@ The README describes how each feature works; this is the record of what is built
 What is still ahead is in [ROADMAP.md](ROADMAP.md).
 
 ## Most recent
+- **The Garden** (formerly Overview): a level and points, streaks, personal bests, and a shelf of 40 trophies and 10 secrets that open as cards (`docs/TROPHIES.md`);
+  the old charts are the Numbers tab. A switch in settings turns the trophies off.
+- **Tag box:** suggests from the first letters, finds words inside names, shows the best match right above the box with the create choices as a small
+  quiet row, and offers your most-used groups before you type. The List quick add suggests tags as you type, too.
+- **List view:** a drag handle on every row, a shorter hold, and dragging in a priority sort sets importance.
 - **Space** (flat first, with a 3D look-around and a Wall mode; `docs/SPATIAL.md`): groups and subgroups that can be moved on their own
   (*Subgroups stay attached* in settings), *Keep tidy*, resizing a group by its corner dots, *Clean up* that suits the screen (tall for a phone held
   upright), *Reset level* (the device's current attitude becomes level), a faint grid that fades out, edge dots for what is out of view, buttons that glide
