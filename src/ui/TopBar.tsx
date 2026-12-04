@@ -358,7 +358,7 @@ export function TopBar({ onNew }: { onNew: () => void }) {
               left. Each has the whole height above the buttons to itself, so a long path never runs into the search, undo and add buttons. */}
           <div className="pointer-events-auto flex min-h-0 flex-1 flex-col" style={{ writingMode: 'vertical-rl' }}>
             <h2 className="truncate font-display text-2xl leading-tight">{heading}</h2>
-            <p className="mt-0.5 min-h-0 truncate font-sans text-[0.7rem] font-normal leading-tight text-ink-soft" style={{ marginInlineEnd: '0.1rem' }}>
+            <p data-tour="filter" className="mt-0.5 min-h-0 truncate font-sans text-[0.7rem] font-normal leading-tight text-ink-soft" style={{ marginInlineEnd: '0.1rem' }}>
               {filterLine}
             </p>
           </div>
@@ -387,7 +387,7 @@ export function TopBar({ onNew }: { onNew: () => void }) {
       )}
       <h2 className="order-2 min-w-0 flex-1 truncate font-display text-2xl leading-9 md:text-3xl md:leading-9">{heading}</h2>
       {/* its own full-width line under the title row, so a long list of groups has room to wrap */}
-      <p className="order-6 -mt-1 basis-full text-xs leading-snug text-ink-soft">{filterLine}</p>
+      <p data-tour="filter" className="order-6 -mt-1 basis-full text-xs leading-snug text-ink-soft">{filterLine}</p>
       {searchField('relative order-7 basis-full md:order-3 md:basis-64')}
       <div className="order-4 flex items-center gap-1.5">{tools}</div>
       {/* the address book has its own add button for people, so a second "add" here would only confuse */}

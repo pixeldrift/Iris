@@ -18,6 +18,8 @@ import { ReminderHost } from './ui/Reminders'
 import { NoticesHost } from './ui/ConnectDialogs'
 import { LandscapeInput } from './ui/LandscapeInput'
 import { ToastHost } from './ui/Toast'
+import { Tour, TourStarter } from './ui/Tour'
+import { TipOfTheDay } from './ui/Tips'
 import { UpdateBubble } from './ui/UpdateBubble'
 import { PushStatus } from './ui/PushStatus'
 import { accountsConfigured } from './sync/auth'
@@ -169,6 +171,9 @@ export default function App() {
       <FeedbackHost />
       <PasswordHost />
       <ToastHost />
+      <TipOfTheDay />
+      <TourStarter />
+      <Tour />
       <UpdateBubble />
       {accountsConfigured && <PushStatus />}
       <DragLayer />

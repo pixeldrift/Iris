@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useGuide } from '../state/guide'
 import { remember, welcomed } from '../sync/welcome'
 import { Flower } from './Flower'
 import { Modal } from './dialogs'
@@ -10,6 +11,11 @@ import { Modal } from './dialogs'
 export function Welcome({ signedOut, onSignIn, onCreate }: { signedOut: boolean; onSignIn: () => void; onCreate: () => void }) {
   const [gone, setGone] = useState(welcomed)
   const open = signedOut && !gone
+  // (the tour waits until this is out of the way)
+  useEffect(() => {
+    useGuide.getState().setWelcomeOpen(open)
+    return () => useGuide.getState().setWelcomeOpen(false)
+  }, [open])
   const leave = (then?: () => void) => {
     remember()
     setGone(true)

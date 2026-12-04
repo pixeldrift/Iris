@@ -1,5 +1,6 @@
 import { disablePush, enablePush, usePushHealth } from '../sync/push'
 import { useAchievements } from '../state/achievements'
+import { useGuide } from '../state/guide'
 import { create } from 'zustand'
 import { unlock } from '../audio/engine'
 import { useStore } from '../state/store'
@@ -353,6 +354,33 @@ function LiveRange({ value, preview, commit, ...rest }: { value: number; preview
   )
 }
 
+/** Tips (one a day) as a switch, and the tour to play again. */
+function GuideRow() {
+  const on = useGuide((s) => s.tipsOn)
+  const setOn = useGuide((s) => s.setTipsOn)
+  return (
+    <>
+      <button type="button" role="switch" aria-checked={on} onClick={() => setOn(!on)} className="flex w-full items-center gap-3 rounded-xl py-1.5 pl-2 pr-2 text-left transition hover:bg-white/50">
+        <span className="min-w-0 flex-1">
+          <span className="text-sm">Tips</span>
+          <span className="block text-[0.7rem] text-ink-faint">a small hint now and then, about things that are easy to miss</span>
+        </span>
+        <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${on ? 'bg-lilac-500' : 'bg-ink-faint/40'}`}>
+          <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? 'left-[1.1rem]' : 'left-0.5'}`} />
+        </span>
+      </button>
+      <div className="flex flex-wrap gap-2 px-2 py-1">
+        <button type="button" onClick={() => { close(); window.setTimeout(() => useGuide.getState().start(), 250) }} className="rounded-full border border-lilac-300 bg-white/60 px-3.5 py-1.5 text-sm font-medium text-lilac-700 transition hover:bg-white">
+          Take the tour
+        </button>
+        <button type="button" onClick={() => { useGuide.getState().resetTips(); useGuide.getState().setTipsOn(true) }} className="rounded-full px-3.5 py-1.5 text-sm text-ink-soft transition hover:bg-white/70">
+          Show the tips again
+        </button>
+      </div>
+    </>
+  )
+}
+
 /** One place for the display, sound and notification options (also reachable from the icons at the top). */
 /** The Garden's achievements and points, as a switch. Off, nothing is earned or announced (what was earned stays on the shelf). */
 function AchievementsRow() {
@@ -520,6 +548,7 @@ export function SettingsDialog() {
           <Row k="autoUrgency" label="Automatic urgency" hint="increase urgency as deadline nears" />
           <Row k="limitPlay" label="Limit play time" hint="3 minutes of play at a time, then a break" />
           <AchievementsRow />
+          <GuideRow />
           <Row k="tooltips" label="Tooltips" hint="labels when you hover an icon" />
           <NotificationsRow />
           <Row k="autoRemind" label="Remind me about due dates" hint="a reminder comes with every due date (you can change or remove it)" />
