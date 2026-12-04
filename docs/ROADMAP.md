@@ -89,7 +89,7 @@ the synced items), but the shape of the work grows with users in four places:
    which groups. Needs the server side first, and never runs in the browser.
 7. **Themes** (koi pond, sunny sky, space, deep ocean, autumn, snow globe…): each swaps the background, bubble material, ambient sound and
    particles, and nothing else; a `Theme` object of CSS variables, a cheap particle layer and an audio recipe.
-8. **The native iPhone app (SwiftUI).** Port `src/core` first, then the views. It can simply do properly what the web version works around:
+8. **The native iPhone app.** Plan and hooks to build first (on-phone reminders, a Capacitor shell before any full port): see [NATIVE.md](NATIVE.md). Later, the SwiftUI port: Port `src/core` first, then the views. It can simply do properly what the web version works around:
    the keyboard's form-field strip, haptics, background reminders (APNs), the system share sheet, ARKit.
 
 ## 4. Smaller things worth doing
