@@ -28,8 +28,9 @@ test.describe('on a phone', () => {
     expect(await rows.count()).toBe(n)
     // long: gone, with Undo offered
     const b3 = (await rows.first().boundingBox())!
-    await t('touchStart', b3.x + b3.width - 30, b3.y + 20)
-    for (let i = 1; i <= 14; i++) await t('touchMove', b3.x + b3.width - 30 - i * 20, b3.y + 20)
+    // (not from the very end of the row: that is where the drag handle is)
+    await t('touchStart', b3.x + b3.width - 80, b3.y + 20)
+    for (let i = 1; i <= 14; i++) await t('touchMove', b3.x + b3.width - 80 - i * 20, b3.y + 20)
     await t('touchEnd')
     await expect(page.getByRole('status')).toContainText('Deleted')
     await expect.poll(() => rows.count()).toBe(n - 1)

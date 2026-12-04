@@ -103,6 +103,15 @@ test.describe('Progress view', () => {
 test.describe('list ordering', () => {
   test('carrying a row to a spot puts it there and the list follows "My order"', async ({ page }) => {
     await open(page)
+    // (in a priority sort a drop sets how important the item is instead: this is the other sorts, which switch to My order)
+    await page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem('lilac-v1')!)
+      raw.state.settings.sortKey = 'title'
+      localStorage.setItem('lilac-v1', JSON.stringify(raw))
+    })
+    await page.reload()
+    await page.locator('[data-node]').first().waitFor()
+    await page.getByRole('button', { name: 'Dismiss' }).click({ timeout: 2500 }).catch(() => {})
     await goto(page, 'List')
     const rows = page.locator('[data-lift-id^="task:"]')
     const titles = async () => rows.evaluateAll((els) => els.map((e) => (e as HTMLElement).innerText.split('\n')[0].trim()))
