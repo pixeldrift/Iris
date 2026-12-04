@@ -41,7 +41,7 @@ test.describe('quick add hints, tags and repeats', () => {
     await page.keyboard.press('Enter')
     const dialog = page.getByLabel('Task details')
     const add = dialog.getByLabel('Add tag')
-    const suggested = () => dialog.locator('ul.glass-strong li').filter({ hasNotText: /^Create/ }).allTextContents()
+    const suggested = () => dialog.locator('ul.glass-strong li').filter({ hasNotText: /^New / }).allTextContents()
     await add.pressSequentially('Eng')
     expect((await suggested()).join(' ')).toContain('English 101') // (from the first letters, and no # needed)
     await add.fill('')

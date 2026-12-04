@@ -6,7 +6,7 @@ import { pathLabel } from '../core/folders'
 import { tagsOf } from '../core/tasks'
 import { fuzzyRank, fuzzyScore, sameName } from '../core/fuzzy'
 import { useStore } from '../state/store'
-import { IconClose, IconPlus } from './icons'
+import { IconClose } from './icons'
 import { confirmTag, markTarget, taskElementAt } from './taskAt'
 
 type Row =
@@ -219,10 +219,11 @@ export function TagInput({ taskId }: { taskId: string }) {
           }}
           onBlur={() => window.setTimeout(() => setOpen(false), 120)}
           onKeyDown={(e) => {
-            if (e.key === 'ArrowDown') {
+            // (the best match is the row right above the box and the rest stack upward from it, so Up reaches for the next choice and Down comes back)
+            if (e.key === 'ArrowUp') {
               e.preventDefault()
               setCursor((c) => Math.min(rows.length - 1, c + 1))
-            } else if (e.key === 'ArrowUp') {
+            } else if (e.key === 'ArrowDown') {
               e.preventDefault()
               setCursor((c) => Math.max(0, c - 1))
             } else if (e.key === 'Enter') {
@@ -258,38 +259,52 @@ export function TagInput({ taskId }: { taskId: string }) {
         )}
 
       {open && rows.length > 0 && (
-        <ul className="glass glass-strong pop-in absolute inset-x-0 bottom-full z-30 mb-1.5 overflow-hidden rounded-2xl p-1.5 shadow-xl" style={{ ['--oy' as string]: '100%' }}>
-          {rows.map((r, i) => (
-            <li key={r.kind + r.label}>
-              <button
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => choose(i)}
-                onMouseEnter={() => setCursor(i)}
-                className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-sm transition ${i === cursor ? 'bg-lilac-100/80' : ''}`}
-              >
-                {r.kind === 'folder' || r.kind === 'person' ? (
-                  <>
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: `${tint(r.hue, 60, 72)}` }} />
+        // the groups and people that exist come first in importance: the best match is the row right above the box, easiest to reach, and the
+        // choices to make something new sit furthest away, in one small quiet row (the list scrolls from the bottom, so the best matches are always in view)
+        <ul role="listbox" aria-label="Tag suggestions" className="glass glass-strong pop-in absolute inset-x-0 bottom-full z-30 mb-1.5 flex max-h-[min(55vh,19rem)] flex-col-reverse overflow-y-auto rounded-2xl p-1.5 shadow-xl" style={{ ['--oy' as string]: '100%' }}>
+          {rows.map((r, i) =>
+            r.kind === 'folder' || r.kind === 'person' ? (
+              <li key={r.kind + r.label} role="presentation">
+                <button
+                  role="option"
+                  aria-selected={i === cursor}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => choose(i)}
+                  onMouseEnter={() => setCursor(i)}
+                  className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[0.95rem] transition ${i === cursor ? 'bg-lilac-100/90' : ''}`}
+                >
+                  <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: `${tint(r.hue, 60, 72)}` }} />
+                  <span className="truncate">
+                    {r.kind === 'person' ? '@' : ''}
+                    {r.label}
+                  </span>
+                  {fuzzyScore(leaf, r.label.split(' / ').pop()!) < 0.75 && <span className="ml-auto shrink-0 text-xs text-ink-faint">did you mean?</span>}
+                </button>
+              </li>
+            ) : null,
+          )}
+          {rows.some((r) => r.kind === 'create-folder' || r.kind === 'create-person') && (
+            <li role="presentation" className="mt-1 flex gap-1 border-t border-lilac-200/50 pt-1.5">
+              {rows.map((r, i) =>
+                r.kind === 'create-folder' || r.kind === 'create-person' ? (
+                  <button
+                    key={r.kind}
+                    role="option"
+                    aria-selected={i === cursor}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => choose(i)}
+                    onMouseEnter={() => setCursor(i)}
+                    className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-dashed border-lilac-300/60 px-2 py-1 text-left text-xs text-ink-soft transition ${i === cursor ? 'bg-lilac-100/70' : 'hover:bg-white/50'}`}
+                  >
                     <span className="truncate">
-                      {r.kind === 'person' ? '@' : ''}
-                      {r.label}
+                      New {r.kind === 'create-person' ? 'person' : 'group'} “<b className="font-medium text-ink">{r.label}</b>”
                     </span>
-                    {fuzzyScore(leaf, r.label.split(' / ').pop()!) < 0.75 && <span className="ml-auto text-xs text-ink-faint">did you mean?</span>}
-                  </>
-                ) : (
-                  <>
-                    <span className="grid h-5 w-5 place-items-center rounded-full bg-lilac-500 text-white">
-                      <IconPlus size={12} />
-                    </span>
-                    <span className="truncate">
-                      Create {r.kind === 'create-person' ? 'person ' : ''}
-                      <b className="font-semibold">{r.kind === 'create-person' ? `@${r.label}` : r.label}</b>
-                    </span>
-                  </>
-                )}
-              </button>
+                    <span aria-hidden className="ml-auto shrink-0 text-sm leading-none text-lilac-500">+</span>
+                  </button>
+                ) : null,
+              )}
             </li>
-          ))}
+          )}
         </ul>
       )}
     </div>
