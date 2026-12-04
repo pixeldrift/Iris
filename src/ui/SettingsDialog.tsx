@@ -492,6 +492,7 @@ export function SettingsDialog() {
           <div className="mt-1 border-t border-white/50" />
           <Row k="sizeByPriority" label="Bubbles scale by importance" hint="bubble size in Pond and Priority views" />
           <Row k="drift" label="Gentle drifting" hint="floating on the water" />
+          <Row k="showEmptyGroups" label="Show empty groups in the Pond" hint="group names with nothing in them yet, so you can drop a bubble into one" />
           <Row k="showDone" label="Show completed tasks" hint="finished tasks stay visible" />
           <CompletedRetention />
         </Group>

@@ -20,6 +20,23 @@ test.describe('groups in the pond', () => {
     await expect(page.locator('.pond-label').filter({ hasText: 'Empty one' })).toBeVisible()
   })
 
+  test('a switch in settings hides the names of empty groups, and shows them again', async ({ page }) => {
+    await page.getByText('Groups', { exact: true }).locator('xpath=ancestor::*[self::header or self::div][1]').getByRole('button').last().click()
+    await page.getByLabel('Group name').fill('Nothing yet')
+    await page.getByLabel('Group name').press('Enter')
+    const label = page.locator('.pond-label').filter({ hasText: 'Nothing yet' })
+    await expect(label).toBeVisible()
+    await page.getByRole('button', { name: 'My settings' }).first().click()
+    await page.getByRole('switch', { name: /Show empty groups/ }).click()
+    await page.getByRole('button', { name: 'Close settings' }).click()
+    await expect(label).toHaveCount(0)
+    await expect(page.locator('.pond-label').filter({ hasText: 'Home' }).first()).toBeVisible() // (groups with something in them stay)
+    await page.getByRole('button', { name: 'My settings' }).first().click()
+    await page.getByRole('switch', { name: /Show empty groups/ }).click()
+    await page.getByRole('button', { name: 'Close settings' }).click()
+    await expect(label).toBeVisible()
+  })
+
   test('the plus beside a group’s name makes a subgroup in it', async ({ page }) => {
     await page.locator('.pond-label').filter({ hasText: 'Home' }).first().getByRole('button', { name: /New subgroup in Home/ }).click()
     await page.getByLabel('Group name').fill('Fresh sub')

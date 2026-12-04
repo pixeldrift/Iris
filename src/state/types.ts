@@ -14,6 +14,8 @@ export interface Settings {
   volume: number
   drift: boolean
   sizeByPriority: boolean
+  /** The Pond names the groups that have nothing in them yet (somewhere to drop a bubble); off hides them. */
+  showEmptyGroups: boolean
   showDone: boolean
   /** Automatically remove completed tasks after this retention period. */
   completedRetention: 'hour' | 'day' | 'week' | 'never'

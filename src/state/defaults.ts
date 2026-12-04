@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volume: 0.7,
   drift: true,
   sizeByPriority: true,
+  showEmptyGroups: true,
   showDone: false,
   completedRetention: 'never',
   sortKey: 'flow',

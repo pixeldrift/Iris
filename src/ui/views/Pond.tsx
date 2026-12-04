@@ -49,6 +49,7 @@ export function Pond() {
   const people = useStore((s) => s.people)
   const scale = useStore((s) => s.settings.sizeByPriority)
   const group = useStore((s) => s.settings.pondGroup)
+  const showEmpty = useStore((s) => s.settings.showEmptyGroups)
   const scopeNow = useStore((s) => s.scope)
   // Gathered by group, an item in several groups has a bubble in each of them (a copy keyed `id@group`, sitting in that group and wearing its colour first).
   const visible = useMemo(
@@ -490,7 +491,7 @@ export function Pond() {
       for (const t of visible) homes.set(t.id, { x: t.x * w, y: t.y * h })
     } else {
       let groups = groupTasks(visible, group, folders, people, undefined, scopeRef.current.type === 'folder' ? scopeRef.current.id : undefined)
-      if (group === 'folder') {
+      if (group === 'folder' && showEmpty) {
         // the groups on this level are named in the pond even when nothing is in them yet (so there is somewhere to drop a bubble, and to add to)
         const scopeId = scopeRef.current.type === 'folder' ? scopeRef.current.id : null
         const have = new Set(groups.map((g) => g.key))
@@ -553,7 +554,7 @@ export function Pond() {
       prevGroup.current = group
       window.setTimeout(() => frameAll(true), 60)
     }
-  }, [visible, group, w, h, radius, folders, people, paint, wake, frameAll])
+  }, [visible, group, showEmpty, w, h, radius, folders, people, paint, wake, frameAll])
 
   const api: PondApi = useMemo(
     () => ({
