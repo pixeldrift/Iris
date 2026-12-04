@@ -87,6 +87,8 @@ export interface Task {
   tally?: { done: number; total: number } | null
   /** Its place in its column of the Progress view when put there by hand (lower is higher up); items without one follow, by weight. */
   rank?: number | null
+  /** The order among items of exactly equal priority (set when one is dragged among them in a priority sort; otherwise they go alphabetically). */
+  tie?: number | null
   /** 0..1 soft weights. Never shown to the user as numbers. */
   importance: number
   urgency: number

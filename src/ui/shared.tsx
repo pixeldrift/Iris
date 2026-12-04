@@ -288,7 +288,7 @@ export function GripDots() {
   )
 }
 
-export function GripHandle({ onPointerDown, label, compact = false }: { onPointerDown: (e: React.PointerEvent, handle: boolean) => void; label?: string; compact?: boolean }) {
+export function GripHandle({ onPointerDown, label, compact = false, always = false }: { onPointerDown: (e: React.PointerEvent, handle: boolean) => void; label?: string; compact?: boolean; /** Always showing (a row you are meant to drag), not only on hover. */ always?: boolean }) {
   return (
     <span
       data-grip
@@ -296,7 +296,7 @@ export function GripHandle({ onPointerDown, label, compact = false }: { onPointe
         e.stopPropagation()
         onPointerDown(e, true)
       }}
-      className={`grid ${compact ? 'h-5 w-5' : 'h-8 w-7'} shrink-0 cursor-grab touch-none place-items-center [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:transition [@media(hover:hover)]:group-hover:opacity-100`}
+      className={`grid ${compact ? 'h-5 w-5' : 'h-8 w-7'} shrink-0 cursor-grab touch-none place-items-center ${always ? 'opacity-70 transition hover:opacity-100' : '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:transition [@media(hover:hover)]:group-hover:opacity-100'}`}
       title={label}
       aria-hidden
     >

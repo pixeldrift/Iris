@@ -17,7 +17,7 @@ import { colorVars, useExtraHues, useTaskHue } from '../taskColor'
 import { rowKeys } from '../rowKeys'
 import { EmptyState } from '../EmptyState'
 import { useLeaveClass, useVisibleTasks } from '../useVisible'
-import { Dim, DoneButton, DueChip, FolderChips, GroupDots, PlaceChip, QuickAdd, SlotLine, TaskFlower, ItemBadges, ItemProgress, TallyIncrement, useTaskDrag } from '../shared'
+import { Dim, DoneButton, GripHandle, DueChip, FolderChips, GroupDots, PlaceChip, QuickAdd, SlotLine, TaskFlower, ItemBadges, ItemProgress, TallyIncrement, useTaskDrag } from '../shared'
 import { useDropSlot } from '../dropSlot'
 
 const SORTS: { id: SortKey; label: string }[] = [
@@ -108,6 +108,8 @@ function Row({ task, selected, selecting, onToggle, fresh = false }: { task: Tas
           >
             <IconTrash size={14} />
           </button>
+          {/* the handle to pick the row up by: always there, so dragging is never a secret (a finger can start from it at once; elsewhere on the row it takes a short hold) */}
+          <GripHandle always label="Drag to move" onPointerDown={(e, handle) => onPointerDown(e, handle)} />
         </div>
         {/* the trash can the swipe uncovers, with a lid that lifts as the row is pulled and shuts when it goes */}
         <span aria-hidden className="swipe-trash pointer-events-none absolute right-5 top-1/2 z-20 grid h-9 w-9 -translate-y-1/2 place-items-center">

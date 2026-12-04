@@ -6,8 +6,9 @@ import { setDayEnds, graceToday } from './dayend'
 import { normalizeTask, withoutHabit } from './normalize'
 import { groupLook, MAX_DOTS } from './looks'
 import { groupOfKey, instancesOf, realId } from './instances'
-import { completedDateMatches, filterTasks, isLate, isOverdue, scopeMatcher, formatTime, habitStreak, sortTasks, urgencyForDue, weightOf } from './tasks'
+import { completedDateMatches, filterTasks, isLate, isOverdue, priorityDrop, scopeMatcher, formatTime, habitStreak, sortTasks, urgencyForDue, weightOf } from './tasks'
 import { seedData } from './seed'
+import type { Task } from './types'
 import { alertLabel, dueAlerts, dueReminders, eventStart, eventStartsFor, formatReminder, hasPendingReminder, reminderPresets } from './reminders'
 import { describeRecurrence, nextOccurrence, occursOn } from './recurrence'
 import { parseQuickAdd } from './quickadd'
@@ -1307,5 +1308,60 @@ describe('habits are repeating tasks', () => {
     const plain = { kind: 'list', repeat: null }
     expect(withoutHabit(plain)).toBe(plain)
     expect(normalizeTask({ id: 'x', kind: 'habit', createdAt: made }).kind).toBe('task')
+  })
+})
+
+describe('dragging in a list sorted by priority', () => {
+  const t = (id: string, importance: number, over: Partial<Task> = {}): Task => ({ ...(seedData().tasks[0] as Task), id, title: id, importance, urgency: 0.3, due: null, day: null, status: 'todo', ...over })
+  const order = (tasks: Task[]) => sortTasks(tasks, 'flow', false).map((x) => x.id)
+  const apply = (all: Task[], id: string, shown: string[], at: number, key: 'flow' | 'importance' = 'flow') => {
+    const dragged = all.find((x) => x.id === id)!
+    const others = shown.filter((x) => x !== id).map((x) => all.find((y) => y.id === x)!)
+    const plan = priorityDrop(others, at, dragged, key)!
+    return all.map((x) => (x.id === id ? { ...x, importance: plan.importance, tie: plan.ties[x.id] ?? x.tie } : x.id in plan.ties ? { ...x, tie: plan.ties[x.id] } : x))
+  }
+  it('puts it halfway between the items above and below, and changes nobody else', () => {
+    const all = [t('a', 0.9), t('b', 0.7), t('c', 0.5), t('d', 0.1)]
+    const out = apply(all, 'd', ['a', 'b', 'c', 'd'], 1) // between a and b
+    expect(order(out)).toEqual(['a', 'd', 'b', 'c'])
+    expect(out.find((x) => x.id === 'a')!.importance).toBe(0.9)
+    expect(out.find((x) => x.id === 'd')!.importance).toBeCloseTo(0.8, 5)
+  })
+  it('above an item already at 100% it ties with it and goes first, without lowering anything', () => {
+    const all = [t('a', 1), t('b', 0.6), t('c', 0.3)]
+    const out = apply(all, 'c', ['a', 'b', 'c'], 0)
+    expect(order(out)).toEqual(['c', 'a', 'b'])
+    expect(out.find((x) => x.id === 'a')!.importance).toBe(1)
+    expect(out.find((x) => x.id === 'c')!.importance).toBeCloseTo(1, 5)
+  })
+  it('three at 100% can be put in any order', () => {
+    let all = [t('a', 1), t('b', 1), t('c', 1)]
+    expect(order(all)).toEqual(['a', 'b', 'c']) // (alphabetical until someone drags)
+    all = apply(all, 'c', ['a', 'b', 'c'], 1)
+    expect(order(all)).toEqual(['a', 'c', 'b'])
+    all = apply(all, 'b', ['a', 'c', 'b'], 0)
+    expect(order(all)).toEqual(['b', 'a', 'c'])
+  })
+  it('at the bottom it ties with the last item and stays below it', () => {
+    const all = [t('a', 0.9), t('b', 0.4), t('z', 0.95)]
+    const out = apply(all, 'z', ['z', 'a', 'b'], 2)
+    expect(order(out)).toEqual(['a', 'b', 'z'])
+    expect(out.find((x) => x.id === 'z')!.importance).toBeCloseTo(0.4, 5)
+  })
+  it('when importance alone cannot reach the place, urgency moves too (above something very urgent, or below something not at all)', () => {
+    const hot = t('hot', 0.5, { urgency: 1 }) // weight 0.7
+    const calm = t('calm', 0.4, { urgency: 0.1 }) // weight 0.28
+    const up = priorityDrop([hot], 0, calm, 'flow')!
+    expect(up.importance).toBeGreaterThanOrEqual(0)
+    const raised = [{ ...calm, importance: up.importance, urgency: up.urgency ?? calm.urgency }, hot]
+    expect(sortTasks(raised, 'flow', false).map((x) => x.id)).toEqual(['calm', 'hot'])
+    const down = priorityDrop([calm], 1, hot, 'flow')!
+    const lowered = [{ ...hot, importance: down.importance, urgency: down.urgency ?? hot.urgency }, calm]
+    expect(sortTasks(lowered, 'flow', false).map((x) => x.id)).toEqual(['calm', 'hot'])
+  })
+  it('works for the importance sort too', () => {
+    const all = [t('a', 0.9), t('b', 0.5), t('c', 0.2)]
+    const out = apply(all, 'c', ['a', 'b', 'c'], 1, 'importance')
+    expect(sortTasks(out, 'importance', false).map((x) => x.id)).toEqual(['a', 'c', 'b'])
   })
 })

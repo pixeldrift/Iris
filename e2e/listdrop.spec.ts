@@ -26,3 +26,28 @@ test('a row let go in the slot it came from stays put: no flying off, and the so
   expect(await rows.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.cardId))).toEqual(before)
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lilac-v1')!).state.settings.sortKey)).toBe(sortBefore)
 })
+
+test('every row has a handle to drag it by, and in a priority sort dropping a row sets its importance', async ({ page }) => {
+  await open(page)
+  await goto(page, 'List')
+  const rows = page.locator('[data-card-id]')
+  await rows.nth(4).waitFor()
+  expect(await page.locator('[data-card-id] [data-grip]').count()).toBeGreaterThan(3)
+  const ids = () => rows.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.cardId!))
+  const importanceOf = (id: string) => page.evaluate((i) => JSON.parse(localStorage.getItem('lilac-v1')!).state.tasks.find((t: { id: string }) => t.id === i).importance as number, id)
+  const before = await ids()
+  const moving = before[4]
+  const top = await importanceOf(before[0])
+  const grip = page.locator(`[data-card-id="${moving}"] [data-grip]`)
+  const g = (await grip.boundingBox())!
+  const first = (await rows.nth(0).boundingBox())!
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(g.x + g.width / 2, g.y - 12, { steps: 3 })
+  await page.mouse.move(g.x + g.width / 2, first.y + 4, { steps: 10 })
+  await page.mouse.up()
+  await expect.poll(async () => (await ids())[0]).toBe(moving) // it sorts first now
+  expect(await importanceOf(moving)).toBeGreaterThanOrEqual(top - 1e-9) // by being as important as the one it went above, which kept its value
+  expect(await importanceOf(before[0])).toBeCloseTo(top, 6)
+  await expect(page.getByText(/Importance is now \d+%/)).toBeVisible()
+})

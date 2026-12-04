@@ -6,7 +6,7 @@ import { currentOccurrence, repeatOf } from '../../core/recurrence'
 import { graceToday } from '../../core/dayend'
 import { isPastEvent } from '../../core/schedule'
 import { hasPendingReminder, remindFromRule } from '../../core/reminders'
-import { completedDateMatches, rolloverDay, tagsOf, urgencyForDue } from '../../core/tasks'
+import { completedDateMatches, priorityDrop, rolloverDay, tagsOf, urgencyForDue } from '../../core/tasks'
 import type { Task, TaskKind, TaskStatus } from '../../core/types'
 import { firstOf } from '../../core/scope'
 import * as sound from '../../audio/engine'
@@ -365,6 +365,16 @@ export const createTasksSlice = (set: SetState, get: GetState): TasksSlice => ({
             if (!hint) return false
             // let go in the slot it came from: nothing moves, and the sort is left as it was
             if (hint.own !== undefined && hint.own === hint.index) return true
+            // sorted by priority (or importance): the drop sets how important it is, so it sorts where it was put (see priorityDrop)
+            const key = s.settings.sortKey
+            if (key === 'flow' || key === 'importance') {
+              const others = hint.ids.map((id) => s.tasks.find((x) => x.id === id)).filter((x): x is Task => !!x && x.id !== taskId)
+              const plan = priorityDrop(others, Math.max(0, Math.min(others.length, hint.index)), t, key)
+              if (!plan) return false
+              set((st) => ({ tasks: st.tasks.map((x) => (x.id === taskId ? { ...x, importance: plan.importance, ...(plan.urgency !== undefined ? { urgency: plan.urgency } : {}), tie: plan.ties[x.id] ?? x.tie } : x.id in plan.ties ? { ...x, tie: plan.ties[x.id] } : x)) }))
+              get().showToast(plan.urgency !== undefined ? `Importance is now ${Math.round(plan.importance * 100)}% and urgency ${Math.round(plan.urgency * 100)}%.` : `Importance is now ${Math.round(plan.importance * 100)}%.`)
+              return true
+            }
             const order = hint.ids.filter((id) => id !== taskId)
             const at = Math.max(0, Math.min(order.length, hint.index))
             const merged = [...order.slice(0, at), taskId, ...order.slice(at)]

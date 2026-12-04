@@ -58,7 +58,10 @@ interface Options {
   onClick?: (e: PointerEvent) => void
 }
 
-const HOLD_MS = 380
+/** How long a finger rests on a row to pick it up (short enough to feel immediate, long enough that a swipe or a scroll, which starts moving at once, is never mistaken for it). */
+const HOLD_MS = 240
+/** How far a resting finger may wander (px) before it counts as a scroll, not a hold. */
+const HOLD_SLOP = 10
 /** True while a held finger is carrying something: the page must not scroll under it. */
 let holding = false
 window.addEventListener('touchmove', (e) => holding && e.cancelable && e.preventDefault(), { passive: false })
@@ -161,7 +164,7 @@ export function usePointerDrag(opts: Options) {
       window.removeEventListener('pointercancel', abandon)
     }
     const early = (ev: PointerEvent) => {
-      if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) abandon()
+      if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > HOLD_SLOP) abandon()
     }
     const earlyUp = (ev: PointerEvent) => {
       abandon()

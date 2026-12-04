@@ -111,6 +111,9 @@ export function filterTasks(tasks: Task[], scope: Scope, folders: Folder[], show
 
 const byDue = (a: Task, b: Task) => (a.due ?? a.day ?? '9999').localeCompare(b.due ?? b.day ?? '9999')
 
+/** Priorities that differ by less than a hundredth of a percent are the same (so a number worked out by hand ties with the one it was matched to). */
+const same = (v: number) => Math.round(v * 1e4)
+
 export function sortTasks(tasks: Task[], key: SortKey, desc: boolean, folders: Folder[] = [], secondaryKey: SortKey | null = null): Task[] {
   const dir = desc ? -1 : 1
   const compareKey = (a: Task, b: Task, sortKey: SortKey): number => {
@@ -130,11 +133,11 @@ export function sortTasks(tasks: Task[], key: SortKey, desc: boolean, folders: F
       return (weightOf(b) - weightOf(a)) * dir
     }
     const cmp: Record<Exclude<SortKey, 'group' | 'manual'>, (a: Task, b: Task) => number> = {
-      flow: (a, b) => weightOf(b) - weightOf(a),
+      flow: (a, b) => same(weightOf(b)) - same(weightOf(a)),
       due: byDue,
       created: (a, b) => a.createdAt - b.createdAt,
       title: (a, b) => a.title.localeCompare(b.title),
-      importance: (a, b) => b.importance - a.importance,
+      importance: (a, b) => same(b.importance) - same(a.importance),
       urgency: (a, b) => effectiveUrgency(b) - effectiveUrgency(a),
     }
     return cmp[sortKey](a, b) * dir
@@ -147,7 +150,8 @@ export function sortTasks(tasks: Task[], key: SortKey, desc: boolean, folders: F
       const secondary = compareKey(a, b, secondaryKey)
       if (secondary) return secondary
     }
-    // Alphabetical order is always the final tiebreaker, independent of sort direction.
+    // Items dragged among equals keep the order they were put in; then alphabetical order is the final tiebreaker, independent of sort direction.
+    if (a.tie != null && b.tie != null && a.tie !== b.tie) return a.tie - b.tie
     return a.title.localeCompare(b.title) || a.createdAt - b.createdAt
   })
 }
@@ -223,4 +227,38 @@ export function tagsOf(t: Pick<Task, 'folderIds' | 'personIds' | 'tagOrder'>): {
   const all = [...t.folderIds.map((id) => ({ kind: 'folder' as const, id })), ...t.personIds.map((id) => ({ kind: 'person' as const, id }))]
   const rank = new Map((t.tagOrder ?? []).map((id, i) => [id, i]))
   return all.map((x, i) => ({ x, i })).sort((a, b) => (rank.get(a.x.id) ?? 1e6) - (rank.get(b.x.id) ?? 1e6) || a.i - b.i).map((o) => o.x)
+}
+
+/**
+ * Dragging an item to a new place in a list sorted by priority (or importance) changes its importance so that it sorts there. Nothing else is touched:
+ * it takes the value halfway between the items above and below it, or, at an end, the same value as the item next to it (a tie, which its place settles).
+ * (If importance alone cannot get it there, because the item next to it is more urgent and it is already at 100% or 0%, its own urgency moves too.)
+ * Where that is a tie, the items of exactly equal priority are given an order (`tie`) that keeps the dragged one where it was dropped, so a list full of
+ * 100% items can still be put in order without lowering anyone. `others` are the other items as shown (top to bottom), `at` where it was dropped among them.
+ */
+export function priorityDrop(others: Task[], at: number, dragged: Task, key: 'flow' | 'importance'): { importance: number; urgency?: number; ties: Record<string, number> } | null {
+  const value = (t: Task) => (key === 'flow' ? weightOf(t) : t.importance)
+  const above = others[at - 1]
+  const below = others[at]
+  if (!above && !below) return null
+  const want = above && below ? (value(above) + value(below)) / 2 : value((above ?? below)!)
+  // the importance that gives that value (it cannot go outside 0 to 100%, so an item with a lot of urgency can only be pulled so far down)
+  const importance = key === 'flow' ? clamp01((want - 0.4 * effectiveUrgency(dragged)) / 0.6) : clamp01(want)
+  // priority is importance and urgency together: when importance alone cannot reach the place (it is already at 100% or 0%, and the neighbour is more or less
+  // urgent), the urgency you set is moved too, by the rest of the way
+  let urgency: number | undefined
+  if (key === 'flow' && same(value({ ...dragged, importance })) !== same(want)) {
+    const need = clamp01((want - 0.6 * importance) / 0.4)
+    if (Math.abs(need - dragged.urgency) > 1e-9) urgency = need
+  }
+  const got = value({ ...dragged, importance, ...(urgency !== undefined ? { urgency } : {}) })
+  const tied = others.map((t, i) => ({ t, i })).filter(({ t }) => same(value(t)) === same(got))
+  const ties: Record<string, number> = {}
+  if (tied.length) {
+    const at2 = Math.min(tied.length, Math.max(0, at - tied[0].i))
+    const order = [...tied.map(({ t }) => t.id)]
+    order.splice(at2, 0, dragged.id)
+    order.forEach((id, k) => (ties[id] = k * 1024))
+  }
+  return { importance, ...(urgency !== undefined ? { urgency } : {}), ties }
 }
