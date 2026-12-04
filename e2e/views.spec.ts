@@ -43,7 +43,12 @@ test.describe('views', () => {
     expect((await taskNamed(page, 'Groceries'))?.status).toBe('todo')
     await boxes.first().click()
     await expect.poll(async () => (await taskNamed(page, 'Groceries'))?.status).toBe('doing')
-    for (let i = 0; i < n; i++) if ((await boxes.nth(i).getAttribute('aria-checked')) === 'false') await boxes.nth(i).click()
+    // (ticked entries sink to the bottom, so the next one to tick is always the first that is still open)
+    for (let i = 0; i < n; i++) {
+      const open = page.getByRole('checkbox', { checked: false }).first()
+      if ((await open.count()) === 0) break
+      await open.click()
+    }
     await expect.poll(async () => (await taskNamed(page, 'Groceries'))?.status).toBe('done')
   })
 
