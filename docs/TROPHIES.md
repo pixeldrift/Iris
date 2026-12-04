@@ -1,0 +1,132 @@
+# The Garden: statistics as a game (design, not built yet)
+
+Overview becomes **Garden**: a friendly game layer over the statistics. There are no real prizes, and that is the point: the score is a personal best,
+praise for showing up, and a shelf of trophies to discover. The old charts (finished per day, groups, the pop game's numbers, streaks per item)
+move to a **Numbers** tab beside it. The look was agreed from mock-ups (a hero card with the level and streak, four personal-best tiles, the trophy
+shelf, and a card that opens when a trophy is tapped).
+
+## Principles
+- **Praise, never guilt.** Nothing is ever taken away. Compare only with your own best, never with other people.
+- **Every day counts the same.** No weekend or weekday rules anywhere: people work, worship and play on different days, and a habit can fall on
+  any of them. A streak is consecutive calendar days with at least one thing finished, nothing more. (No "rest day" mechanic; no text about it in the UI.)
+- **Reward effort, not volume.** Making lots of empty tasks earns nothing. Points come from finishing, progressing, returning and trying things, with soft
+  daily caps on anything repeatable.
+- **Quiet.** An unlock is a small card with a flower, a soft sound and a toast; never a modal. One switch in settings turns the whole thing off.
+- **Do not encourage gaming it.** See *Secrets* below: the point is never to nudge anyone into changing their birthday, their clock or their data.
+- **Plain words.** Levels are numbered ("Level 3"). Trophy tiers are **Bronze, Silver and Gold**. Points are "points". (Flower art is for looks, not for
+  names: "bloom" and "petals" were found unclear.)
+
+## Score and levels
+Points add up to a level: "412 points · 88 more for Level 4". Proposed thresholds: Level 2 at 100, 3 at 250, 4 at 500, 5 at 850, 6 at 1,300, then
+roughly 1.5x further apart each time. Personal bests (shown as tiles, each number with its unit): **best day** (tasks), **best week** (tasks),
+**longest streak** (days), **finished in total** (tasks).
+
+| Action | Points |
+|---|---|
+| Finish something | 5 (a little more for high importance) |
+| Make progress on something | 1 to 2, capped per item per day |
+| Tick a checklist entry | 1, capped per day |
+| Open the app again later in the same day | 1, up to 3 a day |
+| Clear everything that was overdue | a bonus |
+| A trophy | its own points (Bronze 5, Silver 15 to 25, Gold 40 to 250) |
+
+## The shelf
+Shown in groups, with "11 of 41". An earned trophy is in colour. An unearned one is greyed **with its title**, its requirement and a progress bar where
+it has one, so nobody has to guess. Tapping one opens its card (one card open at a time): name and a close X at the top right; the flower on a glowing
+panel; tier and group; the requirement, a one-line quote and progress; the earned date at the bottom left and the points at the bottom right.
+
+### Trophies (41)
+**First steps** (Bronze, 5 points each)
+1. **Hello, pond**: create your first task.
+2. **Tick!**: finish a task.
+3. **Making a list**: create a list and tick an entry.
+4. **Say cheese**: attach a picture to a task.
+5. **Tagged**: put a task in a group.
+6. **Roots**: make your own group.
+7. **Not alone**: add a person.
+8. **Teamwork**: give a task to someone.
+9. **On the clock**: set a reminder.
+10. **Due date**: set a deadline.
+11. **Pencilled in**: plan a task for a day.
+
+**Exploring**
+12. **Window shopper** (Silver): open every view.
+13. **Seen it all** (Gold): open a task from every view.
+14. **All around you** (Silver): look around in 3D and use Reset level.
+15. **Pop it** (Bronze): play a round of the pop game.
+16. **Triple play** (Silver): play it in all three modes.
+17. **Nesting** (Bronze): put a checklist entry inside another.
+18. **Move it** (Bronze): drag a task into a group.
+19. **In my order** (Bronze): reorder a list by hand.
+20. **Make it yours** (Bronze): change a colour and pick a flower shape.
+21. **Bouquet** (Silver): use six different flower shapes in your groups.
+22. **Rainbow** (Silver): have groups in six different colours.
+23. **Share and share alike** (Silver): share a group.
+24. **Connected** (Silver): connect with someone who uses Lilac.
+
+**Doing**
+25. **Seven in a row** (Silver): finish something 7 days running.
+26. **Fortnight** (Silver): 14 days.
+27. **A month of days** (Gold): 30 days.
+28. **A hundred days** (Gold): 100 days.
+29. **Habit forming** (Silver): keep a repeating task going for a week.
+30. **Habit made** (Gold): keep one going for a month.
+31. **Clean sweep** (Silver): clear every overdue item.
+32. **Big day** (Silver): finish 5 things in a day.
+33. **Huge day** (Gold): finish 10 in a day.
+34. **Closer** (Silver): finish something that has waited more than 30 days.
+35. **Slow and steady** (Silver): take one task from 0% to 100% over at least three days.
+36. **Shared win** (Silver): finish a task someone gave you.
+
+**Rhythm**
+37. **Back again** (Bronze): open the app 3 times in a day.
+38. **Planned ahead** (Silver): have something planned for each of the next 7 days.
+
+**Milestones**
+39. **Ten down** (Bronze): finish 10 things.
+40. **One hundred** (Silver): finish 100.
+41. **A thousand** (Gold): finish 1,000.
+
+## Secrets (16)
+Their own shelf, **Secrets**, showing only the ones found (and "more to find"; no total, no names, no hints, no categories). An unfound secret is
+not on the shelf by name; if shown at all it is a plain "?" whose card says only "A secret. You'll know when you stumble on it." Once found it becomes a
+normal card with the story of how it happened. They are earned only by ordinary use, and **none of this list appears anywhere in the app**.
+
+| Secret | When it is earned |
+|---|---|
+| **Moonlit** | finish something between midnight and 4 am |
+| **Early bird** ("Catching those worms.") | finish something before 6 am |
+| **Just in time** ("Cutting it close! Let's not make that a habit!") | finish a task in the last hour before its deadline |
+| **Make a wish** | finish something at 11:11, am or pm |
+| **Fresh page** | finish something on January 1st |
+| **Happy birthday** | use the app on the birthday in your own profile |
+| **Leap of faith** | use the app on February 29th |
+| **Flurry** | finish 10 things within one hour |
+| **Second thoughts** | untick something within 10 seconds of finishing it |
+| **Fine wine** | finish something that has waited more than a year |
+| **Welcome back** | come back after a week away and finish something that day |
+| **Clean slate** | finish every task planned for a day (at least 3) |
+| **Matryoshka** | nest a checklist entry three levels deep, or have a group three levels deep |
+| **Still water** | leave the Pond open and untouched for five minutes |
+| **Novelist** | write a note of 500 words or more |
+| **Bubble wrap** | pop 50 bubbles in one sitting |
+
+Rules for secrets:
+- **Never nudge anyone to cheat.** Nothing names them, so nobody is led to change their birthday, their device clock, or their data to chase one.
+  *Happy birthday* only counts if the birthday was already in the profile at least 14 days earlier (store when it was set). Time-of-day ones use the moment
+  the thing actually happened (the completion time recorded then), in the person's own time zone, never an edited date. A changed device clock cannot be
+  detected without a server and it is not worth defending: there is nothing to win, and no list to chase.
+- **Only ordinary use.** Nothing that rewards deleting, spamming or sharing things. Nothing that needs other people or a paid plan.
+- **Small prizes.** A secret is worth a few points and the delight of finding it.
+
+## How it would be built
+1. **A pure, tested core** (`src/core/trophies.ts`): the list above as data (id, name, line, tier, points, group, secret flag, the check), a snapshot of
+   what the check may read (tasks, groups, people, settings, counters, the clock), and a function that returns what is newly earned and the score. Most
+   checks are derived from data we already keep (`completedAt`, `createdAt`, due times, `log`, depth of groups and checklist entries, pictures, people).
+2. **A few counters that cannot be derived:** views opened, days the app was opened and how many times each day, pop game rounds by mode, bubbles popped
+   in a sitting, how long the Pond sat untouched, and when each trophy was earned. Kept on the device first.
+3. **An unlock engine:** checks after changes (debounced), stores each trophy with its date, adds the points, shows the toast and plays a sound.
+4. **The Garden view**, with the old Overview under a Numbers tab. Rename the view and its sidebar subtitle.
+5. **Later:** keep trophies in the account so they follow someone between devices (a few small synced entries).
+
+First slice: the core and tests, the unlock card and sound, and the Garden view with the *First steps* trophies, then grow the shelf.

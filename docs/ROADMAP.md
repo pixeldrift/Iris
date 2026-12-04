@@ -77,19 +77,20 @@ the synced items), but the shape of the work grows with users in four places:
 1. **Collaboration, the rest.** *Assigned to me* filter and an avatar on assigned tasks; Web Push for invitations and assignments; *added by* /
    *completed by* and a recent-activity line; conflict handling for two people editing one task (server-assigned versions, then field-level merge);
    comments and @mentions; presence; a link several people can use.
-2. **Subtasks and "starts after" (idea).** A task's *steps* are its subtasks: today's checklist, with optional dates and people and a way to promote a
+2. **The Garden: statistics as a game.** Overview becomes Garden (a level and personal bests, a trophy shelf with cards, and secret trophies), with the old charts under Numbers. Designed from mock-ups; the full list of trophies and secrets, the rules and the build plan are in [TROPHIES.md](TROPHIES.md).
+3. **Subtasks and "starts after" (idea).** A task's *steps* are its subtasks: today's checklist, with optional dates and people and a way to promote a
    step to a task. In List a twirl opens them; in the Timeline a parent with dated steps draws as a bar with sub-bars, and one optional "starts after"
    field draws an arrow and warns of a clash (it never blocks). Other views stay flat.
-3. **Space, what is left.** Semantic zoom, a mini-map, tree connectors by default and the lenses (by person, by stage, by time); in 3D, Android WebXR
+4. **Space, what is left.** Semantic zoom, a mini-map, tree connectors by default and the lenses (by person, by stage, by time); in 3D, Android WebXR
    anchoring and, later, the native ARKit version with saved world maps (`docs/SPATIAL.md`).
-4. **Attachments and dropping things onto the pond.** Pictures are done; next are other file types, dropping an image, text, link or file onto the
+5. **Attachments and dropping things onto the pond.** Pictures are done; next are other file types, dropping an image, text, link or file onto the
    water to make an item, and pictures for people (your avatar, a photo per address-book entry).
-5. **Overview goals** ("2 L every day for 7 days"), weekly summaries, comparing periods, sharing a streak.
-6. **Calendar sync** (CalDAV, Google Calendar API, Microsoft Graph): two-way, with sync tokens and a per-event link, choose which calendars land in
+6. **Overview goals** ("2 L every day for 7 days"), weekly summaries, comparing periods, sharing a streak.
+7. **Calendar sync** (CalDAV, Google Calendar API, Microsoft Graph): two-way, with sync tokens and a per-event link, choose which calendars land in
    which groups. Needs the server side first, and never runs in the browser.
-7. **Themes** (koi pond, sunny sky, space, deep ocean, autumn, snow globe…): each swaps the background, bubble material, ambient sound and
+8. **Themes** (koi pond, sunny sky, space, deep ocean, autumn, snow globe…): each swaps the background, bubble material, ambient sound and
    particles, and nothing else; a `Theme` object of CSS variables, a cheap particle layer and an audio recipe.
-8. **The native iPhone app.** Plan and hooks to build first (on-phone reminders, a Capacitor shell before any full port): see [NATIVE.md](NATIVE.md). Later, the SwiftUI port: Port `src/core` first, then the views. It can simply do properly what the web version works around:
+9. **The native iPhone app.** Plan and hooks to build first (on-phone reminders, a Capacitor shell before any full port): see [NATIVE.md](NATIVE.md). Later, the SwiftUI port: Port `src/core` first, then the views. It can simply do properly what the web version works around:
    the keyboard's form-field strip, haptics, background reminders (APNs), the system share sheet, ARKit.
 
 ## 4. Smaller things worth doing
