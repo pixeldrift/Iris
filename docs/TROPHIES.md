@@ -35,7 +35,7 @@ Shown in groups, with a count like "11 of 40". An earned trophy is in colour. An
 it has one, so nobody has to guess. Tapping one opens its card (one card open at a time): name and a close X at the top right; the flower on a glowing
 panel; tier and group; the requirement, a one-line quote and progress; the earned date at the bottom left and the points at the bottom right.
 
-### Trophies (40)
+### Trophies (40: four groups of ten)
 **First steps** (Bronze, 5 points each)
 1. **Hello, pond**: create your first task.
 2. **Tick!**: finish a task.
@@ -48,35 +48,35 @@ panel; tier and group; the requirement, a one-line quote and progress; the earne
 9. **Dated**: give a task a day or a deadline.
 10. **Round and round**: make a task repeat.
 
-**Exploring**
+**Exploring** (finding features)
 11. **Explorer** (Gold): open every view, and open a task from each.
 12. **Say it your way** (Bronze): add a task by typing a phrase that Lilac understands, like "dentist friday 2pm".
 13. **All around you** (Silver): look around in 3D and use Reset level.
 14. **Pop it** (Bronze): play a round of the pop game.
 15. **Triple play** (Silver): play it in all three modes.
-16. **Nesting** (Bronze): put a checklist entry inside another.
-17. **Move it** (Bronze): drag a task into a group.
-18. **In my order** (Bronze): reorder a list by hand.
-19. **Make it yours** (Bronze): change a colour and pick a flower shape.
-20. **Bouquet** (Silver): use six different flower shapes in your groups.
-21. **Rainbow** (Silver): have groups in six different colours.
-22. **Share and share alike** (Silver): share a group.
-23. **Connected** (Silver): connect with someone who uses Lilac.
+16. **Make it yours** (Bronze): change a colour and pick a flower shape.
+17. **Bouquet** (Silver): use six different flower shapes in your groups.
+18. **Rainbow** (Silver): have groups in six different colours.
+19. **Share and share alike** (Silver): share a group.
+20. **Connected** (Silver): connect with someone who uses Lilac.
 
-**Doing**
-24. **Seven in a row** (Silver): finish something 7 days running.
-25. **Fortnight** (Silver): 14 days.
-26. **A month of days** (Gold): 30 days.
-27. **A hundred days** (Gold): 100 days.
-28. **Habit forming** (Silver): keep a repeating task going for two weeks.
-29. **Clean sweep** (Silver): clear every overdue item.
-30. **Clean slate** (Silver): finish every task planned for a day (at least 3).
-31. **Big day** (Silver): finish 5 things in a day.
-32. **Closer** (Silver): finish something that has waited more than 30 days.
-33. **Slow and steady** (Silver): take one task from 0% to 100% over at least three days.
-34. **Shared win** (Silver): finish a task someone gave you.
+**Doing** (getting things done and organised)
+21. **Habit forming** (Silver): keep a repeating task going for two weeks.
+22. **Clean sweep** (Silver): clear every overdue item.
+23. **Clean slate** (Silver): finish every task planned for a day (at least 3).
+24. **Big day** (Silver): finish 5 things in a day.
+25. **Closer** (Silver): finish something that has waited more than 30 days.
+26. **Slow and steady** (Silver): take one task from 0% to 100% over at least three days.
+27. **Shared win** (Silver): finish a task someone gave you.
+28. **Nesting** (Bronze): put a checklist entry inside another.
+29. **Move it** (Bronze): drag a task into a group.
+30. **In my order** (Bronze): reorder a list by hand.
 
-**Rhythm and milestones**
+**Keeping it up** (streaks, rhythm and milestones)
+31. **Seven in a row** (Silver): finish something 7 days running.
+32. **Fortnight** (Silver): 14 days.
+33. **A month of days** (Gold): 30 days.
+34. **A hundred days** (Gold): 100 days.
 35. **Back again** (Bronze): open the app 3 times in a day.
 36. **Steady week** (Silver): finish something on at least 5 days of a 7-day stretch (any days).
 37. **Planned ahead** (Silver): have something planned for each of the next 7 days.
