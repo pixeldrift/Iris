@@ -1,13 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// (the welcome screen is covered in its own tests: these start past it)
-test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('lilac-welcomed', '1')))
-
 // Two people, two browsers, the local backend: share a group, join it, be given a task, and be removed again.
 const stamp = Date.now()
 const password = 'hunter2hunter2'
 
 async function signUp(page: Page, name: string, email: string) {
+  // (the welcome screen is covered in its own tests: these start past it)
+  await page.addInitScript(() => localStorage.setItem('lilac-welcomed', '1'))
   await page.goto('/')
   await page.locator('[data-node]').first().waitFor()
   await page.getByRole('button', { name: 'Dismiss' }).click({ timeout: 2500 }).catch(() => {})
@@ -86,7 +85,7 @@ test('sharing a group: invite a connection, they join and are given a task, then
   await bob.getByText('Book flights').first().click({ force: true }) // (a drifting bubble is never still)
   const assigned = bob.getByRole('group', { name: 'Assigned to' })
   await expect(assigned).toBeVisible()
-  await assigned.getByRole('button', { name: 'Add' }).click()
+  await assigned.getByRole('button', { name: 'Assign' }).click()
   await bob.getByRole('button', { name: 'Me', exact: true }).click()
   await expect(assigned.getByText('Me', { exact: true })).toBeVisible()
   await bob.keyboard.press('Escape')
