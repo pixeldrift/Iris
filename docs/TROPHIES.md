@@ -142,6 +142,6 @@ Notes on how a few are decided:
 - **Habit forming**: a repeating task whose record has at least 3 entries, spans 14 days or more, and has one in the last week.
 - **Clean sweep**: the overdue list going from something to nothing. **Clean slate**: finishing the last of at least 3 tasks planned for a day.
 - **Shared win**: finishing a task in a shared group that was assigned to you.
-- Trophies for things done before this was built are not backfilled, except those read from the data as it is (bouquet, rainbow, planned ahead, habit forming).
+- **Called "achievements" in the app** (code and this file still say trophy). Things done before this existed are counted once, the first time it runs on a device (`backfill` in `src/core/trophies.ts`, run from the engine; tried again when their data arrives from the account if there was none yet): tasks made and finished, finish days (streaks, best day), lists and ticked entries, pictures, groups and tagging, people, assigning, reminders, dates, repeats, nesting, shared groups, connections, shared wins, closer, fine wine, just in time, moonlit, early bird, clean slate, pop games, and points (5 per finished task). Not recoverable, so not counted: quick phrases, reordering, moves, 3D, views opened, colour and shape changes, 11:11, birthday, flurry, clean sweep, slow and steady, still water. A toast says how many were already there.
 
 Still to do: keep trophies in the account so they follow someone between devices; the sound could be its own chime; levels could get names later.

@@ -354,14 +354,14 @@ function LiveRange({ value, preview, commit, ...rest }: { value: number; preview
 }
 
 /** One place for the display, sound and notification options (also reachable from the icons at the top). */
-/** The Garden's trophies and points, as a switch. Off, nothing is earned or announced (what was earned stays on the shelf). */
+/** The Garden's achievements and points, as a switch. Off, nothing is earned or announced (what was earned stays on the shelf). */
 function TrophiesRow() {
   const on = useTrophies((s) => s.on)
   const setOn = useTrophies((s) => s.setOn)
   return (
     <button type="button" role="switch" aria-checked={on} onClick={() => setOn(!on)} className="flex w-full items-center gap-3 rounded-xl py-1.5 pl-2 pr-2 text-left transition hover:bg-white/50">
       <span className="min-w-0 flex-1">
-        <span className="text-sm">Trophies and points</span>
+        <span className="text-sm">Achievements and points</span>
         <span className="block text-[0.7rem] text-ink-faint">little congratulations as you go; the Garden keeps your shelf</span>
       </span>
       <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${on ? 'bg-lilac-500' : 'bg-ink-faint/40'}`}>

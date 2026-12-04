@@ -16,7 +16,7 @@ test.describe('hiding views you do not use', () => {
     await expect.poll(async () => (await saved(page))!.settings.hiddenViews).toEqual(['timeline', 'overview'])
     await dialog.getByRole('button', { name: 'Close settings' }).click()
     await expect(page.getByRole('button', { name: /^Timeline/ })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /^Garden\s*Trophies/ })).toHaveCount(0) // (the sample group is also called Garden)
+    await expect(page.getByRole('button', { name: /^Garden\s*Achievements/ })).toHaveCount(0) // (the sample group is also called Garden)
     await expect(page.getByRole('button', { name: /^List/ }).first()).toBeVisible()
   })
 

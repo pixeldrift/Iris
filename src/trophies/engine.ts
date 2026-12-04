@@ -1,6 +1,6 @@
 import * as sound from '../audio/engine'
 import { today } from '../core/dates'
-import { evaluate, noteOpen, observe, ownOnly, TROPHY_BY_ID, withBests, type Counters, type Snapshot, type Watched } from '../core/trophies'
+import { backfill, evaluate, noteOpen, observe, ownOnly, TROPHY_BY_ID, withBests, type Counters, type Snapshot, type Watched } from '../core/trophies'
 import { useStore } from '../state/store'
 import { useTrophies } from '../state/trophies'
 import { onTrophyEvent, type TrophyEvent } from './events'
@@ -16,7 +16,7 @@ const watched = (): Watched => {
 }
 
 /** Work out what has just been earned, keep it, and say so (one quiet toast; never a dialog). */
-function settle(c0: Counters, quiet = false) {
+function settle(c0: Counters, quiet = false, said?: (n: number) => string) {
   const ts = useTrophies.getState()
   const now = Date.now()
   const w = ownOnly(watched())
@@ -37,10 +37,10 @@ function settle(c0: Counters, quiet = false) {
   sound.plink()
   const see = { label: 'See', run: () => { useStore.getState().setView('overview'); useTrophies.getState().setOpen(fresh[0]) } }
   // (a secret is announced as one: its name is part of the surprise until its card is opened)
-  announce(fresh.length > 1 ? `You earned ${fresh.length} trophies.` : first.secret ? 'A secret trophy! Tap to see.' : `Trophy: ${first.name}`, see)
+  announce(said && fresh.length > 1 ? said(fresh.length) : fresh.length > 1 ? `You earned ${fresh.length} achievements.` : first.secret ? 'A secret achievement! Tap to see.' : `Achievement: ${first.name}`, see)
 }
 
-/** Say it once nothing else is being said: a trophy never takes the place of a message with an Undo on it. */
+/** Say it once nothing else is being said: an achievement never takes the place of a message with an Undo on it. */
 function announce(text: string, action: { label: string; run: () => void }, tries = 0) {
   if (useStore.getState().toast && tries < 20) {
     window.setTimeout(() => announce(text, action, tries + 1), 400)
@@ -60,6 +60,14 @@ export function startTrophies(): () => void {
   const live = () => useTrophies.getState().on
   const opened = noteOpen(useTrophies.getState().counters, Date.now())
   if (live()) settle(opened, true)
+  /** Once, count what was done before achievements came to this device (tried again later if their things have not arrived yet). */
+  const catchUp = () => {
+    const c = useTrophies.getState().counters
+    if (!live() || c.backfilled) return
+    const filled = backfill(watched(), c)
+    if (filled) settle(filled, false, (n) => `You already have ${n} achievement${n === 1 ? '' : 's'} from what you have done so far.`)
+  }
+  catchUp()
 
   const flush = () => {
     timer = 0
@@ -68,6 +76,11 @@ export function startTrophies(): () => void {
       return
     }
     const next = watched()
+    if (!useTrophies.getState().counters.backfilled) {
+      catchUp()
+      prev = next
+      return
+    }
     settle(observe(prev, next, useTrophies.getState().counters, firstAt))
     prev = next
   }

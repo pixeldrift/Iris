@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { goto, open } from './helpers'
+import { goto, open, taskNamed } from './helpers'
 
 test.describe('the Garden', () => {
   test.beforeEach(async ({ page }) => {
@@ -7,7 +7,7 @@ test.describe('the Garden', () => {
     await goto(page, 'Garden')
   })
 
-  test('starts at Level 1 with an empty shelf of forty trophies in four groups, and a Secrets shelf that gives nothing away', async ({ page }) => {
+  test('starts at Level 1 with an empty shelf of forty achievements in four groups, and a Secrets shelf that gives nothing away', async ({ page }) => {
     await expect(page.locator('header h2')).toHaveText('Garden')
     await expect(page.getByRole('heading', { name: 'Level 1' })).toBeVisible()
     await expect(page.getByText('0 of 40')).toBeVisible()
@@ -15,15 +15,15 @@ test.describe('the Garden', () => {
     await expect(page.getByRole('button', { name: /not earned yet/ })).toHaveCount(40)
     await expect(page.getByText('none found yet')).toBeVisible()
     // an unfound secret's card says nothing about how to earn it
-    await page.getByRole('button', { name: 'A secret trophy, not found yet' }).click()
-    const card = page.getByRole('dialog', { name: 'A secret trophy' })
+    await page.getByRole('button', { name: 'A secret achievement, not found yet' }).click()
+    const card = page.getByRole('dialog', { name: 'A secret achievement' })
     await expect(card).toContainText('You’ll know when you stumble on it.')
     await expect(card).not.toContainText('Earned')
     await page.keyboard.press('Escape')
     await expect(card).toHaveCount(0)
   })
 
-  test('a trophy card shows how to earn it, one card at a time, closed with the X', async ({ page }) => {
+  test('an achievement card shows how to earn it, one card at a time, closed with the X', async ({ page }) => {
     await page.getByRole('button', { name: /^Hello, pond, not earned yet/ }).click()
     const card = page.getByRole('dialog', { name: 'Hello, pond' })
     await expect(card).toContainText('Create your first task.')
@@ -37,7 +37,7 @@ test.describe('the Garden', () => {
     await page.keyboard.press('n')
     await page.keyboard.type('My very first task')
     await page.keyboard.press('Enter')
-    await expect(page.getByText('Trophy: Hello, pond')).toBeVisible({ timeout: 12_000 })
+    await expect(page.getByText('Achievement: Hello, pond')).toBeVisible({ timeout: 12_000 })
     await page.getByRole('button', { name: 'Close' }).first().click({ timeout: 2000 }).catch(() => {})
     await page.keyboard.press('Escape')
     await goto(page, 'Garden')
@@ -57,16 +57,37 @@ test.describe('the Garden', () => {
     await expect(page.getByRole('radio', { name: 'Numbers' })).toBeChecked()
   })
 
-  test('with trophies switched off in settings, making a task earns nothing', async ({ page }) => {
+  test('with achievements switched off in settings, making a task earns nothing', async ({ page }) => {
     await page.getByRole('button', { name: 'My settings' }).first().click()
-    await page.getByRole('switch', { name: /Trophies and points/ }).click()
+    await page.getByRole('switch', { name: /Achievements and points/ }).click()
     await page.getByRole('button', { name: 'Close settings' }).click()
     await page.keyboard.press('n')
     await page.keyboard.type('Quietly made')
     await page.keyboard.press('Enter')
     await page.waitForTimeout(1500)
-    await expect(page.getByText('Trophy: Hello, pond')).toHaveCount(0)
+    await expect(page.getByText('Achievement: Hello, pond')).toHaveCount(0)
     await goto(page, 'Garden')
     await expect(page.getByText('0 of 40')).toBeVisible()
+  })
+
+  test('what someone did before achievements existed is counted once, with a message', async ({ page }) => {
+    await page.keyboard.press('n')
+    await page.keyboard.type('Done long ago')
+    await page.keyboard.press('Enter')
+    await expect.poll(async () => !!(await taskNamed(page, 'Done long ago'))).toBe(true)
+    // pretend the achievements are new to this device: the task is finished, and nothing has been counted
+    await page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem('lilac-v1')!)
+      const t = raw.state.tasks.find((x: { title: string }) => x.title === 'Done long ago')
+      t.status = 'done'
+      t.completedAt = Date.now() - 3 * 86_400_000
+      localStorage.setItem('lilac-v1', JSON.stringify(raw))
+      localStorage.removeItem('lilac-trophies')
+    })
+    await page.reload()
+    await page.locator('aside nav button').first().waitFor()
+    await goto(page, 'Garden')
+    await expect(page.getByText('2 of 40')).toBeVisible({ timeout: 12_000 })
+    await expect(page.getByRole('button', { name: /^Tick!, earned/ })).toBeVisible()
   })
 })

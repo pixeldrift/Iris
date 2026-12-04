@@ -50,14 +50,14 @@ function Tile({ t, earned, result, onOpen }: { t: Trophy; earned?: number; resul
 /** A secret not yet found: nothing about it, not even its name. */
 function SecretTile({ onOpen }: { onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} aria-label="A secret trophy, not found yet" className="flex flex-col items-center gap-1.5 rounded-2xl bg-white/25 p-2.5 text-center transition hover:bg-white/40">
+    <button type="button" onClick={onOpen} aria-label="A secret achievement, not found yet" className="flex flex-col items-center gap-1.5 rounded-2xl bg-white/25 p-2.5 text-center transition hover:bg-white/40">
       <span className="grid h-16 w-16 place-items-center rounded-2xl bg-white/30 font-display text-3xl italic text-ink-faint/60">?</span>
       <span className="text-[0.72rem] leading-tight text-ink-faint">More to find</span>
     </button>
   )
 }
 
-/** The card that opens when a trophy is tapped: one at a time. */
+/** The card that opens when an achievement is tapped: one at a time. */
 function TrophyCard({ id, earned, result, onClose }: { id: string | null; earned: Record<string, number>; result?: Result; onClose: () => void }) {
   const { mounted, closing } = useExit(!!id, 220)
   const panel = useRef<HTMLDivElement>(null)
@@ -74,7 +74,7 @@ function TrophyCard({ id, earned, result, onClose }: { id: string | null; earned
   const p = result?.progress
   return createPortal(
     <div className={`fixed inset-0 z-[var(--z-modal)] grid place-items-center bg-[#3a2a55]/35 p-4 backdrop-blur-[2px] ${closing ? 'pop-out' : 'pop-in'}`} onClick={onClose} role="presentation">
-      <div ref={panel} role="dialog" aria-modal="true" aria-label={hidden ? 'A secret trophy' : t!.name} tabIndex={-1} onClick={(e) => e.stopPropagation()} className="relative w-[18rem] max-w-full rounded-[1.6rem] p-2.5 shadow-[0_24px_60px_-20px_rgb(var(--lr-700)/0.55)] outline-none" style={{ background: locked ? 'linear-gradient(160deg,#ece6f4,#d9d0e6)' : `linear-gradient(155deg, hsl(${hue} 70% 88%), hsl(${hue} 60% 96%) 45%, hsl(${(hue + 40) % 360} 70% 90%))` }}>
+      <div ref={panel} role="dialog" aria-modal="true" aria-label={hidden ? 'A secret achievement' : t!.name} tabIndex={-1} onClick={(e) => e.stopPropagation()} className="relative w-[18rem] max-w-full rounded-[1.6rem] p-2.5 shadow-[0_24px_60px_-20px_rgb(var(--lr-700)/0.55)] outline-none" style={{ background: locked ? 'linear-gradient(160deg,#ece6f4,#d9d0e6)' : `linear-gradient(155deg, hsl(${hue} 70% 88%), hsl(${hue} 60% 96%) 45%, hsl(${(hue + 40) % 360} 70% 90%))` }}>
         <div className="rounded-[1.25rem] border border-white/80 bg-white/70 p-3 backdrop-blur">
           <div className="flex items-start justify-between gap-2">
             <h3 className="font-display text-lg font-bold italic leading-tight" style={{ color: locked ? '#6d6480' : `hsl(${hue} 45% 32%)` }}>
@@ -149,7 +149,7 @@ const Best = ({ big, unit, small, hint }: { big: string; unit: string; small: st
 
 const range = (from: string, to: string) => `${formatDate(from)} – ${formatDate(to)}`
 
-/** Level, streak, personal bests and the trophy shelf. */
+/** Level, streak, personal bests and the achievements shelf. */
 export function Garden() {
   const { counters, earned, open, setOpen, on } = useTrophies()
   const tasks = useStore((s) => s.tasks)
@@ -173,7 +173,7 @@ export function Garden() {
   const openId = open
   return (
     <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
-      {!on && <p className="rounded-xl bg-white/50 px-3 py-2 text-xs text-ink-soft">Trophies and points are switched off in Settings. What you have earned stays here.</p>}
+      {!on && <p className="rounded-xl bg-white/50 px-3 py-2 text-xs text-ink-soft">Achievements and points are switched off in Settings. What you have earned stays here.</p>}
       <section className="glass-soft flex flex-wrap items-center gap-4 rounded-3xl p-4">
         <div className="relative grid h-28 w-28 shrink-0 place-items-center rounded-full bg-gradient-to-b from-lilac-100 to-white shadow-inner">
           <Flower hue={285} shape="lily" size={Math.min(96, 64 + lv.level * 4)} />
@@ -210,12 +210,12 @@ export function Garden() {
         <Best big={String(Math.max(counters.bestDay, best.day?.n ?? 0))} unit={Math.max(counters.bestDay, best.day?.n ?? 0) === 1 ? 'task' : 'tasks'} small="Best day" hint={best.day ? `finished on ${formatDate(best.day.date, { weekday: true })}` : 'finish something to start'} />
         <Best big={String(Math.max(counters.bestWeek, best.week?.n ?? 0))} unit="tasks" small="Best week" hint={best.week ? `finished ${range(best.week.from, addDays(best.week.from, 6))}` : 'any seven days in a row'} />
         <Best big={String(longest)} unit={longest === 1 ? 'day' : 'days'} small="Longest streak" hint="in a row, finishing something" />
-        <Best big={String(counters.finished)} unit={counters.finished === 1 ? 'task' : 'tasks'} small="Finished in total" hint="100 earns a trophy" />
+        <Best big={String(counters.finished)} unit={counters.finished === 1 ? 'task' : 'tasks'} small="Finished in total" hint="100 earns an achievement" />
       </div>
 
       <section>
         <div className="mb-2 flex items-baseline gap-2">
-          <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-ink-faint">Trophy shelf</h3>
+          <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-ink-faint">Achievements</h3>
           <span className="text-xs text-ink-soft">
             <b className="font-medium text-lilac-700">{count}</b> of {ordinary.length}
           </span>

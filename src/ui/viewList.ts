@@ -8,7 +8,7 @@ export const VIEWS: { id: ViewId; label: string; hint: string; icon: typeof Icon
   { id: 'priority', label: 'Priority', hint: 'Eisenhower', icon: IconPriority },
   { id: 'calendar', label: 'Calendar', hint: 'Schedule', icon: IconCalendar },
   { id: 'timeline', label: 'Timeline', hint: 'Gantt', icon: IconTimeline },
-  { id: 'overview', label: 'Garden', hint: 'Trophies', icon: IconChart },
+  { id: 'overview', label: 'Garden', hint: 'Achievements', icon: IconChart },
   { id: 'spatial', label: 'Spatial', hint: 'Wall', icon: IconCube },
 ]
 

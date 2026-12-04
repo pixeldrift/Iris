@@ -73,6 +73,8 @@ export interface Counters {
   /** Points from what was done (the trophies' own points are added on top). */
   points: number
   daily: { day: string; progress: number; ticks: number; visits: number }
+  /** What was already there when achievements first came to this device has been counted (once). */
+  backfilled: boolean
 }
 
 export const emptyCounters = (): Counters => ({
@@ -130,6 +132,7 @@ export const emptyCounters = (): Counters => ({
   lastOpenDay: null,
   points: 0,
   daily: { day: '', progress: 0, ticks: 0, visits: 0 },
+  backfilled: false,
 })
 
 /** Fill in anything a saved copy from an older build does not have yet. */
@@ -486,6 +489,64 @@ export function observe(prevAll: Watched, nextAll: Watched, c0: Counters, now: n
   const me = nextAll.people.find((p) => p.isMe)
   c.birthdayWatch = noteBirthday(c.birthdayWatch, me?.birthday ?? null, now)
   if (birthdayToday(c.birthdayWatch, now)) c.happyBirthday = true
+  return c
+}
+
+/**
+ * Count what someone had already done before achievements existed, from the things they have now (the sample data never counts).
+ * Only what the data really shows: nothing is guessed, and what was already counted is never lowered. Null when there is nothing of theirs yet,
+ * so that it is tried again once their things have arrived (e.g. from the account).
+ */
+export function backfill(wAll: Watched, c0: Counters): Counters | null {
+  const w = ownOnly(wAll)
+  const tasks = w.tasks.filter((t) => !t.draft)
+  if (!tasks.length && !w.folders.length) return null
+  const c: Counters = { ...c0, doneByDay: { ...c0.doneByDay }, days: [...c0.days] }
+  const done = tasks.filter((t) => t.status === 'done')
+  const logged = tasks.reduce((n, t) => n + t.log.length, 0)
+  c.created = Math.max(c.created, tasks.length)
+  c.finished = Math.max(c.finished, done.length + logged)
+  const perDay: Record<string, number> = {}
+  for (const t of done) if (t.completedAt) perDay[dayKey(t.completedAt)] = (perDay[dayKey(t.completedAt)] ?? 0) + 1
+  for (const t of tasks) for (const d of t.log) perDay[d] = (perDay[d] ?? 0) + 1
+  for (const [d, n] of Object.entries(perDay)) c.doneByDay[d] = Math.max(c.doneByDay[d] ?? 0, n)
+  c.doneByDay = trimDays(c.doneByDay)
+  for (const d of Object.keys(perDay)) if (!c.days.includes(d)) c.days.push(d)
+  c.days = trim(c.days.sort(), 400)
+  const any = (f: (t: Task) => boolean) => tasks.some(f)
+  c.listCreated ||= any((t) => t.kind === 'list')
+  c.entryTicked ||= any((t) => t.items.some((i) => i.done))
+  c.pictured ||= any((t) => (t.images?.length ?? 0) + (t.image ? 1 : 0) > 0)
+  c.groupMade ||= w.folders.length > 0
+  c.tagged ||= any((t) => t.folderIds.some((id) => w.folders.some((f) => f.id === id)))
+  c.personAdded ||= w.people.some((p) => !p.isMe)
+  c.assigned ||= any((t) => (t.assigneeIds?.length ?? 0) > 0 || !!t.assigneeId)
+  c.reminderSet ||= any((t) => t.remindAt != null || (t.alerts?.length ?? 0) > 0 || t.dueRemindAt != null)
+  c.dated ||= any((t) => !!t.day || !!t.due)
+  c.repeated ||= any((t) => !!t.repeat)
+  c.nested ||= any((t) => t.items.some((i) => (i.depth ?? 0) >= 1))
+  c.matryoshka ||= any((t) => t.items.some((i) => (i.depth ?? 0) >= 2)) || w.folders.some((f) => depthOfFolder(w.folders, f.id) >= 2)
+  c.sharedGroup ||= w.folders.some((f) => !!f.workspaceId)
+  c.connected ||= w.people.some((p) => !!p.link)
+  c.sharedWin ||= done.some((t) => !!t.workspaceId && !!wAll.me && !!t.assigneeIds?.includes(wAll.me))
+  c.gamesPlayed = Math.max(c.gamesPlayed, wAll.popGames)
+  for (const t of done) {
+    if (!t.completedAt) continue
+    const h = hourOf(t.completedAt)
+    if (h < 4) c.moonlit = true
+    else if (h < 6) c.earlyBird = true
+    const deadline = deadlineOf(t)
+    if (deadline !== null && deadline >= t.completedAt && deadline - t.completedAt <= 3_600_000) c.justInTime = true
+    if (t.completedAt - t.createdAt > 30 * 86_400_000) c.closer = true
+    if (t.completedAt - t.createdAt > 365 * 86_400_000) c.fineWine = true
+  }
+  // a day when every task planned for it (at least three) got done
+  const byPlan = new Map<string, Task[]>()
+  for (const t of tasks) if (t.day) byPlan.set(t.day, [...(byPlan.get(t.day) ?? []), t])
+  for (const list of byPlan.values()) if (list.length >= 3 && list.every((t) => t.status === 'done')) c.cleanSlate = true
+  // what finishing them was worth, so the level is not back at 1
+  c.points = Math.max(c.points, (done.length + logged) * 5)
+  c.backfilled = true
   return c
 }
 

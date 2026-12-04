@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestDayAndWeek, emptyCounters, evaluate, levelFor, longestStreak, noteOpen, observe, ordinary, secrets, streakNow, TROPHIES, withBests, type Counters, type Snapshot, type Watched } from './trophies'
+import { backfill, bestDayAndWeek, emptyCounters, evaluate, levelFor, longestStreak, noteOpen, observe, ordinary, secrets, streakNow, TROPHIES, withBests, type Counters, type Snapshot, type Watched } from './trophies'
 import type { Folder, Person, Task } from './types'
 import { seedData } from './seed'
 
@@ -187,5 +187,26 @@ describe('trophies and levels', () => {
     expect(levelFor(100).level).toBe(2)
     expect(levelFor(412)).toMatchObject({ level: 3, at: 250, next: 500, into: 162 })
     expect(levelFor(1_000_000).level).toBeGreaterThan(5)
+  })
+})
+
+describe('counting what was done before achievements', () => {
+  const w = (tasks: Task[]): Watched => ({ tasks, folders: [], people: [], popGames: 0 })
+  const noon = (d: number) => new Date(2026, 2, d, 12).getTime()
+  it('has nothing to count until there is something of theirs, and ignores the sample data', () => {
+    expect(backfill(w([]), emptyCounters())).toBeNull()
+    expect(backfill(w(seedData().tasks), emptyCounters())).toBeNull()
+  })
+  it('awards the first task and the first finished one, a streak, and points, and never lowers what was counted', () => {
+    const tasks = [1, 2, 3].map((d) => task(`t${d}`, { status: 'done', completedAt: noon(d) }))
+    const c = backfill(w(tasks), { ...emptyCounters(), created: 9 })!
+    expect(c.backfilled).toBe(true)
+    expect(c.created).toBe(9)
+    expect(c.finished).toBe(3)
+    expect(c.points).toBe(15)
+    const done = new Set([...evaluate({ tasks, folders: [], people: [], counters: withBests(c, '2026-03-04'), today: '2026-03-04', now: noon(4) })].filter(([, r]) => r.done).map(([id]) => id))
+    expect(done.has('hello-pond')).toBe(true)
+    expect(done.has('tick')).toBe(true)
+    expect(done.has('seven-in-a-row')).toBe(false)
   })
 })
