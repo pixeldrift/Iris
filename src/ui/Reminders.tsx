@@ -4,6 +4,7 @@ import { alertSound } from '../audio/engine'
 import { addDays, toISO } from '../core/dates'
 import { anchorOf, nextOccurrence, repeatOf } from '../core/recurrence'
 import { alertLabel, dueAlerts, dueReminders, eventStartsFor, formatReminder, remindersDue } from '../core/reminders'
+import { useGuide } from '../state/guide'
 import { useStore } from '../state/store'
 import { IconBell, IconChevron, IconClose } from './icons'
 import { dismissAlert as dismiss, openNotices, useAlerts } from './notices'
@@ -20,6 +21,9 @@ export function ReminderHost() {
 
   useEffect(() => {
     const check = () => {
+      // (nothing pops up over the welcome or the tour, or before the tour has been seen: what is due waits, and goes off once they are out of the way)
+      const g = useGuide.getState()
+      if (!g.tourDone || g.running || g.welcomeOpen) return
       const st = useStore.getState()
       const now = Date.now()
       // a task open in the details panel is still being set up (a time half-chosen is not a time): its reminders wait for Done

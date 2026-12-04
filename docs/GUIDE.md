@@ -14,6 +14,8 @@ Seven cards, each pointing at the real thing on screen (`src/guide/content.ts` h
 6. **People are tags too.** Putting @someone on a task only labels it: nothing is shared, nobody is told.
 7. **Sharing is its own step.** Share is on a group; Assign is inside a task; both are chosen on purpose. Said honestly: a task put in a shared group is seen by that group's members.
 
+Reminders are held back while the welcome or the tour is up (and until the tour has been seen), then go off as normal.
+
 Who sees it: everyone, once, including people who were already using the app. It waits for the welcome (the "this is sample data" card) to be dismissed. What it remembers is on the device (`lilac-guide`: seen, tips on or off, tips shown, day of the last tip).
 
 ### Tagging a person is not sharing

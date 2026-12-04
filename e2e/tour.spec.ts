@@ -64,4 +64,15 @@ test.describe('the tour and the tips', () => {
     const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('lilac-guide')!).state)
     expect(kept.seen).toEqual(['swipe', 'tag-drag'])
   })
+
+  test('a reminder that falls due during the tour waits until it is over', async ({ page }) => {
+    await page.goto('/')
+    const tour = page.getByRole('dialog', { name: 'Tour' })
+    await expect(tour).toBeVisible({ timeout: 10_000 })
+    // the sample data has a reminder that is already due; it must not appear over the tour
+    await page.waitForTimeout(3500)
+    await expect(page.getByRole('button', { name: 'Snooze 10 min' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('button', { name: 'Snooze 10 min' }).first()).toBeVisible({ timeout: 10_000 })
+  })
 })
