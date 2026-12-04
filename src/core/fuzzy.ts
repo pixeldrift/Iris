@@ -58,10 +58,12 @@ export function fuzzyScore(query: string, target: string): number {
   return best
 }
 
-export function fuzzyRank<T>(query: string, items: T[], text: (t: T) => string, min = 0.4): T[] {
+/** Best matches first. `bonus` is a small push for things used often (it orders close matches; it never lets a poor match in). */
+export function fuzzyRank<T>(query: string, items: T[], text: (t: T) => string, min = 0.4, bonus?: (t: T) => number): T[] {
   return items
     .map((item) => ({ item, score: fuzzyScore(query, text(item)) }))
     .filter((x) => x.score >= min)
+    .map((x) => ({ item: x.item, score: x.score + (bonus ? bonus(x.item) : 0) }))
     .sort((a, b) => b.score - a.score)
     .map((x) => x.item)
 }

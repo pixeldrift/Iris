@@ -88,3 +88,34 @@ test.describe('quick add hints, tags and repeats', () => {
     for (const n of ['Not started', 'In progress', 'Completed']) await expect(page.getByText(n, { exact: true }).first()).toBeVisible()
   })
 })
+
+test('an empty, focused tag box offers the groups used most, the most used right above the box, and Enter does not take one by accident', async ({ page }) => {
+  await open(page)
+  await goto(page, 'List')
+  await page.keyboard.press('n')
+  await page.keyboard.type('Plan the term')
+  await page.keyboard.press('Enter')
+  const dialog = page.getByLabel('Task details')
+  const add = dialog.getByLabel('Add tag')
+  await add.focus()
+  const list = dialog.locator('ul.glass-strong')
+  await expect(list).toContainText('Often used')
+  const options = list.getByRole('option')
+  expect(await options.count()).toBeGreaterThan(1)
+  // the most used group (by how many items carry it) is the lowest row, next to the box
+  const most = await page.evaluate(() => {
+    const st = JSON.parse(localStorage.getItem('lilac-v1')!).state
+    const n: Record<string, number> = {}
+    for (const t of st.tasks) for (const f of t.folderIds) n[f] = (n[f] ?? 0) + 1
+    const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0][0]
+    return st.folders.find((f: { id: string }) => f.id === top).name as string
+  })
+  await expect(options.first()).toContainText(most)
+  const before = (await taskNamed(page, 'Plan the term'))!.folderIds.length
+  await page.keyboard.press('Enter')
+  expect((await taskNamed(page, 'Plan the term'))!.folderIds.length).toBe(before)
+  // choosing one tags the item and puts the list away
+  await options.first().click()
+  await expect.poll(async () => (await taskNamed(page, 'Plan the term'))?.folderIds.length).toBe(before + 1)
+  await expect(list).toHaveCount(0)
+})

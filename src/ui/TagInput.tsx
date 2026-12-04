@@ -5,6 +5,7 @@ import { tint } from '../core/color'
 import { pathLabel } from '../core/folders'
 import { tagsOf } from '../core/tasks'
 import { fuzzyRank, fuzzyScore, sameName } from '../core/fuzzy'
+import { oftenUsed, usageBonus, usageOf } from '../core/usage'
 import { useStore } from '../state/store'
 import { IconClose } from './icons'
 import { confirmTag, markTarget, taskElementAt } from './taskAt'
@@ -46,16 +47,28 @@ export function TagInput({ taskId }: { taskId: string }) {
   const query = q.trim().replace(/^[#@]/, '')
   const leaf = query.split('/').pop()!.trim()
 
+  const allTasks = useStore((s) => s.tasks)
+  const usage = useMemo(() => usageOf(allTasks), [allTasks])
+
+  // before anything is typed: the groups (and a couple of people) used most, the most used right above the box
+  const often: Row[] = useMemo(() => {
+    if (!task) return []
+    const groups = oftenUsed(labeled.map((x) => x.f).filter((f) => !task.folderIds.includes(f.id)), usage.folders, new Set(), 4).map((f) => ({ kind: 'folder' as const, id: f.id, label: labeled.find((x) => x.f.id === f.id)!.label, hue: f.hue }))
+    const ppl = oftenUsed(people.filter((p) => !task.personIds.includes(p.id) && !p.isMe), usage.people, new Set(), 2).map((p) => ({ kind: 'person' as const, id: p.id, label: p.name, hue: p.hue }))
+    return [...groups, ...ppl]
+  }, [task, labeled, people, usage])
+
   const rows: Row[] = useMemo(() => {
-    if (!task || !leaf) return []
+    if (!task) return []
+    if (!leaf) return q.trim() ? [] : often
     const out: Row[] = []
     const pplPool = people.filter((p) => !task.personIds.includes(p.id))
-    const ppl = fuzzyRank(leaf, pplPool, (p) => p.name)
+    const ppl = fuzzyRank(leaf, pplPool, (p) => p.name, 0.4, (p) => usageBonus(usage.people.get(p.id)))
       .slice(0, 3)
       .map((p) => ({ kind: 'person' as const, id: p.id, label: p.name, hue: p.hue }))
     if (!peopleOnly) {
       const pool = labeled.filter((x) => !task.folderIds.includes(x.f.id))
-      const ranked = fuzzyRank(leaf, pool, (x) => x.f.name)
+      const ranked = fuzzyRank(leaf, pool, (x) => x.f.name, 0.4, (x) => usageBonus(usage.folders.get(x.f.id)))
       const byPath = query.includes('/') ? fuzzyRank(query, pool, (x) => x.label, 0.5) : []
       for (const m of [...new Set([...byPath, ...ranked])].slice(0, 4)) out.push({ kind: 'folder', id: m.f.id, label: m.label, hue: m.f.hue })
     }
@@ -66,7 +79,7 @@ export function TagInput({ taskId }: { taskId: string }) {
     }
     if (!people.some((p) => sameName(p.name, leaf))) out.push({ kind: 'create-person', label: leaf })
     return out
-  }, [task, leaf, query, people, labeled, peopleOnly])
+  }, [task, leaf, q, query, people, labeled, peopleOnly, often, usage])
 
   if (!task) return null
 
@@ -172,6 +185,7 @@ export function TagInput({ taskId }: { taskId: string }) {
     else addPerson(task.id, savePerson({ name: row.label }))
     setQ('')
     setCursor(0)
+    setOpen(false) // (the often-used list would otherwise come straight back: it returns when the box is clicked or typed in)
     inputRef.current?.focus()
   }
 
@@ -212,6 +226,7 @@ export function TagInput({ taskId }: { taskId: string }) {
             setCursor(0)
             setOpen(true)
           }}
+          onClick={() => setOpen(true)}
           onFocus={() => {
             setOpen(true)
             // once the on-screen keyboard has risen, bring the box (and its suggestions above it) into view
@@ -228,7 +243,7 @@ export function TagInput({ taskId }: { taskId: string }) {
               setCursor((c) => Math.max(0, c - 1))
             } else if (e.key === 'Enter') {
               e.preventDefault()
-              choose(cursor)
+              if (q.trim()) choose(cursor) // (an empty box never takes one of the often-used suggestions by accident)
             } else if (e.key === 'Backspace' && !q) {
               const last = tagsOf(task).at(-1)
               if (last?.kind === 'person') removePerson(task.id, last.id)
@@ -282,6 +297,11 @@ export function TagInput({ taskId }: { taskId: string }) {
                 </button>
               </li>
             ) : null,
+          )}
+          {!leaf && (
+            <li role="presentation" className="px-3 pb-0.5 pt-1 text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-ink-faint">
+              Often used
+            </li>
           )}
           {rows.some((r) => r.kind === 'create-folder' || r.kind === 'create-person') && (
             <li role="presentation" className="mt-1 flex gap-1 border-t border-lilac-200/50 pt-1.5">

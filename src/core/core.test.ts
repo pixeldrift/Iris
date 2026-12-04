@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { addDays, dayHint, dayLabel, diffDays, fromISO, MONTHS, monthGrid, ordinalSuffix, startOfWeek, today, WEEKDAYS } from './dates'
 import { fuzzyRank, fuzzyScore, sameName } from './fuzzy'
+import { oftenUsed, usageBonus, usageOf } from './usage'
 import { canReparent, descendantIds, pathLabel, placeInTree } from './folders'
 import { setDayEnds, graceToday } from './dayend'
 import { normalizeTask, withoutHabit } from './normalize'
@@ -1373,5 +1374,32 @@ describe('dragging in a list sorted by priority', () => {
     const all = [t('a', 0.9), t('b', 0.5), t('c', 0.2)]
     const out = apply(all, 'c', ['a', 'b', 'c'], 1, 'importance')
     expect(sortTasks(out, 'importance', false).map((x) => x.id)).toEqual(['a', 'c', 'b'])
+  })
+})
+
+describe('often used groups', () => {
+  const task = (folderIds: string[], personIds: string[] = [], createdAt = 1, draft = false) => ({ folderIds, personIds, createdAt, draft })
+  const f = (id: string, name: string) => ({ id, name, parentId: null, hue: 1, shape: 'blossom' as const, sort: 0, createdAt: 0 })
+  it('counts how many items carry each group and person, and when one was last made, ignoring drafts', () => {
+    const u = usageOf([task(['a'], ['p'], 5), task(['a', 'b'], [], 9), task(['a'], [], 20, true)])
+    expect(u.folders.get('a')).toEqual({ count: 2, last: 9 })
+    expect(u.folders.get('b')).toEqual({ count: 1, last: 9 })
+    expect(u.people.get('p')).toEqual({ count: 1, last: 5 })
+  })
+  it('lists the most used first (then the most recent), leaving out the unused and what to skip', () => {
+    const groups = [f('a', 'A'), f('b', 'B'), f('c', 'C'), f('d', 'D')]
+    const u = usageOf([task(['a'], [], 1), task(['b'], [], 5), task(['b'], [], 6), task(['c'], [], 9)])
+    expect(oftenUsed(groups, u.folders, new Set(), 5).map((g) => g.id)).toEqual(['b', 'c', 'a']) // (d is never used)
+    expect(oftenUsed(groups, u.folders, new Set(['b']), 2).map((g) => g.id)).toEqual(['c', 'a'])
+  })
+  it('lets use settle ties between equally good matches, but never beats a clearly better match', () => {
+    const groups = [f('x', 'Work trips'), f('y', 'Work plans'), f('z', 'Work')]
+    const u = usageOf([task(['y']), task(['y']), task(['y']), task(['x'])])
+    const rank = (q: string) => fuzzyRank(q, groups, (g) => g.name, 0.4, (g) => usageBonus(u.folders.get(g.id))).map((g) => g.id)
+    expect(rank('work t').slice(0, 2)).toEqual(['x', 'y']) // (a better match for what was typed wins over a more used one)
+    expect(rank('wor')[0]).toBe('z') // (the exact start of the shortest name still leads)
+    expect(rank('work p')[0]).toBe('y')
+    const equal = fuzzyRank('wo', [f('p', 'Work A'), f('q', 'Work B')], (g) => g.name, 0.4, (g) => usageBonus(usageOf([task(['q'])]).folders.get(g.id)))
+    expect(equal.map((g) => g.id)).toEqual(['q', 'p']) // (equal matches: the used one first)
   })
 })
