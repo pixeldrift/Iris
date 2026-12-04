@@ -89,6 +89,28 @@ describe('sharing a group', () => {
     expect((await shareState(db, as('bob'))).news[0]).toMatchObject({ kind: 'share-removed', extra: 'none', info: 'Trip' })
   })
 
+  it('a person removed without a copy can neither read nor write the group afterwards, on any kind of request, and never hears of what is added later', async () => {
+    const ws = await share()
+    await inviteConnection(db, as('ann'), { workspaceId: ws, toUserId: 'bob' })
+    await accept(db, as('bob'), { inviteId: (await shareState(db, as('bob'))).invites[0].id })
+    const before = await applySync(db, 'bob', { cursors: {}, changes: [] })
+    expect(before.workspaces?.some((w) => w.id === ws)).toBe(true)
+    await remove(db, as('ann'), { workspaceId: ws, userId: 'bob', allowCopy: false })
+    // the cheap "anything new?" check no longer lists the group (this is what makes the person's device let go of it)
+    const light = await applySync(db, 'bob', { cursors: before.cursors, changes: [], light: true })
+    expect(light.workspaces?.some((w) => w.id === ws)).toBe(false)
+    expect(Object.keys(light.heads)).not.toContain(ws)
+    // what Ann adds afterwards does not reach them, on a full request with their old cursor either
+    await applySync(db, 'ann', { cursors: {}, changes: [{ ...task('after1', 'added after'), workspaceId: ws }] })
+    const full = await applySync(db, 'bob', { cursors: before.cursors, changes: [] })
+    expect(full.changes.some((c) => c.id === 'after1')).toBe(false)
+    expect(full.workspaces?.some((w) => w.id === ws)).toBe(false)
+    // and what they write there is refused
+    const write = await applySync(db, 'bob', { cursors: {}, changes: [{ ...task('sneak', 'sneaky'), workspaceId: ws }] })
+    expect(write.rejected.map((r) => r.id)).toContain('sneak')
+    expect((await applySync(db, 'ann', { cursors: {}, changes: [] })).changes.some((c) => c.id === 'sneak')).toBe(false)
+  })
+
   it('removing someone with a copy allowed leaves them read-only until they decide; then they leave', async () => {
     const ws = await share()
     await inviteConnection(db, as('ann'), { workspaceId: ws, toUserId: 'bob' })

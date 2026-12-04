@@ -186,10 +186,14 @@ function alignFolderWorkspaces() {
     memo.set(f.id, ws)
     return ws
   }
+  // (a group in a workspace this person is no longer in is not theirs to keep: it is left as it is, for the sync to take off this device. Turning it into
+  // one of their own groups would leave a removed person holding a copy of everything.)
+  const mine = new Set(sh.shares.map((x) => x.workspaceId))
   let changed = false
   const folders = s.folders.map((f) => {
     const ws = expected(f)
     if (ws === f.workspaceId) return f
+    if (!ws && f.workspaceId && !mine.has(f.workspaceId)) return f
     changed = true
     if (ws) return { ...f, workspaceId: ws }
     const { workspaceId: _w, ...rest } = f
@@ -211,9 +215,11 @@ export function alignTaskWorkspaces() {
   let changed = false
   const taskShares = new Map(useShare.getState().shares.filter((x) => x.rootTaskId).map((x) => [x.rootTaskId!, x.workspaceId]))
   const justShared: { id: string; ws: string }[] = []
+  const mine = new Set(useShare.getState().shares.map((x) => x.workspaceId))
   const tasks = s.tasks.map((t) => {
     const ws = taskShares.get(t.id) ?? t.folderIds.map((id) => shared.get(id)).find(Boolean)
     if (ws === t.workspaceId) return t
+    if (!ws && t.workspaceId && !mine.has(t.workspaceId)) return t // (same: not theirs to keep, the sync takes it off this device)
     changed = true
     // put in a shared group just now (not one that arrived already shared): held back a few seconds, and said so
     if (ws && !taskShares.has(t.id) && holdsArmed() && !t.draft) justShared.push({ id: t.id, ws })

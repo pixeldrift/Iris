@@ -37,6 +37,16 @@ data model later. What exists now, and what each next step needs.
 8. **Real push for liveness** (optional): replace the 2 s fast poll with server-sent events or a realtime service
    when many people share one workspace.
 
+## When someone is removed
+
+What is guaranteed, and what is only quick:
+
+- **Cut off at once, on the server.** Every read and write is checked against the workspace's member list. The moment someone is removed (without a copy), their requests no longer list the group, no longer return what was added since, and any write they try there is refused. Tested in `api/_lib/share.test.ts` ("a person removed without a copy can neither read nor write...").
+- **Their device lets go within one check.** Each device asks "anything new?" every 15 s (every second when another device is open) and the answer lists the groups it is in; a group it holds data for that is missing from the list is cleared from the device at once (`poll` in `src/sync/engine.ts`). So a removed person's open app loses the group within about 15 s.
+- **What cannot be guaranteed:** a device that is offline keeps its last copy until it next connects (then it is cleared at the first check). Anything that was already seen or copied by hand before the removal is of course still theirs.
+- **Possible tightening, not built:** a server nudge to open devices on removal so the 15 s becomes about 1 s.
+- **A real bug, found through a flaky browser test, and fixed.** In `e2e/sharing.spec.ts` the other person's page sometimes still showed a group after they were removed or the owner stopped sharing, and never cleared. It was not timing: when the device learned the group was no longer shared with it, the routine that tidies workspaces (`alignFolderWorkspaces` / `alignTaskWorkspaces`, which brings a group dragged out of a shared one back to its owner's own space) ran first and turned the group and its tasks into the person's *own* items, so the sync's "no longer shared, clear it" step had nothing to find and the removed person kept a copy. Now an item in a workspace the person is not in any more is left marked as that workspace's, and the sync takes it off the device. A unit test (`src/sync/share.test.ts`) reproduces the old behaviour and passes now. Devices that were already affected before the fix may still hold such copies as their own items; there is no safe way to tell them apart after the fact.
+
 ## Design rules to keep
 
 - The client stays local-first: every change applies locally first and syncs after.

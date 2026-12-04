@@ -106,8 +106,10 @@ test('sharing a group: invite a connection, they join and are given a task, then
   await ann.getByRole('button', { name: 'Sharing' }).click()
   await ann.getByRole('button', { name: 'Remove', exact: true }).click()
   await ann.getByRole('button', { name: 'Remove, no copy' }).click()
-  await bob.reload()
-  await expect(row(bob, 'Trip planning')).toHaveCount(0, { timeout: 20_000 })
+  // (no reload: Bob's open page finds out on its own regular check, which is the way it happens for real; a reload racing Ann's click could
+  // reach the server before the removal did, and then he has to wait for the next check anyway)
+  await expect(row(bob, 'Trip planning')).toHaveCount(0, { timeout: 45_000 })
+  await expect(bob.getByText('Book flights')).toHaveCount(0)
 })
 
 test('a profile picture replaces the initial on the account button and in the menu', async ({ browser }) => {
