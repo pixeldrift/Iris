@@ -41,6 +41,16 @@ describe('fuzzy', () => {
     expect(fuzzyRank('bilogy', names, (n) => n)[0]).toBe('Biology')
     expect(fuzzyRank('gdn', names, (n) => n)[0]).toBe('Garden')
   })
+  it('matches the start of any word from the first letter, the middle of a word only from three letters, in that order of preference', () => {
+    const groups = ['Trip to Japan', 'Japanese class', 'Project plan', 'Garden']
+    expect(fuzzyRank('j', groups, (n) => n)).toEqual(['Japanese class', 'Trip to Japan']) // (the start of the name first, then the start of a later word)
+    expect(fuzzyRank('jap', groups, (n) => n)).toEqual(['Japanese class', 'Trip to Japan'])
+    expect(fuzzyRank('pl', groups, (n) => n)).toEqual(['Project plan']) // (a word that starts with it; not "Trip to Japan" or "Garden", which only contain it)
+    expect(fuzzyRank('a', groups, (n) => n)).toEqual([]) // (no word starts with a: one letter inside a word is not a match)
+    expect(fuzzyRank('ap', groups, (n) => n)).toEqual([]) // (two letters inside a word still is not)
+    expect(fuzzyRank('apa', groups, (n) => n)).toEqual(['Trip to Japan', 'Japanese class']) // (three is)
+    expect(fuzzyRank('pj', groups, (n) => n)).toEqual([]) // (letters picked out in order need three: "pj" is not "Project ... Japan")
+  })
   it('does not match unrelated text', () => {
     expect(fuzzyScore('zebra', 'English 101')).toBeLessThan(0.4)
   })

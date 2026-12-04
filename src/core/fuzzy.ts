@@ -22,19 +22,21 @@ export function levenshtein(a: string, b: string): number {
 }
 
 /**
- * Score 0..1 of how well `query` matches `target` (1 = identical).
- * Handles prefixes, substrings, subsequences ("eng" -> "English 101") and typos
- * ("engilsh" -> "English").
+ * Score 0..1 of how well `query` matches `target` (1 = identical). Better matches score higher, and looser kinds of match need more letters
+ * before they count, as in any typeahead: the start of the name, or of any word in it, from the first letter ("j" or "jap" -> "Trip to Japan");
+ * the middle of a word from three letters ("apa"); a letter or two wrong from four ("engilsh" -> "English"); and letters picked out in order
+ * ("gdn" -> "Garden") from three.
  */
 export function fuzzyScore(query: string, target: string): number {
   const q = norm(query)
   const t = norm(target)
   if (!q) return 0
   if (q === t) return 1
-  if (t.startsWith(q)) return 0.92 - Math.min(0.15, (t.length - q.length) * 0.01)
-  if (t.includes(q)) return 0.8
-  // any word in the target starts with the query
-  if (t.split(/[\s/_-]+/).some((w) => w.startsWith(q))) return 0.78
+  if (t.startsWith(q)) return 0.95 - Math.min(0.1, (t.length - q.length) * 0.01) // (the start of the name beats the start of a later word, however long the name)
+  // the start of any word in the name ("jap" in "Trip to Japan"): from the first letter
+  if (t.split(/[\s/_-]+/).some((w) => w.startsWith(q))) return 0.8
+  // the middle of a word ("apa" in "Japan"): only once it is long enough not to match half the list
+  if (q.length >= 3 && t.includes(q)) return 0.75
 
   let best = 0
   // typo tolerance against the whole name and each word
@@ -52,7 +54,7 @@ export function fuzzyScore(query: string, target: string): number {
   // subsequence match
   let qi = 0
   for (let i = 0; i < t.length && qi < q.length; i++) if (t[i] === q[qi]) qi++
-  if (qi === q.length && q.length >= 2) best = Math.max(best, 0.4 + (q.length / t.length) * 0.2)
+  if (qi === q.length && q.length >= 3) best = Math.max(best, 0.4 + (q.length / t.length) * 0.2)
   return best
 }
 

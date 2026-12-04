@@ -35,6 +35,27 @@ test.describe('quick add hints, tags and repeats', () => {
     await expect.poll(async () => (await taskNamed(page, 'Plan the visit with Grandma'))?.personIds?.length).toBe(1)
   })
 
+  test('the tag box in the details suggests as you type, with no # or @, and finds a word inside a name once three letters are typed', async ({ page }) => {
+    await page.keyboard.press('n')
+    await page.keyboard.type('Plan the term')
+    await page.keyboard.press('Enter')
+    const dialog = page.getByLabel('Task details')
+    const add = dialog.getByLabel('Add tag')
+    const suggested = () => dialog.locator('ul.glass-strong li').filter({ hasNotText: /^Create/ }).allTextContents()
+    await add.pressSequentially('Eng')
+    expect((await suggested()).join(' ')).toContain('English 101') // (from the first letters, and no # needed)
+    await add.fill('')
+    await add.pressSequentially('101')
+    expect((await suggested()).join(' ')).toContain('English 101') // (a word later in the name)
+    await add.fill('')
+    await add.pressSequentially('ng')
+    expect((await suggested()).join(' ')).not.toContain('English') // (two letters in the middle of a word are not enough)
+    await add.pressSequentially('l')
+    expect((await suggested()).join(' ')).toContain('English 101') // (three are)
+    await add.fill('Gran')
+    expect((await suggested()).join(' ')).toContain('Grandma Rose') // (people the same way, with no @)
+  })
+
   test('tags added in the panel stay in the order they were added', async ({ page }) => {
     await page.keyboard.press('n')
     await page.keyboard.type('Ring about the garden')
