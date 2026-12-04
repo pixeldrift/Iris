@@ -79,7 +79,18 @@ test('sharing a group: invite a connection, they join and are given a task, then
   await ann.keyboard.press('n')
   await ann.keyboard.type('Hotel booked')
   await ann.keyboard.press('Enter')
+  // (Ann is told who it is about to be shared with, and it waits a few seconds: Bob does not have it yet)
+  await expect(ann.getByText(/Sharing “Hotel booked” with Bob Builder/)).toBeVisible({ timeout: 10_000 })
+  await expect(bob.getByText('Hotel booked')).toHaveCount(0)
   await expect(bob.getByText('Hotel booked').first()).toBeVisible({ timeout: 25_000 })
+
+  // a task put there by mistake can be taken back in that time, and Bob never sees it
+  await ann.keyboard.press('n')
+  await ann.keyboard.type('Wrong group')
+  await ann.keyboard.press('Enter')
+  await ann.getByRole('button', { name: 'Undo' }).click({ timeout: 10_000 })
+  await ann.waitForTimeout(12_000)
+  await expect(bob.getByText('Wrong group')).toHaveCount(0)
 
   // Bob is given the task (any member can be picked), and Ann is told nothing here but Bob is told when Ann gives it
   await bob.getByText('Book flights').first().click({ force: true }) // (a drifting bubble is never still)

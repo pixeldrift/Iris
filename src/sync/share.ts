@@ -3,6 +3,7 @@ import { assigneesOf } from '../core/tasks'
 import { descendantIds } from '../core/folders'
 import type { Folder, Task } from '../core/types'
 import { suppressHistory } from '../state/history'
+import { holdsArmed, holdTask, kickHolds, releaseTask } from './holds'
 import { useStore } from '../state/store'
 import { apiToken } from './auth'
 import { notify } from '../audio/engine'
@@ -209,15 +210,67 @@ export function alignTaskWorkspaces() {
   if (!shared.size && !s.tasks.some((t) => t.workspaceId)) return
   let changed = false
   const taskShares = new Map(useShare.getState().shares.filter((x) => x.rootTaskId).map((x) => [x.rootTaskId!, x.workspaceId]))
+  const justShared: { id: string; ws: string }[] = []
   const tasks = s.tasks.map((t) => {
     const ws = taskShares.get(t.id) ?? t.folderIds.map((id) => shared.get(id)).find(Boolean)
     if (ws === t.workspaceId) return t
     changed = true
+    // put in a shared group just now (not one that arrived already shared): held back a few seconds, and said so
+    if (ws && !taskShares.has(t.id) && holdsArmed() && !t.draft) justShared.push({ id: t.id, ws })
     if (ws) return { ...t, workspaceId: ws }
     const { workspaceId: _w, assigneeId: _a, assigneeIds: _as, ...rest } = t
     return rest as Task
   })
   if (changed) suppressHistory(() => useStore.setState({ tasks }))
+  if (justShared.length) headsUp(justShared)
+}
+
+/** Names for a list: "Sam", "Sam and Alex", "Sam, Alex and 2 others". */
+export function namesOf(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? ''
+  if (names.length === 2) return `${names[0]} and ${names[1]}`
+  return `${names[0]}, ${names[1]} and ${names.length - 2} other${names.length === 3 ? '' : 's'}`
+}
+
+/**
+ * Tasks have just been put in a shared group: hold them back for a few seconds and say who they are about to be shared with, with an Undo that takes
+ * them out of the group again (so nobody ever sees them). Nothing is said when nobody else is in the group yet.
+ */
+function headsUp(moved: { id: string; ws: string }[]) {
+  // held at once (before anything is sent); who it is about is looked up fresh, because who has joined may have changed since this device last asked
+  for (const m of moved) holdTask(m.id)
+  void refreshShare().catch(() => undefined).then(() => say(moved))
+}
+
+function say(moved: { id: string; ws: string }[]) {
+  const sh = useShare.getState()
+  const others = (ws: string) => {
+    const seen = new Set<string>()
+    return (sh.shares.find((x) => x.workspaceId === ws)?.members ?? []).filter((m) => m.userId !== sh.me && m.status === 'active' && !seen.has(m.userId) && !!seen.add(m.userId)).map((m) => m.name)
+  }
+  const told = moved.filter((m) => others(m.ws).length > 0)
+  // nobody else is in the group: nothing to hold back or to say
+  for (const m of moved) if (!told.includes(m)) releaseTask(m.id)
+  if (told.length < moved.length) kickHolds()
+  if (!told.length) return
+  const st = useStore.getState()
+  const names = namesOf([...new Set(told.flatMap((m) => others(m.ws)))])
+  const one = told.length === 1 ? st.tasks.find((t) => t.id === told[0].id) : undefined
+  const what = one ? `“${one.title || 'Untitled'}”` : `${told.length} tasks`
+  const group = told.length === 1 ? st.folders.find((f) => one?.folderIds.includes(f.id) && f.workspaceId === told[0].ws) : undefined
+  st.showToast(`Sharing ${what} with ${names}${group ? ` (${group.name})` : ''} in a moment.`, {
+    label: 'Undo',
+    run: () => {
+      for (const m of told) {
+        releaseTask(m.id)
+        const now = useStore.getState()
+        const t = now.tasks.find((x) => x.id === m.id)
+        // out of every group that is shared with them
+        for (const f of now.folders) if (t?.folderIds.includes(f.id) && f.workspaceId === m.ws) now.removeFromFolder(m.id, f.id)
+      }
+      alignTaskWorkspaces()
+    },
+  })
 }
 
 /** How many tasks are in a group (and the ones under it): what a person is told will be shared. */

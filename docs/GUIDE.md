@@ -12,7 +12,7 @@ Seven cards, each pointing at the real thing on screen (`src/guide/content.ts` h
 4. **This line shows your filter.** The path in the top bar; tap a part to step back out.
 5. **Drag instead of opening.** Drop a task on a group, person or day in the sidebar (and reorder or move in lists, boards and the Pond).
 6. **People are tags too.** Putting @someone on a task only labels it: nothing is shared, nobody is told.
-7. **Sharing is its own step.** Share is on a group; Assign is inside a task; both are chosen on purpose. Said honestly: a task put in a shared group is seen by that group's members.
+7. **Sharing is its own step.** Share is on a group; Assign is inside a task; both are chosen on purpose. Said honestly: a task put in a shared group is seen by that group's members (after a few seconds' grace, with an Undo).
 
 Reminders are held back while the welcome or the tour is up (and until the tour has been seen), then go off as normal.
 
@@ -21,6 +21,10 @@ Who sees it: everyone, once, including people who were already using the app. It
 ### Tagging a person is not sharing
 
 Checked in the code: a person on a task (`personIds`) is local to the task and sent nowhere on its own. Sharing is a group's `workspaceId` (set only from the Share dialog); assigning is `assigneeIds` (set only from Assign in the task). The one path that shares without a share dialog is putting a task *in a shared group*, which is what a shared group is, and the tour says so.
+
+### Putting a task in a shared group
+
+The one way something is shared without a dialog is by putting a task in a shared group, so that is guarded too (`src/sync/holds.ts`, `headsUp` in `src/sync/share.ts`). When a task newly lands in a shared group (dragged, tagged, or made inside it), it is held back from the server for 7 seconds, and a message says "Sharing “Buy milk” with Sam and Alex (Home) in a moment." with an **Undo** that takes it out of the group. Nobody else sees it, or is told, in that time; Undo means they never do. Who is in the group is asked fresh at that moment. If nobody else is in it yet, nothing is held or said. What was already in a shared group when the app opened, or arrives from someone else, is never held (holds begin after the first sync of the session).
 
 ## The tips
 

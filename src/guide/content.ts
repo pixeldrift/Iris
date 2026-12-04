@@ -58,7 +58,7 @@ export const TOUR: TourStep[] = [
   {
     id: 'sharing',
     title: 'Sharing is its own step',
-    body: () => 'To share, use Share on a group. To hand a task to someone, use Assign inside it. You always choose these on purpose. One thing to know: a task you put in a shared group is seen by that group’s members.',
+    body: () => 'To share, use Share on a group. To hand a task to someone, use Assign inside it. You always choose these on purpose. One thing to know: a task you put in a shared group is seen by that group’s members, after a few seconds when you can still undo it.',
   },
 ]
 

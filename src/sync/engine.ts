@@ -5,6 +5,7 @@ import { apiToken } from './auth'
 import { uploadPending } from './images'
 import { normalizeFolder, normalizePerson, normalizeTask } from '../core/normalize'
 import { alignTaskWorkspaces, announceAdded } from './share'
+import { armHolds, heldTasks } from './holds'
 import { dropSampleCopies, isDemoFolder, isDemoPerson, isDemoTask, seedData } from '../core/seed'
 import { useStore } from '../state/store'
 import { reminderPending } from '../core/tasks'
@@ -59,7 +60,8 @@ function entities(): Entity[] {
 function heldKeys(): Set<string> {
   const open = useStore.getState().selectedId
   const editing = open ? useStore.getState().tasks.find((t) => t.id === open) : undefined
-  return new Set(editing && reminderPending(editing) ? [keyOf('task', editing.id)] : [])
+  // (and a task just put in a shared group waits a few seconds, so there is time to take it back: see holds.ts)
+  return new Set([...(editing && reminderPending(editing) ? [keyOf('task', editing.id)] : []), ...heldTasks().map((id) => keyOf('task', id))])
 }
 
 /** This browser, as the server knows it (to tell when two are open at once). */
@@ -441,9 +443,12 @@ export function startSync(userId: string): () => void {
   window.addEventListener('pagehide', away)
   window.addEventListener('online', wake)
   window.addEventListener('focus', wake)
-  void tick(true)
+  void tick(true).then(() => {
+    if (!stopped) armHolds(() => void syncNow(userId))
+  })
   return () => {
     stopped = true
+    armHolds(null)
     unsub()
     document.removeEventListener('visibilitychange', sendWaiting)
     window.removeEventListener('pagehide', flush)
