@@ -51,7 +51,7 @@ export const TOUR: TourStep[] = [
   {
     id: 'people',
     title: 'People are tags too',
-    body: () => 'Putting @someone on a task only labels it, like any tag. Nothing is shared and they are never told. A task named “break up with John” stays private.',
+    body: () => 'Putting @someone on a task only labels it, like any tag. Nothing is shared and they are never told. A task named “break up with Joshua” stays private.',
     target: '[data-section-id="people"]',
     menu: true,
   },
