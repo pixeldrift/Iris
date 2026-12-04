@@ -23,7 +23,7 @@ export interface SpatialContent {
 }
 
 /** `arrange`: lay the groups out again for a screen of this shape (width over height) instead of keeping where they are. */
-export function buildContent(visible: Task[], allTasks: Task[], folders: Folder[], stored: SpatialLayoutData, arrange?: number, scope?: Scope): SpatialContent {
+export function buildContent(visible: Task[], allTasks: Task[], folders: Folder[], stored: SpatialLayoutData, arrange?: number, scope?: Scope, showEmpty = false): SpatialContent {
   const have = new Set(folders.map((f) => f.id))
   // an item in several groups shows in each of them: one card (an "instance") per place, the one in its first group keyed by its own id
   const items = visible.flatMap((t) => instancesOf(t, folders, scope).map((i) => ({ t, key: i.key, cluster: i.folderId === 'none' ? NONE : i.folderId })))
@@ -34,6 +34,17 @@ export function buildContent(visible: Task[], allTasks: Task[], folders: Folder[
     if (c === NONE) continue
     shown.add(c)
     for (const a of pathOf(folders, c)) shown.add(a.id)
+  }
+  // groups with nothing in them yet are drawn too when asked (somewhere to drop a card): all of them with everything in view, or the ones inside the group
+  // being looked at; with any other filter on, what is empty is just what the filter left out
+  if (showEmpty) {
+    const inside = (id: string) => pathOf(folders, id).some((f) => f.id === (scope as { id: string }).id)
+    for (const f of folders) {
+      if (!scope || scope.type === 'all' || (scope.type === 'folder' && inside(f.id))) {
+        shown.add(f.id)
+        for (const a of pathOf(folders, f.id)) if (!scope || scope.type !== 'folder' || inside(a.id)) shown.add(a.id)
+      }
+    }
   }
   // the order of the sidebar's tree, parents before children
   const order: string[] = []

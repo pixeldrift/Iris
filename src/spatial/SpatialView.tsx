@@ -49,7 +49,8 @@ export default function SpatialView() {
   const folders = useStore((s) => s.folders)
 
   const scope = useStore((s) => s.scope)
-  const content = useMemo(() => buildContent(visible, allTasks, folders, stored, undefined, scope), [visible, allTasks, folders, stored, scope])
+  const showEmpty = useStore((st) => st.settings.showEmptyGroups)
+  const content = useMemo(() => buildContent(visible, allTasks, folders, stored, undefined, scope, showEmpty), [visible, allTasks, folders, stored, scope, showEmpty])
   const contentKey = useMemo(() => `${content.clusters.map((c) => c.id).join('|')}::${content.tasks.map((t) => t.id).join('|')}`, [content.clusters, content.tasks])
   // a place worked out for something new is kept, so it is the same next time
   useEffect(() => {
@@ -156,7 +157,7 @@ export default function SpatialView() {
     const el = host.current
     const aspect = el && el.clientHeight > 0 ? el.clientWidth / el.clientHeight : 1
     // (clean up forgets where everything was put and lays it out afresh; both choose the shape that best fills this screen)
-    setLayout(buildContent(visible, allTasks, folders, fresh ? { clusters: {}, tasks: {} } : stored, aspect, scope).layout)
+    setLayout(buildContent(visible, allTasks, folders, fresh ? { clusters: {}, tasks: {} } : stored, aspect, scope, showEmpty).layout)
     window.setTimeout(() => (simple ? setFitTick((n) => n + 1) : scene.current?.frameAll()), 160) // (after the scene has taken the new places)
   }
 

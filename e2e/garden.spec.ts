@@ -37,7 +37,7 @@ test.describe('the Garden', () => {
     await page.keyboard.press('n')
     await page.keyboard.type('My very first task')
     await page.keyboard.press('Enter')
-    await expect(page.getByText('Trophy: Hello, pond')).toBeVisible({ timeout: 8000 })
+    await expect(page.getByText('Trophy: Hello, pond')).toBeVisible({ timeout: 12_000 })
     await page.getByRole('button', { name: 'Close' }).first().click({ timeout: 2000 }).catch(() => {})
     await page.keyboard.press('Escape')
     await goto(page, 'Garden')

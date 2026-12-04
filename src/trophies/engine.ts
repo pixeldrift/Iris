@@ -33,12 +33,20 @@ function settle(c0: Counters, quiet = false) {
   }
   ts.save(counters, earned)
   if (!fresh.length || quiet) return
-  const st = useStore.getState()
   const first = TROPHY_BY_ID.get(fresh[0])!
   sound.plink()
   const see = { label: 'See', run: () => { useStore.getState().setView('overview'); useTrophies.getState().setOpen(fresh[0]) } }
   // (a secret is announced as one: its name is part of the surprise until its card is opened)
-  st.showToast(fresh.length > 1 ? `You earned ${fresh.length} trophies.` : first.secret ? 'A secret trophy! Tap to see.' : `Trophy: ${first.name}`, see)
+  announce(fresh.length > 1 ? `You earned ${fresh.length} trophies.` : first.secret ? 'A secret trophy! Tap to see.' : `Trophy: ${first.name}`, see)
+}
+
+/** Say it once nothing else is being said: a trophy never takes the place of a message with an Undo on it. */
+function announce(text: string, action: { label: string; run: () => void }, tries = 0) {
+  if (useStore.getState().toast && tries < 20) {
+    window.setTimeout(() => announce(text, action, tries + 1), 400)
+    return
+  }
+  useStore.getState().showToast(text, action)
 }
 
 /** Start noticing: changes to the tasks, groups and people, the views opened, and the odd moment. Returns what stops it. */

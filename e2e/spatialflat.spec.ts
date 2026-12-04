@@ -99,3 +99,20 @@ test.describe('buttons glide', () => {
     expect(d(mid, end)).toBeGreaterThan(2) // and not there yet
   })
 })
+
+test.describe('empty groups in Space', () => {
+  test.use({ viewport: { width: 1300, height: 900 } })
+  test('a group with nothing in it is named in Space, and the same settings switch as the Pond hides it', async ({ page }) => {
+    await enter(page)
+    await page.getByText('Groups', { exact: true }).locator('xpath=ancestor::*[self::header or self::div][1]').getByRole('button').last().click()
+    await page.getByLabel('Group name').fill('Nothing yet')
+    await page.getByLabel('Group name').press('Enter')
+    const name = page.locator('[data-hub]').filter({ hasText: 'Nothing yet' })
+    await expect(name).toBeVisible()
+    await page.getByRole('button', { name: 'My settings' }).first().click()
+    await page.getByRole('switch', { name: /Show empty groups/ }).click()
+    await page.getByRole('button', { name: 'Close settings' }).click()
+    await expect(name).toHaveCount(0)
+    await expect(page.locator('[data-hub]').filter({ hasText: 'Life' }).first()).toBeVisible()
+  })
+})
