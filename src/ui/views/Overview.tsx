@@ -211,7 +211,7 @@ const TABS = [
   { id: 'numbers', label: 'Numbers' },
 ] as const
 
-/** The Garden: a level, streaks and a trophy shelf (see docs/TROPHIES.md), with the charts and numbers one tap away. */
+/** The Garden: a level, streaks and an achievement shelf (see docs/ACHIEVEMENTS.md), with the charts and numbers one tap away. */
 export function Overview() {
   const [tab, setTab] = useState<Tab>(() => {
     try {

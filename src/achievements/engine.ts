@@ -1,9 +1,9 @@
 import * as sound from '../audio/engine'
 import { today } from '../core/dates'
-import { backfill, evaluate, noteOpen, observe, ownOnly, TROPHY_BY_ID, withBests, type Counters, type Snapshot, type Watched } from '../core/trophies'
+import { backfill, evaluate, noteOpen, observe, ownOnly, ACHIEVEMENT_BY_ID, withBests, type Counters, type Snapshot, type Watched } from '../core/achievements'
 import { useStore } from '../state/store'
-import { useTrophies } from '../state/trophies'
-import { onTrophyEvent, type TrophyEvent } from './events'
+import { useAchievements } from '../state/achievements'
+import { onAchievementEvent, type AchievementEvent } from './events'
 
 const FLUSH_MS = 350
 const AWAY_MS = 10 * 60_000
@@ -17,7 +17,7 @@ const watched = (): Watched => {
 
 /** Work out what has just been earned, keep it, and say so (one quiet toast; never a dialog). */
 function settle(c0: Counters, quiet = false, said?: (n: number) => string) {
-  const ts = useTrophies.getState()
+  const ts = useAchievements.getState()
   const now = Date.now()
   const w = ownOnly(watched())
   const counters = withBests(c0, today())
@@ -33,9 +33,9 @@ function settle(c0: Counters, quiet = false, said?: (n: number) => string) {
   }
   ts.save(counters, earned)
   if (!fresh.length || quiet) return
-  const first = TROPHY_BY_ID.get(fresh[0])!
+  const first = ACHIEVEMENT_BY_ID.get(fresh[0])!
   sound.plink()
-  const see = { label: 'See', run: () => { useStore.getState().setView('overview'); useTrophies.getState().setOpen(fresh[0]) } }
+  const see = { label: 'See', run: () => { useStore.getState().setView('overview'); useAchievements.getState().setOpen(fresh[0]) } }
   // (a secret is announced as one: its name is part of the surprise until its card is opened)
   announce(said && fresh.length > 1 ? said(fresh.length) : fresh.length > 1 ? `You earned ${fresh.length} achievements.` : first.secret ? 'A secret achievement! Tap to see.' : `Achievement: ${first.name}`, see)
 }
@@ -50,19 +50,19 @@ function announce(text: string, action: { label: string; run: () => void }, trie
 }
 
 /** Start noticing: changes to the tasks, groups and people, the views opened, and the odd moment. Returns what stops it. */
-export function startTrophies(): () => void {
+export function startAchievements(): () => void {
   let prev = watched()
   let timer = 0
   let firstAt = 0
   let lastActive = Date.now()
   let hiddenAt = 0
 
-  const live = () => useTrophies.getState().on
-  const opened = noteOpen(useTrophies.getState().counters, Date.now())
+  const live = () => useAchievements.getState().on
+  const opened = noteOpen(useAchievements.getState().counters, Date.now())
   if (live()) settle(opened, true)
   /** Once, count what was done before achievements came to this device (tried again later if their things have not arrived yet). */
   const catchUp = () => {
-    const c = useTrophies.getState().counters
+    const c = useAchievements.getState().counters
     if (!live() || c.backfilled) return
     const filled = backfill(watched(), c)
     if (filled) settle(filled, false, (n) => `You already have ${n} achievement${n === 1 ? '' : 's'} from what you have done so far.`)
@@ -76,12 +76,12 @@ export function startTrophies(): () => void {
       return
     }
     const next = watched()
-    if (!useTrophies.getState().counters.backfilled) {
+    if (!useAchievements.getState().counters.backfilled) {
       catchUp()
       prev = next
       return
     }
-    settle(observe(prev, next, useTrophies.getState().counters, firstAt))
+    settle(observe(prev, next, useAchievements.getState().counters, firstAt))
     prev = next
   }
   const unsub = useStore.subscribe((s, p) => {
@@ -93,24 +93,24 @@ export function startTrophies(): () => void {
       }
     }
     if (live() && s.view !== p.view) {
-      const c = useTrophies.getState().counters
+      const c = useAchievements.getState().counters
       if (!c.viewsOpened.includes(s.view)) settle({ ...c, viewsOpened: [...c.viewsOpened, s.view] })
     }
     if (live() && s.selectedId && s.selectedId !== p.selectedId) {
-      const c = useTrophies.getState().counters
+      const c = useAchievements.getState().counters
       if (!c.viewsWithTask.includes(s.view)) settle({ ...c, viewsWithTask: [...c.viewsWithTask, s.view] })
     }
   })
   // the first view is opened too
   if (live()) {
-    const c = useTrophies.getState().counters
+    const c = useAchievements.getState().counters
     const v = useStore.getState().view
     if (!c.viewsOpened.includes(v)) settle({ ...c, viewsOpened: [...c.viewsOpened, v] }, true)
   }
 
-  onTrophyEvent((e: TrophyEvent, arg?: string) => {
+  onAchievementEvent((e: AchievementEvent, arg?: string) => {
     if (!live()) return
-    const c = useTrophies.getState().counters
+    const c = useAchievements.getState().counters
     if (e === 'popMode') {
       if (arg && ['fun', 'game', 'delete'].includes(arg) && !c.popModes.includes(arg)) settle({ ...c, popModes: [...c.popModes, arg] })
     } else if (e === 'look3d') settle({ ...c, look3d: true })
@@ -126,7 +126,7 @@ export function startTrophies(): () => void {
     if (document.visibilityState === 'hidden') hiddenAt = Date.now()
     else if (hiddenAt && Date.now() - hiddenAt > AWAY_MS && live()) {
       hiddenAt = 0
-      settle(noteOpen(useTrophies.getState().counters, Date.now()))
+      settle(noteOpen(useAchievements.getState().counters, Date.now()))
     }
   }
   document.addEventListener('visibilitychange', vis)
@@ -134,9 +134,9 @@ export function startTrophies(): () => void {
   const touch = () => (lastActive = Date.now())
   for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, touch, { passive: true })
   const idle = window.setInterval(() => {
-    if (live() && document.visibilityState === 'visible' && useStore.getState().view === 'pond' && Date.now() - lastActive >= IDLE_MS && !useTrophies.getState().counters.stillWater) {
+    if (live() && document.visibilityState === 'visible' && useStore.getState().view === 'pond' && Date.now() - lastActive >= IDLE_MS && !useAchievements.getState().counters.stillWater) {
       lastActive = Date.now()
-      const c = useTrophies.getState().counters
+      const c = useAchievements.getState().counters
       settle({ ...c, stillWater: true })
     }
   }, 30_000)
@@ -147,6 +147,6 @@ export function startTrophies(): () => void {
     window.clearInterval(idle)
     document.removeEventListener('visibilitychange', vis)
     for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) window.removeEventListener(ev, touch)
-    onTrophyEvent(null)
+    onAchievementEvent(null)
   }
 }

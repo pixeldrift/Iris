@@ -4,8 +4,8 @@ The README describes how each feature works; this is the record of what is built
 What is still ahead is in [ROADMAP.md](ROADMAP.md).
 
 ## Most recent
-- **The Garden** (formerly Overview): a level and points, streaks, personal bests, and a shelf of 40 trophies and 10 secrets that open as cards (`docs/TROPHIES.md`);
-  the old charts are the Numbers tab. A switch in settings turns the trophies off.
+- **The Garden** (formerly Overview): a level and points, streaks, personal bests, and a shelf of 40 achievements and 10 secrets that open as cards (`docs/ACHIEVEMENTS.md`);
+  the old charts are the Numbers tab. A switch in settings turns the achievements off.
 - **Tag box:** suggests from the first letters, finds words inside names, shows the best match right above the box with the create choices as a small
   quiet row, and offers your most-used groups before you type. The List quick add suggests tags as you type, too.
 - **List view:** a drag handle on every row, a shorter hold, and dragging in a priority sort sets importance.

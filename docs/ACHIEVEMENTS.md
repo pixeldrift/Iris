@@ -1,9 +1,9 @@
 # The Garden: statistics as a game
 
 **Built (first version).** Overview is now **Garden**: a friendly game layer over the statistics. There are no real prizes, and that is the point: the score is a personal best,
-praise for showing up, and a shelf of trophies to discover. The old charts (finished per day, groups, the pop game's numbers, streaks per item)
-move to a **Numbers** tab beside it. The look was agreed from mock-ups (a hero card with the level and streak, four personal-best tiles, the trophy
-shelf, and a card that opens when a trophy is tapped).
+praise for showing up, and a shelf of achievements to discover. The old charts (finished per day, groups, the pop game's numbers, streaks per item)
+move to a **Numbers** tab beside it. The look was agreed from mock-ups (a hero card with the level and streak, four personal-best tiles, the achievement
+shelf, and a card that opens when an achievement is tapped).
 
 ## Principles
 - **Praise, never guilt.** Nothing is ever taken away. Compare only with your own best, never with other people.
@@ -13,7 +13,7 @@ shelf, and a card that opens when a trophy is tapped).
   daily caps on anything repeatable.
 - **Quiet.** An unlock is a small card with a flower, a soft sound and a toast; never a modal. One switch in settings turns the whole thing off.
 - **Do not encourage gaming it.** See *Secrets* below: the point is never to nudge anyone into changing their birthday, their clock or their data.
-- **Plain words.** Levels are numbered ("Level 3"). Trophy tiers are **Bronze, Silver and Gold**. Points are "points". (Flower art is for looks, not for
+- **Plain words.** Levels are numbered ("Level 3"). Achievement tiers are **Bronze, Silver and Gold**. Points are "points". (Flower art is for looks, not for
   names: "bloom" and "petals" were found unclear.)
 
 ## Score and levels
@@ -28,14 +28,14 @@ roughly 1.5x further apart each time. Personal bests (shown as tiles, each numbe
 | Tick a checklist entry | 1, capped per day |
 | Open the app again later in the same day | 1, up to 3 a day |
 | Clear everything that was overdue | a bonus |
-| A trophy | its own points (Bronze 5, Silver 15 to 25, Gold 40 to 250) |
+| An achievement | its own points (Bronze 5, Silver 15 to 25, Gold 40 to 250) |
 
 ## The shelf
-Shown in groups, with a count like "11 of 40". An earned trophy is in colour. An unearned one is greyed **with its title**, its requirement and a progress bar where
+Shown in groups, with a count like "11 of 40". An earned achievement is in colour. An unearned one is greyed **with its title**, its requirement and a progress bar where
 it has one, so nobody has to guess. Tapping one opens its card (one card open at a time): name and a close X at the top right; the flower on a glowing
 panel; tier and group; the requirement, a one-line quote and progress; the earned date at the bottom left and the points at the bottom right.
 
-### Trophies (40: four groups of ten)
+### Achievements (40: four groups of ten)
 **First steps** (Bronze, 5 points each)
 1. **Hello, pond**: create your first task.
 2. **Tick!**: finish a task.
@@ -103,7 +103,7 @@ normal card with the story of how it happened. They are earned only by ordinary 
 | **Still water** | leave the Pond open and untouched for five minutes |
 
 *Considered and left out:* Fresh page (finishing something on January 1st), Leap of faith (using the app on February 29th), Second thoughts (unticking
-something within 10 seconds), Novelist (a note of 500 words or more), Bubble wrap (pop 50 bubbles in one sitting; the pop game already has two trophies): too rare, too contrived or
+something within 10 seconds), Novelist (a note of 500 words or more), Bubble wrap (pop 50 bubbles in one sitting; the pop game already has two achievements): too rare, too contrived or
 over-represented. Easy to add later.
 
 Rules for secrets:
@@ -115,26 +115,26 @@ Rules for secrets:
 - **Small prizes.** A secret is worth a few points and the delight of finding it.
 
 ## How it would be built
-1. **A pure, tested core** (`src/core/trophies.ts`): the list above as data (id, name, line, tier, points, group, secret flag, the check), a snapshot of
+1. **A pure, tested core** (`src/core/achievements.ts`): the list above as data (id, name, line, tier, points, group, secret flag, the check), a snapshot of
    what the check may read (tasks, groups, people, settings, counters, the clock), and a function that returns what is newly earned and the score. Most
    checks are derived from data we already keep (`completedAt`, `createdAt`, due times, `log`, depth of groups and checklist entries, pictures, people).
-2. **A few counters that cannot be derived:** the minute of every add or edit (for *Make a wish*), views opened, days the app was opened and how many times each day, pop game rounds by mode, how long the Pond sat untouched, and when each trophy was earned. Kept on the device first.
-3. **An unlock engine:** checks after changes (debounced), stores each trophy with its date, adds the points, shows the toast and plays a sound.
+2. **A few counters that cannot be derived:** the minute of every add or edit (for *Make a wish*), views opened, days the app was opened and how many times each day, pop game rounds by mode, how long the Pond sat untouched, and when each achievement was earned. Kept on the device first.
+3. **An unlock engine:** checks after changes (debounced), stores each achievement with its date, adds the points, shows the toast and plays a sound.
 4. **The Garden view**, with the old Overview under a Numbers tab. Rename the view and its sidebar subtitle.
-5. **Later:** keep trophies in the account so they follow someone between devices (a few small synced entries).
+5. **Later:** keep achievements in the account so they follow someone between devices (a few small synced entries).
 
-First slice: the core and tests, the unlock card and sound, and the Garden view with the *First steps* trophies, then grow the shelf.
+First slice: the core and tests, the unlock card and sound, and the Garden view with the *First steps* achievements, then grow the shelf.
 
 ## What is built (and how it works)
-- `src/core/trophies.ts`: all 50 trophies as data with their checks, the counters, `observe` (turns a change in the data into counters: first times, the
-  day's tally, secrets in the moment), `evaluate`, levels and personal bests. Pure and tested (`src/core/trophies.test.ts`).
-- `src/state/trophies.ts`: what is kept on this device (`lilac-trophies`): the on/off switch, the counters, and when each trophy was earned.
-- `src/trophies/engine.ts`: watches the store (changes are gathered for a third of a second), counts opens and returns, and awards trophies with a
-  small toast and a soft sound (a secret is announced only as "A secret trophy!"). `src/trophies/events.ts` lets other code say "this happened" (pop mode,
-  3D look, Reset level, a quick-add phrase, a reorder, a drag into a group, the Pond left still) without knowing about trophies.
+- `src/core/achievements.ts`: all 50 achievements as data with their checks, the counters, `observe` (turns a change in the data into counters: first times, the
+  day's tally, secrets in the moment), `evaluate`, levels and personal bests. Pure and tested (`src/core/achievements.test.ts`).
+- `src/state/achievements.ts`: what is kept on this device (`lilac-trophies`, the key keeps its first name so nothing earned is lost): the on/off switch, the counters, and when each achievement was earned.
+- `src/achievements/engine.ts`: watches the store (changes are gathered for a third of a second), counts opens and returns, and awards achievements with a
+  small toast and a soft sound (a secret is announced only as "A secret achievement!"). `src/achievements/events.ts` lets other code say "this happened" (pop mode,
+  3D look, Reset level, a quick-add phrase, a reorder, a drag into a group, the Pond left still) without knowing about achievements.
 - `src/ui/views/Garden.tsx`: the level, streak, personal bests, shelf and card; `Overview.tsx` holds the **Garden | Numbers** tabs (the old charts are Numbers).
   The view's id is still `overview`; its name is Garden.
-- Settings > App options > **Trophies and points** switches it off (nothing is earned or announced; the shelf stays).
+- Settings > App options > **Achievements and points** switches it off (nothing is earned or announced; the shelf stays).
 - The sample data never counts: first times are noticed from changes the person makes, and only their own groups, people and tasks are read.
 
 Notes on how a few are decided:
@@ -142,6 +142,6 @@ Notes on how a few are decided:
 - **Habit forming**: a repeating task whose record has at least 3 entries, spans 14 days or more, and has one in the last week.
 - **Clean sweep**: the overdue list going from something to nothing. **Clean slate**: finishing the last of at least 3 tasks planned for a day.
 - **Shared win**: finishing a task in a shared group that was assigned to you.
-- **Called "achievements" in the app** (code and this file still say trophy). Things done before this existed are counted once, the first time it runs on a device (`backfill` in `src/core/trophies.ts`, run from the engine; tried again when their data arrives from the account if there was none yet): tasks made and finished, finish days (streaks, best day), lists and ticked entries, pictures, groups and tagging, people, assigning, reminders, dates, repeats, nesting, shared groups, connections, shared wins, closer, fine wine, just in time, moonlit, early bird, clean slate, pop games, and points (5 per finished task). Not recoverable, so not counted: quick phrases, reordering, moves, 3D, views opened, colour and shape changes, 11:11, birthday, flurry, clean sweep, slow and steady, still water. A toast says how many were already there.
+- **Called "achievements" everywhere** (the first working name was "trophies"; only the storage key `lilac-trophies` keeps it). Things done before this existed are counted once, the first time it runs on a device (`backfill` in `src/core/achievements.ts`, run from the engine; tried again when their data arrives from the account if there was none yet): tasks made and finished, finish days (streaks, best day), lists and ticked entries, pictures, groups and tagging, people, assigning, reminders, dates, repeats, nesting, shared groups, connections, shared wins, closer, fine wine, just in time, moonlit, early bird, clean slate, pop games, and points (5 per finished task). Not recoverable, so not counted: quick phrases, reordering, moves, 3D, views opened, colour and shape changes, 11:11, birthday, flurry, clean sweep, slow and steady, still water. A toast says how many were already there.
 
-Still to do: keep trophies in the account so they follow someone between devices; the sound could be its own chime; levels could get names later.
+Still to do: keep achievements in the account so they follow someone between devices; the sound could be its own chime; levels could get names later.

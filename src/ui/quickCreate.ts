@@ -1,5 +1,5 @@
 import { parseQuickAdd, type QuickAdd } from '../core/quickadd'
-import { trophyEvent } from '../trophies/events'
+import { achievementEvent } from '../achievements/events'
 import type { Task } from '../core/types'
 import { useStore } from '../state/store'
 import { askNotify } from './notify'
@@ -39,7 +39,7 @@ export function createFromLine(text: string, apply: boolean): string {
   const st = useStore.getState()
   const q = apply ? understandLine(text) : null
   const id = st.addTask({ title: q?.title || text.trim(), ...(q?.kind ? { kind: q.kind } : {}), ...fieldsFromQuickAdd(q) })
-  if (q && q.chips.length > 0) trophyEvent('quickPhrase') // (a phrase Lilac understood)
+  if (q && q.chips.length > 0) achievementEvent('quickPhrase') // (a phrase Lilac understood)
   // a due date typed into the line brings its reminder, like one chosen in the details
   const made = useStore.getState().tasks.find((x) => x.id === id)
   if (made?.due && made.kind !== 'idea') useStore.getState().setDue(id, made.due, made.dueTime ?? null)

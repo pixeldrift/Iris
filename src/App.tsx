@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { startTrophies } from './trophies/engine'
+import { startAchievements } from './achievements/engine'
 import { redo, undo } from './state/history'
 import { useStore } from './state/store'
 import { audioRunning, pauseAudio, resumeAudio, unlock } from './audio/engine'
@@ -54,7 +54,7 @@ export default function App() {
   const pruneCompleted = useStore((s) => s.pruneCompleted)
   const land = useLandscapePhone()
   useEffect(() => startSafeArea(), [])
-  useEffect(() => startTrophies(), [])
+  useEffect(() => startAchievements(), [])
   const contacts = useStore((s) => s.scope.type === 'contacts')
   const View = contacts ? AddressBook : VIEW[view]
 

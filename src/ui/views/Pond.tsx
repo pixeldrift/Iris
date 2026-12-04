@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { trophyEvent } from '../../trophies/events'
+import { achievementEvent } from '../../achievements/events'
 import { ZoomControl } from '../ZoomControl'
 import { SegmentedToggle } from '../SegmentedToggle'
 import { IconGame, IconPop, IconTrash } from '../icons'
@@ -224,7 +224,7 @@ export function Pond() {
   const [popMode, setPopMode] = useState<PopMode>('off')
   const pop = popMode !== 'off'
   useEffect(() => {
-    if (popMode !== 'off') trophyEvent('popMode', popMode)
+    if (popMode !== 'off') achievementEvent('popMode', popMode)
   }, [popMode])
   const popRef = useRef<PopMode>('off')
   popRef.current = popMode

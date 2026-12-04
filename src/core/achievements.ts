@@ -3,10 +3,10 @@ import { isDemoFolder, isDemoPerson, isDemoTask } from './seed'
 import { isLate } from './tasks'
 import type { Folder, FlowerShape, Person, Task } from './types'
 
-// The Garden's trophies (see docs/TROPHIES.md): the list, how each is earned, and how the score and level are worked out. Pure, so it is tested
+// The Garden's achievements (see docs/ACHIEVEMENTS.md): the list, how each is earned, and how the score and level are worked out. Pure, so it is tested
 // and can be ported. Nothing here touches the store: `observe` turns a change in the data into counters, and `evaluate` reads counters and data.
 
-export type TrophyGroup = 'First steps' | 'Exploring' | 'Doing' | 'Rhythm'
+export type AchievementGroup = 'First steps' | 'Exploring' | 'Doing' | 'Rhythm'
 export type Tier = 'Bronze' | 'Silver' | 'Gold'
 
 /** What is remembered about how the app has been used (on this device), because it cannot be worked out from the tasks alone. */
@@ -70,7 +70,7 @@ export interface Counters {
   returnDay: string | null
   birthdayWatch: { value: string; since: number } | null
   lastOpenDay: string | null
-  /** Points from what was done (the trophies' own points are added on top). */
+  /** Points from what was done (the achievements' own points are added on top). */
   points: number
   daily: { day: string; progress: number; ticks: number; visits: number }
   /** What was already there when achievements first came to this device has been counted (once). */
@@ -154,14 +154,14 @@ export interface Result {
   progress?: [number, number]
 }
 
-export interface Trophy {
+export interface Achievement {
   id: string
   name: string
   /** The one-line quote on the card. */
   line: string
   /** How it is earned. */
   how: string
-  group: TrophyGroup
+  group: AchievementGroup
   tier: Tier
   points: number
   /** A secret is not on the shelf until found, and its card says nothing until then. */
@@ -220,7 +220,7 @@ const daysWithDone = (doneByDay: Record<string, number>, from: string, n: number
 
 const planned = (tasks: Task[], day: string) => tasks.some((t) => !t.draft && (t.day === day || (!t.day && t.due === day)))
 
-export const TROPHIES: Trophy[] = [
+export const ACHIEVEMENTS: Achievement[] = [
   // ---- First steps
   { id: 'hello-pond', name: 'Hello, pond', line: 'Every garden begins with one seed.', how: 'Create your first task.', group: 'First steps', tier: 'Bronze', points: 5, shape: 'blossom', hue: 330, check: (s) => yes(s.counters.created >= 1) },
   { id: 'tick', name: 'Tick!', line: 'That small, satisfying click.', how: 'Finish a task.', group: 'First steps', tier: 'Bronze', points: 5, shape: 'daisy', hue: 150, check: (s) => yes(s.counters.finished >= 1) },
@@ -289,13 +289,13 @@ export const TROPHIES: Trophy[] = [
   { id: 'still-water', name: 'Still water', line: 'You just sat and watched.', how: 'Left the Pond open and untouched for five minutes.', group: 'Exploring', tier: 'Silver', points: 10, secret: true, shape: 'lily', hue: 195, check: (s) => yes(s.counters.stillWater) },
 ]
 
-export const TROPHY_BY_ID = new Map(TROPHIES.map((t) => [t.id, t]))
-export const ordinary = TROPHIES.filter((t) => !t.secret)
-export const secrets = TROPHIES.filter((t) => t.secret)
+export const ACHIEVEMENT_BY_ID = new Map(ACHIEVEMENTS.map((t) => [t.id, t]))
+export const ordinary = ACHIEVEMENTS.filter((t) => !t.secret)
+export const secrets = ACHIEVEMENTS.filter((t) => t.secret)
 
-/** Where each trophy stands now. */
+/** Where each achievement stands now. */
 export function evaluate(s: Snapshot): Map<string, Result> {
-  return new Map(TROPHIES.map((t) => [t.id, t.check(s)]))
+  return new Map(ACHIEVEMENTS.map((t) => [t.id, t.check(s)]))
 }
 
 // ------------------------------------------------------------------------------------------------ levels
@@ -582,10 +582,10 @@ export function noteOpen(c0: Counters, now: number): Counters {
   return c
 }
 
-/** Everything a trophy check reads: the personal bests are folded in so they only ever go up. */
+/** Everything an achievement check reads: the personal bests are folded in so they only ever go up. */
 export function withBests(c: Counters, today: string): Counters {
   const { day, week } = bestDayAndWeek(c.doneByDay)
   return { ...c, bestDay: Math.max(c.bestDay, day?.n ?? 0), bestWeek: Math.max(c.bestWeek, week?.n ?? 0), longestStreak: Math.max(c.longestStreak, longestStreak(c.doneByDay), streakNow(c.doneByDay, today)) }
 }
 
-export const totalPoints = (c: Counters, earned: Record<string, number>): number => c.points + Object.keys(earned).reduce((n, id) => n + (TROPHY_BY_ID.get(id)?.points ?? 0), 0)
+export const totalPoints = (c: Counters, earned: Record<string, number>): number => c.points + Object.keys(earned).reduce((n, id) => n + (ACHIEVEMENT_BY_ID.get(id)?.points ?? 0), 0)

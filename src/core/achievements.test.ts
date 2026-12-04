@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { backfill, bestDayAndWeek, emptyCounters, evaluate, levelFor, longestStreak, noteOpen, observe, ordinary, secrets, streakNow, TROPHIES, withBests, type Counters, type Snapshot, type Watched } from './trophies'
+import { backfill, bestDayAndWeek, emptyCounters, evaluate, levelFor, longestStreak, noteOpen, observe, ordinary, secrets, streakNow, ACHIEVEMENTS, withBests, type Counters, type Snapshot, type Watched } from './achievements'
 import type { Folder, Person, Task } from './types'
 import { seedData } from './seed'
 
@@ -11,15 +11,15 @@ const w = (tasks: Task[] = [], folders: Folder[] = [], people: Person[] = [], po
 const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min).getTime()
 const done = (t: Task, now: number): Task => ({ ...t, status: 'done', completedAt: now })
 
-describe('the trophy list', () => {
-  it('has forty ordinary trophies, four groups of ten, and ten secrets, each once', () => {
+describe('the achievement list', () => {
+  it('has forty ordinary achievements, four groups of ten, and ten secrets, each once', () => {
     expect(ordinary).toHaveLength(40)
     expect(secrets).toHaveLength(10)
     for (const g of ['First steps', 'Exploring', 'Doing', 'Rhythm'] as const) expect(ordinary.filter((t) => t.group === g)).toHaveLength(10)
-    expect(new Set(TROPHIES.map((t) => t.id)).size).toBe(50)
+    expect(new Set(ACHIEVEMENTS.map((t) => t.id)).size).toBe(50)
   })
-  it('has a name, a way to earn it and a line for every trophy', () => {
-    for (const t of TROPHIES) {
+  it('has a name, a way to earn it and a line for every achievement', () => {
+    for (const t of ACHIEVEMENTS) {
       expect(t.name.length).toBeGreaterThan(2)
       expect(t.how.length).toBeGreaterThan(5)
       expect(t.line.length).toBeGreaterThan(5)
@@ -141,7 +141,7 @@ describe('noticing what happens', () => {
   })
 })
 
-describe('trophies and levels', () => {
+describe('achievements and levels', () => {
   const snap = (c: Partial<Counters>, tasks: Task[] = [], folders: Folder[] = []): Snapshot => ({ tasks, folders, people: [], counters: { ...emptyCounters(), ...c }, today: '2026-03-10', now: at(2026, 3, 10) })
   it('are earned from the counters, with progress where it makes sense', () => {
     const r = evaluate(snap({ finished: 10, created: 1, longestStreak: 7, bestDay: 3 }))

@@ -2,16 +2,16 @@ import { useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { addDays, toISO, today } from '../../core/dates'
 import { formatDate } from '../../core/locale'
-import { bestDayAndWeek, evaluate, levelFor, longestStreak, ordinary, secrets, streakNow, totalPoints, TROPHY_BY_ID, type Counters, type Result, type Tier, type Trophy, type TrophyGroup } from '../../core/trophies'
+import { bestDayAndWeek, evaluate, levelFor, longestStreak, ordinary, secrets, streakNow, totalPoints, ACHIEVEMENT_BY_ID, type Counters, type Result, type Tier, type Achievement, type AchievementGroup } from '../../core/achievements'
 import { useStore } from '../../state/store'
-import { useTrophies } from '../../state/trophies'
-import { ownOnly } from '../../core/trophies'
+import { useAchievements } from '../../state/achievements'
+import { ownOnly } from '../../core/achievements'
 import { useExit } from '../anim'
 import { useDialogKeys } from '../dialogs'
 import { Flower } from '../Flower'
 
-const GROUPS: TrophyGroup[] = ['First steps', 'Exploring', 'Doing', 'Rhythm']
-const GROUP_NOTE: Record<TrophyGroup, string> = {
+const GROUPS: AchievementGroup[] = ['First steps', 'Exploring', 'Doing', 'Rhythm']
+const GROUP_NOTE: Record<AchievementGroup, string> = {
   'First steps': 'the first time for everything',
   Exploring: 'finding features',
   Doing: 'getting things done and organised',
@@ -27,7 +27,7 @@ const tierText: Record<Tier, string> = { Bronze: '#8a5a2b', Silver: '#5d6b7a', G
 
 const when = (ms: number) => formatDate(toISO(new Date(ms)))
 
-function Tile({ t, earned, result, onOpen }: { t: Trophy; earned?: number; result?: Result; onOpen: () => void }) {
+function Tile({ t, earned, result, onOpen }: { t: Achievement; earned?: number; result?: Result; onOpen: () => void }) {
   const on = !!earned
   const p = result?.progress
   return (
@@ -58,13 +58,13 @@ function SecretTile({ onOpen }: { onOpen: () => void }) {
 }
 
 /** The card that opens when an achievement is tapped: one at a time. */
-function TrophyCard({ id, earned, result, onClose }: { id: string | null; earned: Record<string, number>; result?: Result; onClose: () => void }) {
+function AchievementCard({ id, earned, result, onClose }: { id: string | null; earned: Record<string, number>; result?: Result; onClose: () => void }) {
   const { mounted, closing } = useExit(!!id, 220)
   const panel = useRef<HTMLDivElement>(null)
   const last = useRef<string | null>(null)
   if (id) last.current = id
   useDialogKeys(panel, !!id, onClose)
-  const t = last.current === '__secret' ? null : last.current ? TROPHY_BY_ID.get(last.current) : null
+  const t = last.current === '__secret' ? null : last.current ? ACHIEVEMENT_BY_ID.get(last.current) : null
   if (!mounted) return null
   const secretLocked = last.current === '__secret'
   const got = t ? earned[t.id] : undefined
@@ -151,7 +151,7 @@ const range = (from: string, to: string) => `${formatDate(from)} – ${formatDat
 
 /** Level, streak, personal bests and the achievements shelf. */
 export function Garden() {
-  const { counters, earned, open, setOpen, on } = useTrophies()
+  const { counters, earned, open, setOpen, on } = useAchievements()
   const tasks = useStore((s) => s.tasks)
   const folders = useStore((s) => s.folders)
   const people = useStore((s) => s.people)
@@ -251,9 +251,9 @@ export function Garden() {
           </div>
         </div>
       </section>
-      <TrophyCard id={openId} earned={earned} result={openId ? results.get(openId) : undefined} onClose={() => setOpen(null)} />
+      <AchievementCard id={openId} earned={earned} result={openId ? results.get(openId) : undefined} onClose={() => setOpen(null)} />
     </div>
   )
 }
 
-export type { Trophy }
+export type { Achievement }

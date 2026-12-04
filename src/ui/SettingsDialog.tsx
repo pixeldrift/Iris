@@ -1,5 +1,5 @@
 import { disablePush, enablePush, usePushHealth } from '../sync/push'
-import { useTrophies } from '../state/trophies'
+import { useAchievements } from '../state/achievements'
 import { create } from 'zustand'
 import { unlock } from '../audio/engine'
 import { useStore } from '../state/store'
@@ -355,9 +355,9 @@ function LiveRange({ value, preview, commit, ...rest }: { value: number; preview
 
 /** One place for the display, sound and notification options (also reachable from the icons at the top). */
 /** The Garden's achievements and points, as a switch. Off, nothing is earned or announced (what was earned stays on the shelf). */
-function TrophiesRow() {
-  const on = useTrophies((s) => s.on)
-  const setOn = useTrophies((s) => s.setOn)
+function AchievementsRow() {
+  const on = useAchievements((s) => s.on)
+  const setOn = useAchievements((s) => s.setOn)
   return (
     <button type="button" role="switch" aria-checked={on} onClick={() => setOn(!on)} className="flex w-full items-center gap-3 rounded-xl py-1.5 pl-2 pr-2 text-left transition hover:bg-white/50">
       <span className="min-w-0 flex-1">
@@ -519,7 +519,7 @@ export function SettingsDialog() {
           <Row k="viewsClearFilters" label="Switching views resets filters" hint="start every view from Everything" />
           <Row k="autoUrgency" label="Automatic urgency" hint="increase urgency as deadline nears" />
           <Row k="limitPlay" label="Limit play time" hint="3 minutes of play at a time, then a break" />
-          <TrophiesRow />
+          <AchievementsRow />
           <Row k="tooltips" label="Tooltips" hint="labels when you hover an icon" />
           <NotificationsRow />
           <Row k="autoRemind" label="Remind me about due dates" hint="a reminder comes with every due date (you can change or remove it)" />
