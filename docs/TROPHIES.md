@@ -72,7 +72,7 @@ panel; tier and group; the requirement, a one-line quote and progress; the earne
 29. **Move it** (Bronze): drag a task into a group.
 30. **In my order** (Bronze): reorder a list by hand.
 
-**Keeping it up** (streaks, rhythm and milestones)
+**Rhythm** (streaks, milestones, and building habits)
 31. **Seven in a row** (Silver): finish something 7 days running.
 32. **Fortnight** (Silver): 14 days.
 33. **A month of days** (Gold): 30 days.

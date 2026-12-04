@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { suggestTags } from '../../core/quickadd'
 import { createFromLine, understandLine } from '../quickCreate'
 import * as sound from '../../audio/engine'
 import { useRowSwipe } from '../swipe'
@@ -329,6 +330,7 @@ export function ListView() {
       <QuickAdd
         listActions
         examples
+        suggest={(t) => (qaMode === 'off' ? [] : suggestTags(t, { folders, people }))}
         onAdd={quickAdd}
         onType={(t) => {
           setLine(t)

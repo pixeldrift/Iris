@@ -53,3 +53,23 @@ test('the list box reads a line the way the New dialog does, shows what it under
   const plain = (await saved(page))!.tasks.find((x) => x.title === 'Dentist friday at 5pm')!
   expect(plain.time).toBeFalsy()
 })
+
+test('the list box suggests groups and people as soon as the first letters of a #tag or @name are typed, and Tab takes the first', async ({ page }) => {
+  await open(page)
+  await goto(page, 'List')
+  const box = page.getByLabel('Add a task').first()
+  await box.click()
+  await box.pressSequentially('buy milk #S')
+  const options = page.getByRole('listbox', { name: 'Suggestions' }).getByRole('option')
+  await expect(options.first()).toContainText('#School')
+  await box.pressSequentially('c')
+  await expect(options.first()).toContainText('#School')
+  await box.press('Tab')
+  await expect(box).toHaveValue('buy milk #School ')
+  await expect(page.getByRole('listbox', { name: 'Suggestions' })).toHaveCount(0)
+  // people the same way
+  await box.fill('call @Gra')
+  await expect(options.first()).toContainText('@Grandma')
+  await options.first().click()
+  await expect(box).toHaveValue('call @Grandma Rose ')
+})

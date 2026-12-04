@@ -1,4 +1,5 @@
 import { useDialogKeys } from './dialogs'
+import { TagSuggestions } from './TagSuggest'
 import { composeOpen } from '../audio/engine'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { EXAMPLES, ExampleHint } from './ExampleHint'
@@ -241,16 +242,7 @@ export function NewTask() {
     if (draftId) update(draftId, { title: text })
     ref.current?.focus()
   }
-  const suggest = sug.length > 0 && (
-    <div role="listbox" aria-label="Suggestions" className="glass glass-strong absolute inset-x-0 top-full z-30 mt-1 rounded-2xl p-1.5 shadow-xl">
-      {sug.map((s, i) => (
-        <button key={s.label} type="button" role="option" aria-selected={i === 0} onMouseDown={(e) => e.preventDefault()} onClick={() => take(s.text)} className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-sm transition hover:bg-lilac-100/80 ${i === 0 ? 'bg-lilac-100/60' : ''}`}>
-          <span className="truncate">{s.label}</span>
-          {i === 0 && <span className="ml-auto text-[0.65rem] text-ink-faint">Tab</span>}
-        </button>
-      ))}
-    </div>
-  )
+  const suggest = <TagSuggestions items={sug} onTake={take} />
 
   const changeKind = (k: TaskKind) => {
     setKind(k)

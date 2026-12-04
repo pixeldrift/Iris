@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { TagSuggestions, type TagSuggestion } from './TagSuggest'
 import { tint } from '../core/color'
 import { Flower } from './Flower'
 import { bubbleHue } from './pond/hue'
@@ -320,6 +321,7 @@ export function QuickAdd({
   onType,
   below,
   listActions = false,
+  suggest,
 }: {
   placeholder?: string
   /** What this box is for, for people using a screen reader and for the typing bar on a sideways phone (the placeholder is only a hint). */
@@ -333,6 +335,8 @@ export function QuickAdd({
   below?: React.ReactNode
   /** Show explicit clear and submit controls in the List view quick-add. */
   listActions?: boolean
+  /** The groups and people a #tag or @name being typed could be (Tab takes the first). */
+  suggest?: (text: string) => TagSuggestion[]
 }) {
   const [v, setV] = useState('')
   const hint = useExampleIndex(examples && !v)
@@ -340,6 +344,12 @@ export function QuickAdd({
   useEffect(() => {
     if (autoFocus) ref.current?.focus()
   }, [autoFocus])
+  const sug = suggest ? suggest(v) : []
+  const take = (text: string) => {
+    setV(text)
+    onType?.(text)
+    ref.current?.focus()
+  }
   return (
     <form
       onSubmit={(e) => {
@@ -360,12 +370,19 @@ export function QuickAdd({
             setV(e.target.value)
             onType?.(e.target.value)
           }}
+          onKeyDown={(e) => {
+            if (e.key === 'Tab' && !e.shiftKey && sug.length) {
+              e.preventDefault()
+              take(sug[0].text)
+            }
+          }}
           placeholder={examples ? '' : placeholder}
           aria-label={label}
           data-proxy-commit
           className={`well w-full rounded-2xl py-2.5 text-sm ${listActions ? (v ? "pl-4 pr-[5.5rem]" : "pl-4 pr-14") : "px-4"}`}
         />
         {examples && !v && <ExampleHint index={hint} className="left-4 right-3 text-sm" />}
+        <TagSuggestions items={sug} onTake={take} />
         {listActions && (
           <div className="absolute inset-y-0 right-1.5 flex items-center gap-1">
             {v.length > 0 && (
