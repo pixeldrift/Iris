@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { allLinks } from '../core/people'
 import { useStore } from '../state/store'
 import { useExit } from './anim'
+import { typingOnTouch } from './keyboard'
 import { pictureFrom } from './photo'
 import { keepFull } from '../sync/images'
 import { MAX_ITEM_BYTES } from '../sync/diff'
@@ -356,6 +357,18 @@ export function TaskFields({ task, withKind = true }: { task: Task; withKind?: b
 }
 
 export function TaskDetail() {
+  // on a phone the footer rides up above the on-screen keyboard, right beside the keyboard's own Done, and is easy to hit by mistake: while typing it is out of the way
+  const [typing, setTyping] = useState(false)
+  useEffect(() => {
+    const check = () => setTyping(typingOnTouch())
+    const later = () => window.setTimeout(check, 0) // (focus is not on the next field until the event is over)
+    document.addEventListener('focusin', check)
+    document.addEventListener('focusout', later)
+    return () => {
+      document.removeEventListener('focusin', check)
+      document.removeEventListener('focusout', later)
+    }
+  }, [])
   const id = useStore((s) => s.selectedId)
   const live = useStore((s) => s.tasks.find((t) => t.id === s.selectedId))
   const update = useStore((s) => s.updateTask)
@@ -463,7 +476,7 @@ export function TaskDetail() {
           <TaskFields task={task} />
         </div>
 
-        <footer className="space-y-3 border-t border-white/60 px-5 pb-4 pt-3">
+        <footer hidden={typing} className="space-y-3 border-t border-white/60 px-5 pb-4 pt-3">
           
           <div className="flex items-center gap-2">
             <button

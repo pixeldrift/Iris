@@ -357,3 +357,21 @@ test.describe('Progress on a phone', () => {
     expect(await page.evaluate(() => document.body.classList.contains('dragging'))).toBe(false)
   })
 })
+
+test.describe('the task panel on a phone', () => {
+  test.use({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true })
+
+  test('while typing in a task, its own Ok is hidden (so the keyboard\'s Done is not mistaken for it), and is back afterwards', async ({ page }) => {
+    await open(page)
+    await page.getByRole('button', { name: 'Menu', exact: true }).click()
+    await goto(page, 'List')
+    await page.locator('[data-lift-id^="task:"]').first().click()
+    const dialog = page.getByLabel('Task details')
+    const ok = dialog.getByRole('button', { name: 'Ok', exact: true })
+    await expect(ok).toBeVisible()
+    await dialog.getByRole('textbox', { name: 'Notes', exact: true }).focus()
+    await expect(ok).toBeHidden()
+    await dialog.getByRole('textbox', { name: 'Notes', exact: true }).blur()
+    await expect(ok).toBeVisible()
+  })
+})

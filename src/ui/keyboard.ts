@@ -34,3 +34,6 @@ window.visualViewport?.addEventListener('resize', () => {
     if (f) reveal(f)
   }, 80)
 })
+
+/** True while a text box is being typed in on a touch screen (so the on-screen keyboard is up). */
+export const typingOnTouch = () => !!focused() && window.matchMedia?.('(pointer: coarse)').matches

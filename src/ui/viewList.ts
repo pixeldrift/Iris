@@ -1,5 +1,5 @@
 import type { ViewId } from '../core/types'
-import { IconBoard, IconCalendar, IconChart, IconCube, IconList, IconPond, IconPriority, IconTimeline } from './icons'
+import { IconBoard, IconCalendar, IconTrophy, IconCube, IconList, IconPond, IconPriority, IconTimeline } from './icons'
 
 export const VIEWS: { id: ViewId; label: string; hint: string; icon: typeof IconPond }[] = [
   { id: 'pond', label: 'Pond', hint: 'Freeform', icon: IconPond },
@@ -8,7 +8,7 @@ export const VIEWS: { id: ViewId; label: string; hint: string; icon: typeof Icon
   { id: 'priority', label: 'Priority', hint: 'Eisenhower', icon: IconPriority },
   { id: 'calendar', label: 'Calendar', hint: 'Schedule', icon: IconCalendar },
   { id: 'timeline', label: 'Timeline', hint: 'Gantt', icon: IconTimeline },
-  { id: 'overview', label: 'Garden', hint: 'Achievements', icon: IconChart },
+  { id: 'overview', label: 'Garden', hint: 'Achievements', icon: IconTrophy },
   { id: 'spatial', label: 'Spatial', hint: 'Wall', icon: IconCube },
 ]
 

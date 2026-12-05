@@ -6,6 +6,7 @@ What is still ahead is in [ROADMAP.md](ROADMAP.md).
 ## Most recent
 - **The Garden** (formerly Overview): a level and points, streaks, personal bests, and a shelf of 40 achievements and 10 secrets that open as cards (`docs/ACHIEVEMENTS.md`);
 - **A tour and daily tips**: a seven-step first-run tour (views vs. groups and people as filters, the filter line, dragging, people as tags vs. sharing) shown once to everyone and replayable from Settings, and one "did you know" tip a day (`docs/GUIDE.md`);
+- **Garden icon is a trophy** (it was a bar chart); on a phone, a task panel's own Ok is hidden while a text box is being typed in, so it cannot be mistaken for the keyboard's Done;
 - **Task size**: Quick, Small, Medium or Big, set in a task's Priority box (choose it again to clear) or for many tasks at once; unset counts as Small. Groundwork for "what should I do next" (`docs/ROADMAP.md`);
 - **Photos behind the Pond and flat Spatial**: a soft, blurred, lilac-tinted photo that stays put behind the bubbles and drifts slightly as you move; set from the view itself (Pond button, Spatial settings), a "Use for all backgrounds" checkbox, a Hazy-to-Clear slider, and removing a photo deletes it from storage, and the choice follows you from device to device (`docs/BACKDROPS.md`);
   the old charts are the Numbers tab. A switch in settings turns the achievements off.
