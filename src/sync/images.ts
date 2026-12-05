@@ -63,6 +63,54 @@ export async function fullUrl(id: string, workspaceId?: string): Promise<string 
   }
 }
 
+const DROPS = 'lilac-image-drops'
+const dropQueue = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(DROPS) ?? '[]') as string[]
+  } catch {
+    return []
+  }
+}
+const saveDrops = (ids: string[]) => {
+  try {
+    localStorage.setItem(DROPS, JSON.stringify(ids))
+  } catch {
+    /* it is tried again next time the queue is read */
+  }
+}
+
+/**
+ * Take a picture away for good: from this device now, and from the account (as soon as signed in and online; it is remembered until then).
+ * Only for a person's own pictures that nothing else uses (a backdrop that was removed).
+ */
+export async function dropFull(id: string): Promise<void> {
+  const url = urls.get(id)
+  if (url) URL.revokeObjectURL(url)
+  urls.delete(id)
+  await tx('blobs', 'readwrite', (s) => s.delete(id)).catch(() => undefined)
+  await tx('pending', 'readwrite', (s) => s.delete(id)).catch(() => undefined)
+  saveDrops([...new Set([...dropQueue(), id])])
+  void flushDrops()
+}
+
+/** Ask the account to delete the pictures taken away here. Refused or already gone counts as done; a failure leaves it for next time. */
+export async function flushDrops(): Promise<void> {
+  const ids = dropQueue()
+  if (!ids.length) return
+  const token = await apiToken().catch(() => null)
+  if (!token) return
+  const left: string[] = []
+  for (const id of ids) {
+    try {
+      const res = await fetch(`/api/image?ws=me&id=${encodeURIComponent(id)}`, { method: 'DELETE', headers: { authorization: `Bearer ${token}` } })
+      if (!res.ok && ![400, 403, 404].includes(res.status)) left.push(id)
+    } catch {
+      left.push(id)
+    }
+  }
+  saveDrops(left)
+}
+
 /**
  * Send up the pictures that are only on this device yet. `where` says which workspace an id belongs to (an item's own, or the personal one),
  * or null when no item holds it any more (it is dropped). A failure leaves it for the next sync.

@@ -1,5 +1,5 @@
 import { getPool } from './_lib/db.js'
-import { getImage, ImageError, putImage } from './_lib/images.js'
+import { deleteImage, getImage, ImageError, putImage } from './_lib/images.js'
 import { getVerifier } from './_lib/verify.js'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
@@ -39,6 +39,19 @@ export async function PUT(request: Request) {
     const q = new URL(request.url).searchParams
     const mime = (request.headers.get('content-type') ?? '').split(';')[0].trim()
     await putImage(getPool(), who.userId, home(who.userId, q.get('ws')), q.get('id'), mime, new Uint8Array(await request.arrayBuffer()))
+    return json({ ok: true })
+  } catch (e) {
+    return fail(e)
+  }
+}
+
+/** DELETE /api/image?ws=me&id=…: a picture from the caller's own space (used when a backdrop photo is removed). */
+export async function DELETE(request: Request) {
+  try {
+    const who = await caller(request)
+    if (!who) return json({ error: 'Not signed in' }, 401)
+    const q = new URL(request.url).searchParams
+    await deleteImage(getPool(), who.userId, home(who.userId, q.get('ws')), q.get('id'))
     return json({ ok: true })
   } catch (e) {
     return fail(e)

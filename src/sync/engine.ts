@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { arrive, bloom, pop, undone } from '../audio/engine'
 import { apiToken } from './auth'
 import { backdropIds } from '../core/backdrop'
-import { uploadPending } from './images'
+import { flushDrops, uploadPending } from './images'
 import { normalizeFolder, normalizePerson, normalizeTask } from '../core/normalize'
 import { alignTaskWorkspaces, announceAdded } from './share'
 import { armHolds, heldTasks } from './holds'
@@ -287,6 +287,7 @@ async function syncOnce(userId: string) {
     }
     useSync.setState({ status: 'idle', lastAt: Date.now(), error: null })
     // the sharp versions of pictures added here go up now (the items already carry their previews)
+    void flushDrops()
     void uploadPending((id) => {
       const owner = useStore.getState().tasks.find((t) => t.full?.includes(id))
       // (a backdrop photo goes up once, to the person's own space)

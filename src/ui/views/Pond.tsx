@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { achievementEvent } from '../../achievements/events'
 import { ZoomControl } from '../ZoomControl'
 import { SegmentedToggle } from '../SegmentedToggle'
-import { IconGame, IconPop, IconTrash } from '../icons'
+import { IconGame, IconImage, IconPop, IconTrash } from '../icons'
+import { BackdropControls } from '../BackdropControls'
+import { Popover } from '../Popover'
 import { plink } from '../../audio/engine'
 import { boundsOf, FIELD_PAD, fitView, stepSim, WATER_FEEL } from '../../core/flock'
 import { groupTasks, layoutClusters, pairKey, packCircles, relations } from '../../core/groups'
@@ -90,6 +92,8 @@ export function Pond() {
   const ref = useRef<HTMLDivElement>(null)
   const worldRef = useRef<HTMLDivElement>(null)
   const backdropRef = useRef<HTMLDivElement>(null)
+  const bdBtn = useRef<HTMLSpanElement>(null)
+  const [bdOpen, setBdOpen] = useState(false)
   const { w, h } = useSize(ref)
   const dims = useRef({ w: 0, h: 0 })
   dims.current = { w, h }
@@ -986,6 +990,16 @@ export function Pond() {
             ]}
           />
         )}
+        {!playful && (
+          // (Tip takes over its child's ref, so the popover is anchored on this wrapper)
+          <span ref={bdBtn} className="inline-flex">
+            <Tip label="Background photo">
+              <button onClick={() => setBdOpen((o) => !o)} aria-label="Background photo" aria-expanded={bdOpen} className="glass-soft grid h-9 w-9 place-items-center rounded-full text-ink-soft transition hover:bg-white/80">
+                <IconImage size={19} />
+              </button>
+            </Tip>
+          </span>
+        )}
         <Tip label={pop ? 'Stop popping' : 'Pop mode: pop bubbles for fun'}>
           <button
             onClick={() =>
@@ -1013,6 +1027,10 @@ export function Pond() {
           <span className="glass max-w-sm rounded-2xl !bg-white/95 px-6 py-4 text-center font-display text-xl italic leading-snug text-lilac-700">{limit.note.text}</span>
         </p>
       )}
+      <Popover open={bdOpen} onClose={() => setBdOpen(false)} anchor={bdBtn} align="end" className="w-72 p-3">
+        <p className="mb-2 text-xs font-medium text-ink-soft">Background photo</p>
+        <BackdropControls view="pond" />
+      </Popover>
       {popMode === 'off' && <PondMembers />}
       {popMode === 'delete' && (
         // short, top left where the game's score sits, so it covers next to nothing

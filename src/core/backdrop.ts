@@ -11,8 +11,8 @@ export const BACKDROP_VIEWS: { id: BackdropView; label: string }[] = [
 /** The photo a view shows: the shared one, or its own. */
 export const slotFor = (b: Backdrops, view: BackdropView): BackdropSlot => (b.same ? b.all : b[view])
 
-/** Every picture id in use (so the account keeps a copy of each, once). */
-export const backdropIds = (b: Backdrops): string[] => [...new Set([b.all.id, b.pond.id, b.spatial.id].filter((x): x is string => !!x))]
+/** Every picture in use (the shared one while one is used for all, else each view's own): the account keeps a copy of each, once, and nothing else. */
+export const backdropIds = (b: Backdrops): string[] => [...new Set((b.same ? [b.all.id] : [b.pond.id, b.spatial.id]).filter((x): x is string => !!x))]
 
 /**
  * How the photo is made soft: the clearer it is asked to be, the less blur and the thinner the lilac veil over it. At the hazy end it is just a
@@ -33,4 +33,42 @@ export function parallax(tx: number, ty: number, scale: number, w: number, h: nu
   const ease = (d: number, size: number) => lim(size) * Math.tanh((d * 0.06) / lim(size))
   const k = 1 + Math.max(-0.5, Math.min(2, scale - 1)) * 0.03
   return `translate(${ease(tx, w).toFixed(1)}px, ${ease(ty, h).toFixed(1)}px) scale(${k.toFixed(4)})`
+}
+
+// ---- changes (each returns the new settings; the caller saves it and removes the pictures `orphans` names)
+
+/** The photo this view shows is now `id` (the shared slot while one photo is used for all, else this view's own). */
+export function withPhoto(b: Backdrops, view: BackdropView, id: string): Backdrops {
+  return b.same ? { ...b, all: { ...b.all, id } } : { ...b, [view]: { ...b[view], id } }
+}
+
+/** This view's photo is taken away (the shared one, while one photo is used for all: then every view loses it). */
+export function withoutPhoto(b: Backdrops, view: BackdropView): Backdrops {
+  return b.same ? { ...b, all: { ...b.all, id: null } } : { ...b, [view]: { ...b[view], id: null } }
+}
+
+/** How clear this view's photo is. */
+export function withClarity(b: Backdrops, view: BackdropView, clarity: number): Backdrops {
+  return b.same ? { ...b, all: { ...b.all, clarity } } : { ...b, [view]: { ...b[view], clarity } }
+}
+
+/**
+ * "Use for all backgrounds" turned on or off. On: the photo this view shows becomes the one for all (the other view's if this has none); a different one the other view had is let go.
+ * Off: the shared photo goes to each view that has none, and each view then has its own.
+ */
+export function withShared(b: Backdrops, view: BackdropView, on: boolean): Backdrops {
+  if (on === b.same) return b
+  if (on) {
+    const other = view === 'pond' ? 'spatial' : 'pond'
+    const pick = b[view].id ? b[view] : b[other].id ? b[other] : b.all
+    return { ...b, same: true, all: { ...pick } }
+  }
+  // (the shared photo moves into the views, so only one place holds each picture)
+  return { ...b, same: false, all: { ...b.all, id: null }, pond: b.pond.id ? b.pond : { ...b.all }, spatial: b.spatial.id ? b.spatial : { ...b.all } }
+}
+
+/** Pictures that were in use before and are not now, wherever they were: these are removed from storage. */
+export const orphans = (before: Backdrops, after: Backdrops): string[] => {
+  const now = new Set(backdropIds(after))
+  return backdropIds(before).filter((id) => !now.has(id))
 }

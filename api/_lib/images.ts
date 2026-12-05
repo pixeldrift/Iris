@@ -28,6 +28,13 @@ export async function putImage(db: Db, userId: string, workspaceId: string | nul
   await db.query('insert into images (workspace_id, id, mime, bytes, uploaded_by) values ($1,$2,$3,$4,$5) on conflict do nothing', [workspaceId, id, mime, Buffer.from(bytes), userId])
 }
 
+/** Delete a picture from a person's own space (not a group's, where others may be using it). Gone already is fine: the same answer. */
+export async function deleteImage(db: Db, userId: string, workspaceId: string | null, id: string | null): Promise<void> {
+  if (!validId(id) || !workspaceId) throw new ImageError('Bad picture request', 400)
+  if (workspaceId !== userId) throw new ImageError('Only your own pictures can be deleted here', 403)
+  await db.query('delete from images where workspace_id = $1 and id = $2', [workspaceId, id])
+}
+
 /** A picture, for anyone in its workspace. */
 export async function getImage(db: Db, userId: string, workspaceId: string | null, id: string | null): Promise<{ mime: string; bytes: Uint8Array }> {
   if (!validId(id) || !workspaceId) throw new ImageError('Bad picture request', 400)

@@ -165,6 +165,7 @@ createServer(async (req, res) => {
     else if (url.pathname === '/api/feedback' && req.method === 'POST') response = await feedback.POST(request)
     else if (url.pathname === '/api/image' && req.method === 'GET') response = await image.GET(request)
     else if (url.pathname === '/api/image' && req.method === 'PUT') response = await image.PUT(request)
+    else if (url.pathname === '/api/image' && req.method === 'DELETE') response = await image.DELETE(request)
     else if (url.pathname === '/api/account' && req.method === 'POST') {
       response = await account.POST(request)
       // the real service removes the login with the data; the mock does too

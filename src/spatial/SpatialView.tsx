@@ -26,6 +26,7 @@ import { ZoomControl } from '../ui/ZoomControl'
 import { CameraEnvironment, PanoramaEnvironment, SharedCameraEnvironment, VirtualEnvironment, type EnvironmentProvider } from './environment'
 import { SpatialScene } from './SpatialScene'
 import { StaticCanvas } from './StaticCanvas'
+import { BackdropControls } from '../ui/BackdropControls'
 import { useSpatial } from './store'
 import { SpatialTracking } from './tracking'
 import type { EnvironmentKind, TrackingStatus } from './types'
@@ -534,6 +535,14 @@ export default function SpatialView() {
           </div>
           <Popover open={menu} onClose={() => setMenu(false)} anchor={menuBtn} align="end" className={`w-72 p-3 ${peek ? 'pop-peek' : ''}`}>
             <div className="space-y-3 text-xs font-medium text-ink-soft">
+              {simple && (
+                <div className={fade('bd')}>
+                  Background photo
+                  <div className="mt-1.5">
+                    <BackdropControls view="spatial" sliderProps={peekOf('bd')} />
+                  </div>
+                </div>
+              )}
               {!simple && (
                 <div className={fade('steer')}>
                   Steering

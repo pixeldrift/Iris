@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { getImage, ImageError, MAX_IMAGE_BYTES, putImage } from './images'
+import { deleteImage, getImage, ImageError, MAX_IMAGE_BYTES, putImage } from './images'
 
 const SCHEMA = readFileSync(new URL('../../db/schema.sql', import.meta.url), 'utf8')
 let db: PGlite
@@ -34,5 +34,21 @@ describe('pictures', () => {
     expect(await code(putImage(db, 'ann', 'ann', 'pic-aaaaaaaa', 'image/jpeg', new Uint8Array()))).toBe(400)
     expect(await code(putImage(db, 'ann', 'ann', 'pic-aaaaaaaa', 'image/jpeg', new Uint8Array(MAX_IMAGE_BYTES + 1)))).toBe(413)
     expect(await code(putImage(db, 'ann', 'ann', '../x', 'image/jpeg', bytes))).toBe(400)
+  })
+})
+
+describe('deleting a picture', () => {
+  it('removes it from the person\'s own space for good, and asking again is fine', async () => {
+    await putImage(db, 'ann', 'ann', 'gone-12345678', 'image/jpeg', bytes)
+    await deleteImage(db, 'ann', 'ann', 'gone-12345678')
+    expect(await code(getImage(db, 'ann', 'ann', 'gone-12345678'))).toBe(404)
+    await deleteImage(db, 'ann', 'ann', 'gone-12345678')
+  })
+  it('never deletes in anyone else\'s space, or a group\'s', async () => {
+    await putImage(db, 'bob', 'trip', 'keep-12345678', 'image/jpeg', bytes)
+    expect(await code(deleteImage(db, 'bob', 'trip', 'keep-12345678'))).toBe(403)
+    expect(await code(deleteImage(db, 'bob', 'ann', 'keep-12345678'))).toBe(403)
+    expect(await code(deleteImage(db, 'ann', 'ann', '../x'))).toBe(400)
+    expect((await getImage(db, 'ann', 'trip', 'keep-12345678')).mime).toBe('image/jpeg')
   })
 })
