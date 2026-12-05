@@ -1,7 +1,7 @@
 // The pure half of sync: working out what changed on this device, and what a pull should do.
 // No network, no store, no DOM, so it is easy to test (and to port to the Swift app).
 
-export type Kind = 'task' | 'folder' | 'person'
+export type Kind = 'task' | 'folder' | 'person' | 'pref'
 
 /** What the server accepts for one item (it refuses the whole request for a larger one). */
 export const MAX_ITEM_BYTES = 64 * 1024

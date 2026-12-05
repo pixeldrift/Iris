@@ -9,10 +9,21 @@ export function useBackdrop(view: BackdropView) {
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
     let live = true
+    let timer = 0
     setUrl(null)
-    if (slot.id) void fullUrl(slot.id).then((u) => live && setUrl(u))
+    // a choice that arrived from another device can beat its picture to the account: look again for a while
+    const find = (tries: number) => {
+      if (!slot.id) return
+      void fullUrl(slot.id).then((u) => {
+        if (!live) return
+        if (u) setUrl(u)
+        else if (tries < 12) timer = window.setTimeout(() => find(tries + 1), 5000)
+      })
+    }
+    find(0)
     return () => {
       live = false
+      window.clearTimeout(timer)
     }
   }, [slot.id])
   return { url: slot.id ? url : null, look: backdropLook(slot.clarity) }

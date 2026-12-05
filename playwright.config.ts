@@ -22,8 +22,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   projects: [
-    { name: 'app', testIgnore: /(accounts|connections|sharing)\.spec\.ts/, use: { ...devices['Desktop Chrome'], ...use, baseURL: 'http://localhost:4173', storageState: storageState('http://localhost:4173'), viewport: { width: 1200, height: 900 } } },
-    { name: 'accounts', testMatch: /(accounts|connections|sharing)\.spec\.ts/, fullyParallel: false, use: { ...devices['Desktop Chrome'], ...use, baseURL: 'http://localhost:5173', storageState: storageState('http://localhost:5173'), viewport: { width: 1200, height: 900 } } },
+    { name: 'app', testIgnore: /(accounts|connections|sharing|backdropsync)\.spec\.ts/, use: { ...devices['Desktop Chrome'], ...use, baseURL: 'http://localhost:4173', storageState: storageState('http://localhost:4173'), viewport: { width: 1200, height: 900 } } },
+    { name: 'accounts', testMatch: /(accounts|connections|sharing|backdropsync)\.spec\.ts/, fullyParallel: false, use: { ...devices['Desktop Chrome'], ...use, baseURL: 'http://localhost:5173', storageState: storageState('http://localhost:5173'), viewport: { width: 1200, height: 900 } } },
   ],
   webServer: [
     { command: 'npm run build && npx vite preview --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: true, timeout: 180_000 },

@@ -2,8 +2,9 @@ import { clearHistory, suppressHistory } from '../state/history'
 import { create } from 'zustand'
 import { arrive, bloom, pop, undone } from '../audio/engine'
 import { apiToken } from './auth'
-import { backdropIds } from '../core/backdrop'
-import { flushDrops, uploadPending } from './images'
+import { backdropIds, backdropWire, BACKDROP_PREF, normalizeBackdrops, orphans } from '../core/backdrop'
+import { DEFAULT_SETTINGS } from '../state/defaults'
+import { dropFull, flushDrops, uploadPending } from './images'
 import { normalizeFolder, normalizePerson, normalizeTask } from '../core/normalize'
 import { alignTaskWorkspaces, announceAdded } from './share'
 import { armHolds, heldTasks } from './holds'
@@ -50,11 +51,22 @@ const saveMemory = (m: SyncMemory) => {
   }
 }
 
-/** Everything that syncs: tasks, folders and people. (Settings and layout stay on the device.) */
+/**
+ * Everything that syncs: tasks, folders and people, and the one `pref` record holding the background photo choice (so it follows the person
+ * between devices; the picture itself goes up once, see images.ts). The rest of the settings and the layout stay on the device.
+ * The pref is only sent once it has been chosen (or came from the server): a fresh device never overwrites a choice with its defaults.
+ */
 function entities(): Entity[] {
   const s = useStore.getState()
   const mk = (kind: Entity['kind'], x: { id: string; workspaceId?: string }): Entity => ({ kind, id: x.id, data: wireData(kind, x as unknown as Record<string, unknown>), ...(x.workspaceId ? { workspaceId: x.workspaceId } : {}) })
-  return [...s.tasks.filter((t) => !t.draft).map((t) => mk('task', t)), ...s.folders.map((f) => mk('folder', f)), ...s.people.map((p) => mk('person', p))]
+  const pref = backdropWire(s.settings.backdrops)
+  const chosen = hashOf(pref) !== hashOf(backdropWire(DEFAULT_SETTINGS.backdrops)) || loadMemory().known[keyOf('pref', BACKDROP_PREF)] !== undefined
+  return [
+    ...s.tasks.filter((t) => !t.draft).map((t) => mk('task', t)),
+    ...s.folders.map((f) => mk('folder', f)),
+    ...s.people.map((p) => mk('person', p)),
+    ...(chosen ? [{ kind: 'pref' as const, id: BACKDROP_PREF, data: pref }] : []),
+  ]
 }
 
 /** An item whose reminders are still being set in the details panel is not sent until the panel is closed (so the server never buzzes for a half-chosen time). */
@@ -96,6 +108,16 @@ function applyRemote(changes: Change[]): Map<string, unknown> {
   const stored = new Map<string, unknown>()
   if (!changes.length) return stored
   const by = (k: Kind) => changes.filter((c) => c.kind === k)
+  // the background photo choice from another device (a pulled deletion of it is ignored: there is always some choice)
+  const pref = by('pref').filter((c) => c.id === BACKDROP_PREF && c.data).pop()
+  if (pref?.data) {
+    const before = useStore.getState().settings.backdrops
+    const next = normalizeBackdrops(pref.data, DEFAULT_SETTINGS.backdrops)
+    stored.set(keyOf('pref', BACKDROP_PREF), backdropWire(next))
+    useStore.setState((s) => ({ settings: { ...s.settings, backdrops: next } }))
+    // a picture this device kept for a choice that has been replaced elsewhere is no longer wanted here
+    for (const id of orphans(before, next)) void dropFull(id)
+  }
   const merge = <T extends { id: string }>(list: T[], cs: Change[]): T[] => {
     if (!cs.length) return list
     const incoming = new Map(cs.map((c) => [c.id, c]))
@@ -395,8 +417,9 @@ export function startSync(userId: string): () => void {
     edit = window.setTimeout(() => void syncNow(userId), useSync.getState().peers > 0 ? 250 : 1200)
   }
   const unsub = useStore.subscribe((s, prev) => {
-    if (s.tasks !== prev.tasks || s.folders !== prev.folders || s.people !== prev.people) dirty = true
-    if (s.tasks !== prev.tasks || s.folders !== prev.folders || s.people !== prev.people || s.selectedId !== prev.selectedId) soon()
+    const photo = s.settings.backdrops !== prev.settings.backdrops // (the background photo choice is the one setting that travels)
+    if (s.tasks !== prev.tasks || s.folders !== prev.folders || s.people !== prev.people || photo) dirty = true
+    if (s.tasks !== prev.tasks || s.folders !== prev.folders || s.people !== prev.people || s.selectedId !== prev.selectedId || photo) soon()
   })
   // a tab left in the background does not keep asking forever (it would keep the database awake all day for nobody): after a while it rests,
   // and coming back into view is a full sync anyway

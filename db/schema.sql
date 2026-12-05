@@ -39,7 +39,7 @@ create index if not exists workspace_members_user_idx on workspace_members (user
 
 create table if not exists entities (
   workspace_id  text    not null references workspaces (id) on delete cascade,
-  kind          text    not null check (kind in ('task', 'folder', 'person')),
+  kind          text    not null check (kind in ('task', 'folder', 'person', 'pref')),
   id            text    not null,
   -- the entity as JSON; null once deleted (the row stays, as a tombstone, so other devices learn of it)
   data          jsonb,
@@ -70,6 +70,10 @@ begin
     alter table entities drop column user_id;
   end if;
 end $$;
+
+-- 'pref' (the person's own choices that follow them between devices) joined the allowed kinds: widen the check on an older table.
+alter table entities drop constraint if exists entities_kind_check;
+alter table entities add constraint entities_kind_check check (kind in ('task', 'folder', 'person', 'pref'));
 
 -- Earlier copies numbered writes from one global sequence; make each workspace's counter start above what it has.
 update workspaces w set head_seq = greatest(w.head_seq, coalesce((select max(e.seq) from entities e where e.workspace_id = w.id), 0));

@@ -1,7 +1,8 @@
 import type { Db } from './db.js'
 
-export type Kind = 'task' | 'folder' | 'person'
-export const KINDS: Kind[] = ['task', 'folder', 'person']
+/** (`pref` is one small record of the person's own choices that should follow them between devices; it lives only in their personal workspace.) */
+export type Kind = 'task' | 'folder' | 'person' | 'pref'
+export const KINDS: Kind[] = ['task', 'folder', 'person', 'pref']
 
 /** One entity as it travels between a device and the server. `data: null` means deleted. */
 export interface Change {
@@ -171,7 +172,7 @@ export async function applySync(db: Db, userId: string, req: SyncRequest): Promi
   for (const c of req.changes) {
     const ws = c.workspaceId ?? personalId(userId)
     const role = roles.get(ws)
-    if (!role || role === 'viewer') {
+    if (!role || role === 'viewer' || (c.kind === 'pref' && ws !== personalId(userId))) {
       rejected.push({ kind: c.kind, id: c.id, workspaceId: ws })
       continue
     }

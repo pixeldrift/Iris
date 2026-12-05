@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from '../state/defaults'
-import { backdropIds, backdropLook, orphans, parallax, slotFor, withClarity, withoutPhoto, withPhoto, withShared } from './backdrop'
+import { backdropIds, backdropLook, backdropWire, normalizeBackdrops, orphans, parallax, slotFor, withClarity, withoutPhoto, withPhoto, withShared } from './backdrop'
 
 describe('backdrops', () => {
   const b = { same: false, all: { id: 'a', clarity: 0.1 }, pond: { id: 'p', clarity: 0.5 }, spatial: { id: null, clarity: 0.9 } }
@@ -70,5 +70,20 @@ describe('changing backdrops', () => {
     expect(orphans(each, withoutPhoto(each, 'pond'))).toEqual([]) // (still the spatial view's)
     expect(orphans(withoutPhoto(each, 'pond'), withoutPhoto(withoutPhoto(each, 'pond'), 'spatial'))).toEqual(['x1'])
     expect(orphans(withPhoto(none, 'pond', 'x1'), withPhoto(none, 'pond', 'x2'))).toEqual(['x1'])
+  })
+})
+
+describe('the choice travelling between devices', () => {
+  const none = DEFAULT_SETTINGS.backdrops
+  it('round-trips through its wire shape', () => {
+    const b = { same: false, all: { id: null, clarity: 0.35 }, pond: { id: 'p1', clarity: 0.6 }, spatial: { id: 's1', clarity: 0.2 } }
+    expect(normalizeBackdrops(backdropWire(b), none)).toEqual(b)
+  })
+  it('makes anything odd from outside safe', () => {
+    const odd = normalizeBackdrops({ same: 'no', all: { id: '../../etc', clarity: 9 }, pond: { id: 5, clarity: 'x' }, spatial: null }, none)
+    expect(odd.all).toEqual({ id: null, clarity: 1 })
+    expect(odd.pond).toEqual({ id: null, clarity: none.pond.clarity })
+    expect(odd.spatial).toEqual(none.spatial)
+    expect(odd.same).toBe(true)
   })
 })

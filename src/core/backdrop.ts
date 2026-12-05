@@ -72,3 +72,21 @@ export const orphans = (before: Backdrops, after: Backdrops): string[] => {
   const now = new Set(backdropIds(after))
   return backdropIds(before).filter((id) => !now.has(id))
 }
+
+/** The id of the one `pref` record that carries the backdrop choice between devices. */
+export const BACKDROP_PREF = 'backdrops'
+
+const slotOf = (raw: unknown, fallback: BackdropSlot): BackdropSlot => {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const id = typeof r.id === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(r.id) ? r.id : null
+  const clarity = typeof r.clarity === 'number' && Number.isFinite(r.clarity) ? Math.min(1, Math.max(0, r.clarity)) : fallback.clarity
+  return { id, clarity }
+}
+
+/** What arrives from another device, made safe to use (anything odd falls back to "no photo, default haze"). */
+export function normalizeBackdrops(raw: Record<string, unknown>, fallback: Backdrops): Backdrops {
+  return { same: raw.same !== false, all: slotOf(raw.all, fallback.all), pond: slotOf(raw.pond, fallback.pond), spatial: slotOf(raw.spatial, fallback.spatial) }
+}
+
+/** The shape that travels (and is hashed for change detection). */
+export const backdropWire = (b: Backdrops): Record<string, unknown> => ({ id: BACKDROP_PREF, same: b.same, all: b.all, pond: b.pond, spatial: b.spatial })

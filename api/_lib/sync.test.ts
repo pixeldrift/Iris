@@ -221,3 +221,19 @@ describe('presence', () => {
     expect(Number(after.rows[0].n)).toBe(0)
   })
 })
+
+describe('the person\'s own choices (pref)', () => {
+  const pref = (data: Record<string, unknown> | null, at: number, workspaceId?: string): Change => ({ kind: 'pref', id: 'backdrops', data, updatedAt: at, ...(workspaceId ? { workspaceId } : {}) })
+  it('follows the person to another device, last write winning', async () => {
+    await sync('pia', { changes: [pref({ id: 'backdrops', same: true, all: { id: 'img1', clarity: 0.4 } }, 10)] })
+    await sync('pia', { changes: [pref({ id: 'backdrops', same: true, all: { id: 'img2', clarity: 0.4 } }, 20)] })
+    const other = await sync('pia', {})
+    expect(other.changes.filter((c) => c.kind === 'pref')).toMatchObject([{ id: 'backdrops', data: { all: { id: 'img2' } } }])
+  })
+  it('is only ever kept in the personal workspace, never in a shared one', async () => {
+    await db.query("insert into workspaces (id, name, personal) values ('crew', 'Crew', false) on conflict do nothing")
+    await db.query("insert into workspace_members (workspace_id, user_id, role) values ('crew', 'pia', 'owner') on conflict do nothing")
+    const r = await sync('pia', { changes: [pref({ id: 'backdrops' }, 30, 'crew')] })
+    expect(r.rejected).toMatchObject([{ kind: 'pref', workspaceId: 'crew' }])
+  })
+})
