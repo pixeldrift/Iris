@@ -367,6 +367,15 @@ export const IconFrameAll = (p: P) => (
     <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
   </Svg>
 )
+/** Things being tidied into a neat arrangement: four tiles in a grid, with a little sparkle. */
+export const IconTidy = (p: P) => (
+  <Svg {...p}>
+    <rect x="4" y="4" width="7" height="7" rx="1.8" />
+    <rect x="13" y="4" width="7" height="7" rx="1.8" />
+    <rect x="4" y="13" width="7" height="7" rx="1.8" />
+    <path d="M16.5 14v6M13.5 17h6" strokeLinecap="round" />
+  </Svg>
+)
 /** A bubble level: a tube with the bubble in the middle. */
 export const IconLevel = (p: P) => (
   <Svg {...p}>

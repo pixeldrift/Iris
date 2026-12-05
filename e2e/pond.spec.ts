@@ -60,7 +60,7 @@ test.describe('the pond', () => {
   })
 
   test('Frame all zooms until the bubbles fill the width or the height, with just a little margin', async ({ page }) => {
-    await page.getByRole('button', { name: 'Frame all' }).click()
+    await page.getByRole('button', { name: 'Fit all' }).click()
     await page.waitForTimeout(1200)
     const m = await page.evaluate(() => {
       const pond = document.querySelector('[aria-label^="Pond canvas"]')!.getBoundingClientRect()

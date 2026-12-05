@@ -26,7 +26,7 @@ test.describe('soft dots on the border for bubbles out of view', () => {
     await page.waitForTimeout(1700)
     const after = await page.locator('[data-node]').first().boundingBox()
     expect(Math.abs((after?.x ?? 0) - (before?.x ?? 0)) + Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeGreaterThan(20) // (the canvas moved)
-    await page.getByRole('button', { name: 'Frame all' }).click()
+    await page.getByRole('button', { name: 'Fit all' }).click()
     await page.waitForTimeout(2200)
     await expect(page.locator('.edge-dot')).toHaveCount(0)
   })

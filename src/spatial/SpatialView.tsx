@@ -10,7 +10,7 @@ import * as sound from '../audio/engine'
 import { useVisibleTasks } from '../ui/useVisible'
 import { SegmentedToggle } from '../ui/SegmentedToggle'
 import { Popover } from '../ui/Popover'
-import { IconCube, IconFrameAll, IconLevel, IconSliders } from '../ui/icons'
+import { IconCube, IconLevel, IconSliders, IconTidy } from '../ui/icons'
 import { Tip } from '../ui/Tip'
 import { realId } from '../core/instances'
 import { registerSceneAnchor, registerScenePulse, registerSceneTaskAt } from '../ui/taskAt'
@@ -43,6 +43,7 @@ export default function SpatialView() {
   const setLayout = useSpatial((s) => s.setLayout)
   const prefs = useSpatial((s) => s.set)
   const select = useStore((s) => s.select)
+  const showToast = useStore((s) => s.showToast)
   const toggleDone = useStore((s) => s.toggleDone)
   const setTally = useStore((s) => s.setTally)
   const visible = useVisibleTasks(false)
@@ -153,13 +154,15 @@ export default function SpatialView() {
   const live = useRef(shownContent)
   live.current = shownContent
 
-  // Frame all (Wall): lay the groups out for the shape of the screen (wide in landscape, tall in portrait), then bring them all into view
-  const arrangeAndFrame = (fresh = false) => {
+  // Clean up (every mode): forget where things were put by hand, lay the groups out afresh for the shape of the screen (wide in landscape, tall in
+  // portrait), then bring them all into view. What was there can be brought back from the message.
+  const cleanUp = () => {
     const el = host.current
     const aspect = el && el.clientHeight > 0 ? el.clientWidth / el.clientHeight : 1
-    // (clean up forgets where everything was put and lays it out afresh; both choose the shape that best fills this screen)
-    setLayout(buildContent(visible, allTasks, folders, fresh ? { clusters: {}, tasks: {} } : stored, aspect, scope, showEmpty).layout)
+    const before = stored
+    setLayout(buildContent(visible, allTasks, folders, { clusters: {}, tasks: {} }, aspect, scope, showEmpty).layout)
     window.setTimeout(() => (simple ? setFitTick((n) => n + 1) : scene.current?.frameAll()), 160) // (after the scene has taken the new places)
+    showToast('Cleaned up: everything laid out afresh.', { label: 'Undo', run: () => { setLayout(before); window.setTimeout(() => (simple ? setFitTick((n) => n + 1) : scene.current?.frameAll()), 160) } })
   }
 
   /* ---------- starting: the first call must be inside the tap (iOS asks for motion permission only from one) ---------- */
@@ -738,20 +741,19 @@ export default function SpatialView() {
                       <IconLevel size={22} />
                     </button>
                   </Tip>
-                  <Tip label="Frame all">
-                    <button type="button" aria-label="Frame all" onClick={() => arrangeAndFrame()} className="glass-soft grid h-10 w-10 touch-none select-none place-items-center rounded-full text-ink-soft transition hover:bg-white/80 active:scale-95">
-                      <IconFrameAll size={22} />
-                    </button>
-                  </Tip>
                 </>
               )}
-              {!wall && <button
-                type="button"
-                onClick={() => arrangeAndFrame(true)}
-                className="whitespace-nowrap rounded-full bg-white/80 px-3.5 py-1.5 text-sm text-ink-soft shadow-md backdrop-blur transition hover:bg-white"
-              >
-                Clean up
-              </button>}
+              {wall ? (
+                <Tip label="Clean up: lay the groups out afresh for this screen">
+                  <button type="button" aria-label="Clean up" onClick={cleanUp} className="glass-soft grid h-10 w-10 touch-none select-none place-items-center rounded-full text-ink-soft transition hover:bg-white/80 active:scale-95">
+                    <IconTidy size={22} />
+                  </button>
+                </Tip>
+              ) : (
+                <button type="button" onClick={cleanUp} className="whitespace-nowrap rounded-full bg-white/80 px-3.5 py-1.5 text-sm text-ink-soft shadow-md backdrop-blur transition hover:bg-white">
+                  Clean up
+                </button>
+              )}
             </span>
             <span role="status" className="sr-only">
               {statusText}

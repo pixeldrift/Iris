@@ -7,9 +7,9 @@ test.describe('the fit button between the magnifiers', () => {
     await open(page)
   })
 
-  test('the Pond has it in the middle of the two glasses, in place of a separate Frame all button, and it brings everything back', async ({ page }) => {
+  test('the Pond has it in the middle of the two glasses, in place of a separate button, and it brings everything back', async ({ page }) => {
     const out = page.getByRole('button', { name: 'Zoom out' })
-    const fit = page.getByRole('button', { name: 'Frame all', exact: true })
+    const fit = page.getByRole('button', { name: 'Fit all', exact: true })
     const into = page.getByRole('button', { name: 'Zoom in' })
     await expect(fit).toHaveCount(1)
     const [a, b, c] = await Promise.all([out.boundingBox(), fit.boundingBox(), into.boundingBox()])

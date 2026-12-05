@@ -1041,7 +1041,7 @@ export function Pond() {
         </div>
       )}
       <div data-ui className="absolute bottom-3 right-3 z-10">
-        <ZoomControl onZoom={(f) => zoomAbout(f, w / 2, h / 2)} onFit={() => frameAll(false)} fitLabel="Frame all" nudge={offscreen} />
+        <ZoomControl onZoom={(f) => zoomAbout(f, w / 2, h / 2)} onFit={() => frameAll(false)} fitLabel="Fit all" nudge={offscreen} />
       </div>
       {/* off-screen bubbles: a soft glowing dot rides along the frame where a line from the middle to each one crosses it (it fades in when the
           bubble leaves the screen, and out when it comes back); tap one to glide there */}

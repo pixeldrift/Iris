@@ -172,14 +172,14 @@ Where the phone has motion sensors, Wall mode is gyro-led: the camera's turn com
 Checked with the running app, a moving synthetic wall and synthetic gyro events (needs `DeviceOrientationEvent.requestPermission` stubbed in headless Chromium): median error of the surface's centre 4 px against a 159 px swing, against about 10 px picture-only; with the gyro turned the wrong way it is 7 px (the picture corrects it).
 The **Smoothing** slider's range moved: its old top (the setting that worked best) is now its bottom, and there is more steadiness above it (default 0.15).
 
-### Wall mode: Frame all and Level
-Two more buttons next to the tracking button (lower left):
-- **Frame all** (corner brackets): picks the zoom at which every group fits the screen at the distance the phone is at now, and centres them. Pinch, drag and the zoom buttons still work from there.
+### Wall mode: Clean up and Level
+Two more buttons next to the tracking button (lower left). The fit icon between the magnifiers (**Fit all**, the same in every mode and view) only moves the camera so everything is in view:
+- **Clean up** (tiles): the same button in every Spatial mode (an icon on the wall, a pill elsewhere). It forgets where things were put by hand, lays the groups out afresh for the shape of the screen, and fits the view. A message offers Undo. Pinch, drag and the zoom buttons still work from there.
 - **Level and straight on** (bubble level): the groups live on a *virtual* wall that can be turned from the tracked surface. This turns it so it faces the camera exactly and stands level (its normal is the camera's own back axis; its up is the gravity direction across that, from the gyro; without the gyro it just faces the camera). Only the groups turn: the tracked surface, the pins and the tracking are untouched (the pins are drawn through the inverse of the turn so they stay on the real wall). Looking for the surface again clears it. `levelFrame` in `wall/vision/plane.ts` (tested) and `WallRig.wallMatrix` (the turn is folded into the world -> screen matrix).
 
 ### Loose cards: anything in no group is "unsorted, anywhere on the wall"
 - A card let go in open space is **left there and taken out of its group** (`onRetag(id, 'none')`, so it shows in Unsorted in every other view). Dropping it onto a group joins that group as before.
-- The Space view has **no Unsorted box**: tasks in no group are loose cards (`LOOSE`, `ensureLayout`). Any that have no place yet (new ones, or ones untagged elsewhere) are put in a tray of free spots under the groups, left to right, wrapping, skipping taken spots; a card with a place keeps it. Loose cards are included in Frame all and in the wall's size.
+- The Space view has **no Unsorted box**: tasks in no group are loose cards (`LOOSE`, `ensureLayout`). Any that have no place yet (new ones, or ones untagged elsewhere) are put in a tray of free spots under the groups, left to right, wrapping, skipping taken spots; a card with a place keeps it. Loose cards are included in Fit all and in the wall's size.
 - Fixed: in Wall mode a card let go in open space was stored with an angle worked out for the cylinder (not the flat wall), so it ended up thousands of places away and "disappeared". The drop now uses the layout's own radius, and the card is no longer hidden when its (non-existent) group is.
 
 ### The wall module (`src/spatial/wall/`)
@@ -193,9 +193,9 @@ The old approach (a camera pose worked out from the surface and blended with the
 ### Tap to add on the wall
 A tap on empty space (Wall, Virtual and 2D) opens the new-item box; what is made is left at that spot in no group (a loose card), via `addLoose` (`actions.ts`) and the new `onMade` callback of `openCompose`, which says the new item's id once it is made (nothing happens if the box is closed without one).
 
-### Names, sorting and Frame all
+### Names, sorting and Clean up
 - The view is called **Spatial** in the app (its menu entry; the notes and code still say "Space" in places).
-- **Frame all** (Wall) now lays the groups out again for the shape of the screen, then brings them into view: `arrangeFor` (`layout.ts`) makes the family-tree layout with several widths for its bands and keeps the one whose overall shape is closest to the screen's (tall for portrait, wide for landscape); cards keep their places in their groups, and loose cards a group now sits on go back to the tray.
+- **Clean up** (the wall used to call this Frame all) lays the groups out again for the shape of the screen, then brings them into view: `arrangeFor` (`layout.ts`) makes the family-tree layout with several widths for its bands and keeps the one whose overall shape is closest to the screen's (tall for portrait, wide for landscape); cards keep their places in their groups, and loose cards a group now sits on go back to the tray.
 - **List: sort by Group** follows the sidebar's order of groups (parents before children), no group last, by priority within a group (`groupOrder`, `sortTasks(..., folders)`).
 - **List: swipe right** checks an item off, with a line drawn across its name (and drawn off again for a done one); swipe left still deletes.
 - **Copy and paste:** user-select used to be switched off on html, body and #root, which on iPhone left text selected in a note without anything reaching the clipboard. It is now off on the views, controls and canvases only (`index.css`); text boxes and notes sit under nothing that switches selection off.
