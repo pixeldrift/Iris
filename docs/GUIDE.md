@@ -9,10 +9,11 @@ Seven cards, each pointing at the real thing on screen (`src/guide/content.ts` h
 1. A quick look around (nothing pointed at).
 2. **Views change how you look.** The same tasks, shown another way; switching never changes them.
 3. **Groups and people are filters.** Tap one and every view shows only its tasks.
-4. **This line shows your filter.** The path in the top bar; tap a part to step back out.
-5. **Drag instead of opening.** Drop a task on a group, person or day in the sidebar (and reorder or move in lists, boards and the Pond).
-6. **People are tags too.** Putting @someone on a task only labels it: nothing is shared, nobody is told.
-7. **Sharing is its own step.** Share is on a group; Assign is inside a task; both are chosen on purpose. Said honestly: a task put in a shared group is seen by that group's members (after a few seconds' grace, with an Undo).
+4. **Days are filters too.** The week in the sidebar: tap a day to see only that day; drag a task onto one to give it that date (it appears on the calendar).
+5. **This line shows your filter.** The path in the top bar; tap a part to step back out.
+6. **Drag instead of opening.** Drop a task on a group, person or day in the sidebar (and reorder or move in lists, boards and the Pond).
+7. **People are tags too.** Putting @someone on a task only labels it: nothing is shared, nobody is told.
+8. **Sharing is its own step.** Share is on a group; Assign is inside a task; both are chosen on purpose. Said honestly: a task put in a shared group is seen by that group's members (after a few seconds' grace, with an Undo).
 
 Reminders are held back while the welcome or the tour is up (and until the tour has been seen), then go off as normal.
 

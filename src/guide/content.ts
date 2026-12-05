@@ -36,6 +36,13 @@ export const TOUR: TourStep[] = [
     menu: true,
   },
   {
+    id: 'week',
+    title: 'Days are filters too',
+    body: () => 'The days of the week work the same way: tap one to see only what is on that day. Drag a task onto a day to give it that date, and it shows up on the calendar.',
+    target: '[data-section-id="week"]',
+    menu: true,
+  },
+  {
     id: 'breadcrumb',
     title: 'This line shows your filter',
     body: (c) => (c.filtered ? 'You are looking at one group right now. Tap any part of this line to step back out, or Everything to clear it.' : 'Pick a group and it shows up here. Tap any part of the line to step back out, or Everything to clear it.'),
