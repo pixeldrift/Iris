@@ -7,12 +7,12 @@ test.describe('the Garden', () => {
     await goto(page, 'Garden')
   })
 
-  test('starts at Level 1 with an empty shelf of forty achievements in four groups, and a Secrets shelf that gives nothing away', async ({ page }) => {
+  test('starts at Level 1 with an empty shelf of forty-eight achievements in four groups, and a Secrets shelf that gives nothing away', async ({ page }) => {
     await expect(page.locator('header h2')).toHaveText('Garden')
     await expect(page.getByRole('heading', { name: 'Level 1' })).toBeVisible()
-    await expect(page.getByText('0 of 40')).toBeVisible()
+    await expect(page.getByText('0 of 48')).toBeVisible()
     for (const g of ['First steps', 'Exploring', 'Doing', 'Rhythm']) await expect(page.getByText(g, { exact: true }).first()).toBeVisible()
-    await expect(page.getByRole('button', { name: /not earned yet/ })).toHaveCount(40)
+    await expect(page.getByRole('button', { name: /not earned yet/ })).toHaveCount(48)
     await expect(page.getByText('none found yet')).toBeVisible()
     // an unfound secret's card says nothing about how to earn it
     await page.getByRole('button', { name: 'A secret achievement, not found yet' }).click()
@@ -41,7 +41,7 @@ test.describe('the Garden', () => {
     await page.getByRole('button', { name: 'Close' }).first().click({ timeout: 2000 }).catch(() => {})
     await page.keyboard.press('Escape')
     await goto(page, 'Garden')
-    await expect(page.getByText('1 of 40')).toBeVisible()
+    await expect(page.getByText('1 of 48')).toBeVisible()
     await page.getByRole('button', { name: /^Hello, pond, earned/ }).click()
     await expect(page.getByRole('dialog', { name: 'Hello, pond' })).toContainText(/Earned/)
     await page.keyboard.press('Escape')
@@ -67,7 +67,7 @@ test.describe('the Garden', () => {
     await page.waitForTimeout(1500)
     await expect(page.getByText('Achievement: Hello, pond')).toHaveCount(0)
     await goto(page, 'Garden')
-    await expect(page.getByText('0 of 40')).toBeVisible()
+    await expect(page.getByText('0 of 48')).toBeVisible()
   })
 
   test('what someone did before achievements existed is counted once, with a message', async ({ page }) => {
@@ -87,7 +87,26 @@ test.describe('the Garden', () => {
     await page.reload()
     await page.locator('aside nav button').first().waitFor()
     await goto(page, 'Garden')
-    await expect(page.getByText('2 of 40')).toBeVisible({ timeout: 12_000 })
+    await expect(page.getByText('2 of 48')).toBeVisible({ timeout: 12_000 })
     await expect(page.getByRole('button', { name: /^Tick!, earned/ })).toBeVisible()
+  })
+
+  test('a group folds down to its count and unlabelled flowers, and stays folded; the list cannot be moved sideways', async ({ page }) => {
+    const header = page.getByRole('button', { name: /^First steps/ })
+    await expect(header).toHaveAttribute('aria-expanded', 'true')
+    await expect(header).toContainText('0 of 12')
+    await expect(page.getByRole('button', { name: /^Hello, pond/ })).toBeVisible()
+    await header.click()
+    await expect(header).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.getByRole('button', { name: /^Hello, pond/ })).toHaveCount(0)
+    await expect(header).toContainText('0 of 12')
+    await page.reload()
+    await page.locator('aside nav button').first().waitFor()
+    await page.getByRole('button', { name: 'Dismiss' }).click({ timeout: 2500 }).catch(() => {})
+    await expect(page.getByRole('button', { name: /^First steps/ })).toHaveAttribute('aria-expanded', 'false')
+    // nothing to scroll sideways
+    const x = await page.locator('.scroll-soft').filter({ hasText: 'Your garden' }).first().evaluate((el) => ({ over: el.scrollWidth > el.clientWidth + 1, ox: getComputedStyle(el).overflowX }))
+    expect(x.ox).toBe('hidden')
+    expect(x.over).toBe(false)
   })
 })

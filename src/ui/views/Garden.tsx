@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { addDays, toISO, today } from '../../core/dates'
 import { formatDate } from '../../core/locale'
@@ -9,6 +9,8 @@ import { ownOnly } from '../../core/achievements'
 import { useExit } from '../anim'
 import { useDialogKeys } from '../dialogs'
 import { Flower } from '../Flower'
+import { IconChevron } from '../icons'
+import { ScrollFade } from '../ScrollFade'
 
 const GROUPS: AchievementGroup[] = ['First steps', 'Exploring', 'Doing', 'Rhythm']
 const GROUP_NOTE: Record<AchievementGroup, string> = {
@@ -25,6 +27,26 @@ const tierBg: Record<Tier, string> = {
 }
 const tierText: Record<Tier, string> = { Bronze: '#8a5a2b', Silver: '#5d6b7a', Gold: '#9a7414' }
 
+/** A progress bar like the ones elsewhere in the app: a visible track with its own edge, so the whole length can be seen against the filled part. */
+function Bar({ value, of, label, className = '' }: { value: number; of: number; label: string; className?: string }) {
+  const pct = Math.max(0, Math.min(100, (value / Math.max(1, of)) * 100))
+  return (
+    <span role="progressbar" aria-valuemin={0} aria-valuemax={of} aria-valuenow={Math.min(value, of)} aria-label={label} className={`block h-2 overflow-hidden rounded-full border border-lilac-300/70 bg-white/60 ${className}`}>
+      <span className="block h-full rounded-full bg-gradient-to-r from-lilac-300 to-lilac-500 transition-[width] duration-700" style={{ width: `${pct}%` }} />
+    </span>
+  )
+}
+
+const CLOSED_KEY = 'lilac-garden-closed'
+const loadClosed = (): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(CLOSED_KEY) ?? '[]')
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
 const when = (ms: number) => formatDate(toISO(new Date(ms)))
 
 function Tile({ t, earned, result, onOpen }: { t: Achievement; earned?: number; result?: Result; onOpen: () => void }) {
@@ -36,13 +58,9 @@ function Tile({ t, earned, result, onOpen }: { t: Achievement; earned?: number; 
         <span className={on ? '' : 'opacity-30 grayscale'}>
           <Flower hue={on ? t.hue : 285} shape={t.shape} size={44} />
         </span>
-        {p && !on && p[0] > 0 && (
-          <span className="absolute inset-x-1.5 bottom-1.5 h-1.5 overflow-hidden rounded-full bg-white/70">
-            <span className="block h-full rounded-full bg-lilac-400" style={{ width: `${(p[0] / p[1]) * 100}%` }} />
-          </span>
-        )}
       </span>
       <span className={`line-clamp-2 text-[0.72rem] leading-tight ${on ? 'text-ink' : 'text-ink-faint'}`}>{t.name}</span>
+      {p && !on && <Bar value={p[0]} of={p[1]} label={`${t.name}: ${p[0]} of ${p[1]}`} className="mt-auto w-full" />}
     </button>
   )
 }
@@ -115,9 +133,7 @@ function AchievementCard({ id, earned, result, onClose }: { id: string | null; e
                 {got && <p className="mt-1.5 font-display text-sm italic text-ink-soft">“{t.line}”</p>}
                 {p && !got && (
                   <div className="mt-2">
-                    <div className="h-2 overflow-hidden rounded-full bg-lilac-100">
-                      <div className="h-full rounded-full bg-gradient-to-r from-lilac-300 to-lilac-500" style={{ width: `${(p[0] / p[1]) * 100}%` }} />
-                    </div>
+                    <Bar value={p[0]} of={p[1]} label={`${p[0]} of ${p[1]}`} />
                     <div className="mt-1 text-[0.7rem] tabular-nums text-ink-soft">
                       {p[0]} of {p[1]}
                     </div>
@@ -138,7 +154,7 @@ function AchievementCard({ id, earned, result, onClose }: { id: string | null; e
 }
 
 const Best = ({ big, unit, small, hint }: { big: string; unit: string; small: string; hint: string }) => (
-  <div className="glass-soft min-w-0 flex-1 rounded-2xl px-3.5 py-2.5">
+  <div className="glass-soft min-w-0 rounded-2xl px-3.5 py-2.5">
     <div className="font-display text-2xl leading-none text-lilac-700">
       {big} <span className="font-sans text-[0.7rem] font-normal text-ink-soft">{unit}</span>
     </div>
@@ -171,88 +187,122 @@ export function Garden() {
   const foundSecrets = secrets.filter((t) => earned[t.id])
   const count = ordinary.filter((t) => earned[t.id]).length
   const openId = open
+  const [closed, setClosed] = useState<string[]>(loadClosed)
+  const toggle = (g: string) =>
+    setClosed((c) => {
+      const next = c.includes(g) ? c.filter((x) => x !== g) : [...c, g]
+      try {
+        localStorage.setItem(CLOSED_KEY, JSON.stringify(next))
+      } catch {
+        /* not remembered */
+      }
+      return next
+    })
   return (
-    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
-      {!on && <p className="rounded-xl bg-white/50 px-3 py-2 text-xs text-ink-soft">Achievements and points are switched off in Settings. What you have earned stays here.</p>}
-      <section className="glass-soft flex flex-wrap items-center gap-4 rounded-3xl p-4">
-        <div className="relative grid h-28 w-28 shrink-0 place-items-center rounded-full bg-gradient-to-b from-lilac-100 to-white shadow-inner">
-          <Flower hue={285} shape="lily" size={Math.min(96, 64 + lv.level * 4)} />
-        </div>
-        <div className="min-w-[12rem] flex-1">
-          <div className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-ink-faint">Your garden</div>
-          <h2 className="font-display text-3xl italic text-lilac-700">Level {lv.level}</h2>
-          <div className="mt-1 text-sm text-ink-soft">
-            <b className="font-medium text-ink">{points}</b> points · {lv.next - points} more for Level {lv.level + 1}
+    // (only up and down: a sideways drag must not move it, even a little)
+    <ScrollFade className="overflow-x-hidden! overscroll-x-none pr-1">
+      <div className="space-y-4 pb-3">
+        {!on && <p className="rounded-xl bg-white/50 px-3 py-2 text-xs text-ink-soft">Achievements and points are switched off in Settings. What you have earned stays here.</p>}
+        <section className="glass-soft rounded-3xl p-4">
+          <div className="flex items-center gap-4">
+            <div className="relative grid h-20 w-20 shrink-0 place-items-center rounded-full bg-gradient-to-b from-lilac-100 to-white shadow-inner">
+              <Flower hue={285} shape="lily" size={Math.min(60, 44 + lv.level * 2)} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-ink-faint">Your garden</div>
+              <h2 className="font-display text-2xl italic leading-tight text-lilac-700">Level {lv.level}</h2>
+              <div className="text-ink-soft">
+                <b className="font-display text-3xl font-normal leading-none text-ink">{points}</b> <span className="text-sm">points</span>
+              </div>
+              <div className="mb-1.5 text-xs text-ink-soft">{lv.next - points} more for Level {lv.level + 1}</div>
+              <Bar value={lv.into} of={Math.max(1, lv.next - lv.at)} label={`Progress to Level ${lv.level + 1}`} className="h-2.5" />
+            </div>
           </div>
-          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/70">
-            <div className="h-full rounded-full bg-gradient-to-r from-lilac-300 to-lilac-500 transition-[width] duration-700" style={{ width: `${Math.min(100, (lv.into / Math.max(1, lv.next - lv.at)) * 100)}%` }} />
-          </div>
-        </div>
-        <div className="w-full border-t border-white/60 pt-3 sm:w-auto sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-          <div className="flex items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/60 pt-3">
             <Flower hue={45} shape="sunflower" size={30} />
-            <div>
-              <div className="font-display text-2xl leading-none text-lilac-700">
-                {streak} <span className="font-sans text-[0.7rem] font-normal text-ink-soft">{streak === 1 ? 'day in a row' : 'days in a row'}</span>
-              </div>
-              <div className="text-xs text-ink-soft">finishing something · best {longest}</div>
-            </div>
-          </div>
-          <div className="mt-2 flex gap-[3px]" aria-label="The last two weeks">
-            {dots.map((d, i) => (
-              <span key={i} className={`h-3 w-3 rounded-full ${d ? 'bg-lilac-500' : 'border-[1.5px] border-lilac-300'} ${i === 13 ? 'ring-2 ring-lilac-300' : ''}`} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <div className="flex flex-wrap gap-2">
-        <Best big={String(Math.max(counters.bestDay, best.day?.n ?? 0))} unit={Math.max(counters.bestDay, best.day?.n ?? 0) === 1 ? 'task' : 'tasks'} small="Best day" hint={best.day ? `finished on ${formatDate(best.day.date, { weekday: true })}` : 'finish something to start'} />
-        <Best big={String(Math.max(counters.bestWeek, best.week?.n ?? 0))} unit="tasks" small="Best week" hint={best.week ? `finished ${range(best.week.from, addDays(best.week.from, 6))}` : 'any seven days in a row'} />
-        <Best big={String(longest)} unit={longest === 1 ? 'day' : 'days'} small="Longest streak" hint="in a row, finishing something" />
-        <Best big={String(counters.finished)} unit={counters.finished === 1 ? 'task' : 'tasks'} small="Finished in total" hint="100 earns an achievement" />
-      </div>
-
-      <section>
-        <div className="mb-2 flex items-baseline gap-2">
-          <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-ink-faint">Achievements</h3>
-          <span className="text-xs text-ink-soft">
-            <b className="font-medium text-lilac-700">{count}</b> of {ordinary.length}
-          </span>
-          <span className="ml-auto text-[0.7rem] text-lilac-700">Tap one to read it</span>
-        </div>
-        <div className="space-y-3">
-          {GROUPS.map((g) => (
-            <div key={g}>
-              <div className="mb-1 flex items-baseline gap-2">
-                <span className="font-display text-sm italic text-ink-soft">{g}</span>
-                <span className="text-[0.68rem] text-ink-faint">{GROUP_NOTE[g]}</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-                {ordinary
-                  .filter((t) => t.group === g)
-                  .map((t) => (
-                    <Tile key={t.id} t={t} earned={earned[t.id]} result={results.get(t.id)} onOpen={() => setOpen(t.id)} />
-                  ))}
+            <div className="flex items-center gap-2">
+              <span className="font-display text-3xl leading-none text-lilac-700">{streak}</span>
+              <div className="text-xs leading-snug">
+                <div className="text-sm text-ink">{streak === 1 ? 'day' : 'days'} in a row</div>
+                <div className="text-ink-soft">of finishing something · best {longest}</div>
               </div>
             </div>
-          ))}
-          <div>
-            <div className="mb-1 flex items-baseline gap-2">
-              <span className="font-display text-sm italic text-ink-soft">Secrets</span>
-              <span className="text-[0.68rem] text-ink-faint">{foundSecrets.length ? `${foundSecrets.length} found` : 'none found yet'}</span>
-            </div>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-              {foundSecrets.map((t) => (
-                <Tile key={t.id} t={t} earned={earned[t.id]} onOpen={() => setOpen(t.id)} />
+            <div className="flex gap-[3px]" aria-label="The last two weeks">
+              {dots.map((d, i) => (
+                <span key={i} className={`h-3 w-3 rounded-full ${d ? 'bg-lilac-500' : 'border-[1.5px] border-lilac-300'} ${i === 13 ? 'ring-2 ring-lilac-300' : ''}`} />
               ))}
-              <SecretTile onOpen={() => setOpen('__secret')} />
             </div>
           </div>
+        </section>
+
+        <div className="grid grid-cols-2 gap-2">
+          <Best big={String(Math.max(counters.bestDay, best.day?.n ?? 0))} unit={Math.max(counters.bestDay, best.day?.n ?? 0) === 1 ? 'task' : 'tasks'} small="Best day" hint={best.day ? `finished on ${formatDate(best.day.date, { weekday: true })}` : 'finish something to start'} />
+          <Best big={String(Math.max(counters.bestWeek, best.week?.n ?? 0))} unit="tasks" small="Best week" hint={best.week ? `finished ${range(best.week.from, addDays(best.week.from, 6))}` : 'any seven days in a row'} />
+          <Best big={String(longest)} unit={longest === 1 ? 'day' : 'days'} small="Longest streak" hint="in a row, finishing something" />
+          <Best big={String(counters.finished)} unit={counters.finished === 1 ? 'task' : 'tasks'} small="Finished in total" hint="100 earns an achievement" />
         </div>
-      </section>
-      <AchievementCard id={openId} earned={earned} result={openId ? results.get(openId) : undefined} onClose={() => setOpen(null)} />
-    </div>
+
+        <section>
+          <div className="mb-2 flex items-baseline gap-2">
+            <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-ink-faint">Achievements</h3>
+            <span className="text-xs text-ink-soft">
+              <b className="font-medium text-lilac-700">{count}</b> of {ordinary.length}
+            </span>
+            <span className="ml-auto text-[0.7rem] italic text-ink-faint">Tap one to read it</span>
+          </div>
+          <div className="space-y-3">
+            {GROUPS.map((g) => {
+              const all = ordinary.filter((t) => t.group === g)
+              const got = all.filter((t) => earned[t.id]).length
+              const shut = closed.includes(g)
+              return (
+                <div key={g}>
+                  <button type="button" onClick={() => toggle(g)} aria-expanded={!shut} className="flex w-full items-center gap-2 rounded-xl py-1 text-left transition hover:bg-white/40">
+                    <span className={`grid shrink-0 place-items-center text-ink-faint transition-transform duration-200 ${shut ? '' : 'rotate-90'}`}>
+                      <IconChevron size={16} />
+                    </span>
+                    <span className="font-display text-xl italic leading-tight text-ink">{g}</span>
+                    <span className="text-xs text-ink-soft">
+                      <b className="font-medium text-lilac-700">{got}</b> of {all.length}
+                    </span>
+                    <span className="hidden min-w-0 truncate text-[0.7rem] text-ink-faint sm:inline">{GROUP_NOTE[g]}</span>
+                  </button>
+                  {shut ? (
+                    // closed: just the flowers, no names (earned in colour, the rest faint), to see the count at a glance
+                    <div className="mt-1 flex flex-wrap gap-1 pl-6" aria-hidden>
+                      {all.map((t) => (
+                        <span key={t.id} className={earned[t.id] ? '' : 'opacity-30 grayscale'}>
+                          <Flower hue={earned[t.id] ? t.hue : 285} shape={t.shape} size={22} />
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="mt-1 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                      {all.map((t) => (
+                        <Tile key={t.id} t={t} earned={earned[t.id]} result={results.get(t.id)} onOpen={() => setOpen(t.id)} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+            <div>
+              <div className="mb-1 flex items-baseline gap-2 py-1">
+                <span className="font-display text-xl italic leading-tight text-ink">Secrets</span>
+                <span className="text-xs text-ink-soft">{foundSecrets.length ? `${foundSecrets.length} found` : 'none found yet'}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                {foundSecrets.map((t) => (
+                  <Tile key={t.id} t={t} earned={earned[t.id]} onOpen={() => setOpen(t.id)} />
+                ))}
+                <SecretTile onOpen={() => setOpen('__secret')} />
+              </div>
+            </div>
+          </div>
+        </section>
+        <AchievementCard id={openId} earned={earned} result={openId ? results.get(openId) : undefined} onClose={() => setOpen(null)} />
+      </div>
+    </ScrollFade>
   )
 }
 

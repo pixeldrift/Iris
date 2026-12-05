@@ -233,6 +233,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'dated', name: 'Dated', line: 'Pinned to the calendar.', how: 'Give a task a day or a deadline.', group: 'First steps', tier: 'Bronze', points: 5, shape: 'sunflower', hue: 45, check: (s) => yes(s.counters.dated) },
   { id: 'round-and-round', name: 'Round and round', line: 'Some things come back, and that is fine.', how: 'Make a task repeat.', group: 'First steps', tier: 'Bronze', points: 5, shape: 'pinwheel', hue: 215, check: (s) => yes(s.counters.repeated) },
 
+  { id: 'jotted', name: 'Jotted down', line: 'Words, kept safe.', how: 'Write a note on a task.', group: 'First steps', tier: 'Bronze', points: 5, shape: 'lily', hue: 175, check: (s) => yes(s.tasks.some((t) => t.notes.trim().length > 0)) },
+  { id: 'it-matters', name: 'It matters', line: 'Some things come first.', how: 'Say how much a task matters.', group: 'First steps', tier: 'Bronze', points: 5, shape: 'rose', hue: 355, check: (s) => yes(s.tasks.some((t) => t.importance !== 0.5)) },
+
   // ---- Exploring
   { id: 'explorer', name: 'Explorer', line: 'You have seen every corner.', how: 'Open every view, and open a task from each.', group: 'Exploring', tier: 'Gold', points: 40, shape: 'cosmos', hue: 285, check: (s) => {
     const seen = VIEW_IDS.filter((v) => s.counters.viewsOpened.includes(v)).length + TASK_VIEWS.filter((v) => s.counters.viewsWithTask.includes(v)).length
@@ -248,6 +251,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'share-and-share-alike', name: 'Share and share alike', line: 'A garden for two.', how: 'Share a group.', group: 'Exploring', tier: 'Silver', points: 15, shape: 'blossom', hue: 320, check: (s) => yes(s.counters.sharedGroup) },
   { id: 'connected', name: 'Connected', line: 'Found each other.', how: 'Connect with someone who uses Lilac.', group: 'Exploring', tier: 'Silver', points: 15, shape: 'iris', hue: 255, check: (s) => yes(s.counters.connected) },
 
+  { id: 'sized-up', name: 'Sized up', line: 'A deck is not a doorstep.', how: 'Say how big a task is.', group: 'Exploring', tier: 'Bronze', points: 5, shape: 'tulip', hue: 100, check: (s) => yes(s.tasks.some((t) => !!t.size)) },
+  { id: 'branching-out', name: 'Branching out', line: 'Groups inside groups.', how: 'Put one group inside another.', group: 'Exploring', tier: 'Bronze', points: 5, shape: 'hibiscus', hue: 130, check: (s) => yes(s.folders.some((f) => !!f.parentId)) },
+
   // ---- Doing
   { id: 'habit-forming', name: 'Habit forming', line: 'It is starting to stick.', how: 'Keep a repeating task going for two weeks.', group: 'Doing', tier: 'Silver', points: 20, shape: 'hibiscus', hue: 350, check: (s) => yes(s.tasks.some((t) => t.log.length >= 3 && diffDays([...t.log].sort()[0], s.today) >= 14 && t.log.some((d) => diffDays(d, s.today) <= 7))) },
   { id: 'clean-sweep', name: 'Clean sweep', line: 'Nothing overdue. Breathe.', how: 'Clear every overdue item.', group: 'Doing', tier: 'Silver', points: 20, shape: 'lily', hue: 160, check: (s) => yes(s.counters.cleanSweep) },
@@ -259,8 +265,11 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'nesting', name: 'Nesting', line: 'A list inside a list.', how: 'Put a checklist entry inside another.', group: 'Doing', tier: 'Bronze', points: 5, shape: 'bell', hue: 250, check: (s) => yes(s.counters.nested) },
   { id: 'move-it', name: 'Move it', line: 'Right where it belongs.', how: 'Drag a task into a group.', group: 'Doing', tier: 'Bronze', points: 5, shape: 'iris', hue: 275, check: (s) => yes(s.counters.movedToGroup) },
   { id: 'in-my-order', name: 'In my order', line: 'Your list, your way.', how: 'Reorder a list by hand.', group: 'Doing', tier: 'Bronze', points: 5, shape: 'tulip', hue: 205, check: (s) => yes(s.counters.reordered) },
+  { id: 'hat-trick', name: 'Hat trick', line: 'Three in one day.', how: 'Finish 3 things in a day.', group: 'Doing', tier: 'Bronze', points: 5, shape: 'pinwheel', hue: 20, check: (s) => upto(s.counters.bestDay, 3) },
+  { id: 'every-last-one', name: 'Every last one', line: 'The whole list, ticked.', how: 'Tick every entry of a checklist with at least 3.', group: 'Doing', tier: 'Bronze', points: 5, shape: 'daisy', hue: 85, check: (s) => yes(s.tasks.some((t) => t.items.length >= 3 && t.items.every((i) => i.done))) },
 
   // ---- Rhythm
+  { id: 'three-in-a-row', name: 'Three in a row', line: 'A good start.', how: 'Finish something 3 days running.', group: 'Rhythm', tier: 'Bronze', points: 5, shape: 'daisy', hue: 70, check: (s) => upto(s.counters.longestStreak, 3) },
   { id: 'seven-in-a-row', name: 'Seven in a row', line: 'A whole week of blooming.', how: 'Finish something 7 days running.', group: 'Rhythm', tier: 'Silver', points: 25, shape: 'sunflower', hue: 45, check: (s) => upto(s.counters.longestStreak, 7) },
   { id: 'fortnight', name: 'Fortnight', line: 'Two weeks and counting.', how: 'Finish something 14 days running.', group: 'Rhythm', tier: 'Silver', points: 40, shape: 'daisy', hue: 55, check: (s) => upto(s.counters.longestStreak, 14) },
   { id: 'a-month-of-days', name: 'A month of days', line: 'You keep coming back.', how: 'Finish something 30 days running.', group: 'Rhythm', tier: 'Gold', points: 100, shape: 'hibiscus', hue: 350, check: (s) => upto(s.counters.longestStreak, 30) },
@@ -273,12 +282,13 @@ export const ACHIEVEMENTS: Achievement[] = [
   } },
   { id: 'planned-ahead', name: 'Planned ahead', line: 'The week is already in order.', how: 'Have something planned for each of the next 7 days.', group: 'Rhythm', tier: 'Silver', points: 20, shape: 'lily', hue: 170, check: (s) => upto(Array.from({ length: 7 }, (_, i) => planned(s.tasks, addDays(s.today, i))).filter(Boolean).length, 7) },
   { id: 'ten-down', name: 'Ten down', line: 'Ten things, finished.', how: 'Finish 10 things.', group: 'Rhythm', tier: 'Bronze', points: 5, shape: 'daisy', hue: 140, check: (s) => upto(s.counters.finished, 10) },
+  { id: 'twenty-five', name: 'Twenty-five', line: 'A handful of handfuls.', how: 'Finish 25 things.', group: 'Rhythm', tier: 'Bronze', points: 10, shape: 'cosmos', hue: 105, check: (s) => upto(s.counters.finished, 25) },
   { id: 'one-hundred', name: 'One hundred', line: 'A meadow of finished things.', how: 'Finish 100 things.', group: 'Rhythm', tier: 'Silver', points: 40, shape: 'sunflower', hue: 40, check: (s) => upto(s.counters.finished, 100) },
   { id: 'a-thousand', name: 'A thousand', line: 'A whole field.', how: 'Finish 1,000 things.', group: 'Rhythm', tier: 'Gold', points: 250, shape: 'sunflower', hue: 30, check: (s) => upto(s.counters.finished, 1000) },
 
   // ---- Secrets (none of these appear anywhere until found)
-  { id: 'moonlit', name: 'Moonlit', line: 'Burning the midnight oil.', how: 'Finished something between midnight and 4 am.', group: 'Rhythm', tier: 'Silver', points: 10, secret: true, shape: 'iris', hue: 250, check: (s) => yes(s.counters.moonlit) },
-  { id: 'early-bird', name: 'Early bird', line: 'Catching those worms.', how: 'Finished something before 6 am.', group: 'Rhythm', tier: 'Silver', points: 10, secret: true, shape: 'daisy', hue: 55, check: (s) => yes(s.counters.earlyBird) },
+  { id: 'moonlit', name: 'Night owl', line: 'Burning the midnight oil.', how: 'Finished something between midnight and 4 am.', group: 'Rhythm', tier: 'Silver', points: 10, secret: true, shape: 'iris', hue: 250, check: (s) => yes(s.counters.moonlit) },
+  { id: 'early-bird', name: 'Early bird', line: 'Catching those worms.', how: 'Finished something between 4 and 6 am.', group: 'Rhythm', tier: 'Silver', points: 10, secret: true, shape: 'daisy', hue: 55, check: (s) => yes(s.counters.earlyBird) },
   { id: 'just-in-time', name: 'Just in time', line: 'Cutting it close! Let’s not make that a habit!', how: 'Finished a task in the last hour before its deadline.', group: 'Doing', tier: 'Silver', points: 10, secret: true, shape: 'poppy', hue: 15, check: (s) => yes(s.counters.justInTime) },
   { id: 'make-a-wish', name: 'Make a wish', line: 'Eleven eleven.', how: 'Did something at 11:11.', group: 'Rhythm', tier: 'Silver', points: 10, secret: true, shape: 'cosmos', hue: 290, check: (s) => yes(s.counters.makeAWish) },
   { id: 'happy-birthday', name: 'Happy birthday', line: 'Many happy returns.', how: 'Used the app on your birthday.', group: 'Rhythm', tier: 'Silver', points: 10, secret: true, shape: 'rose', hue: 340, check: (s) => yes(s.counters.happyBirthday) },

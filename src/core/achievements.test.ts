@@ -12,11 +12,11 @@ const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m -
 const done = (t: Task, now: number): Task => ({ ...t, status: 'done', completedAt: now })
 
 describe('the achievement list', () => {
-  it('has forty ordinary achievements, four groups of ten, and ten secrets, each once', () => {
-    expect(ordinary).toHaveLength(40)
+  it('has forty-eight ordinary achievements, four groups of twelve, and ten secrets, each once', () => {
+    expect(ordinary).toHaveLength(48)
     expect(secrets).toHaveLength(10)
-    for (const g of ['First steps', 'Exploring', 'Doing', 'Rhythm'] as const) expect(ordinary.filter((t) => t.group === g)).toHaveLength(10)
-    expect(new Set(ACHIEVEMENTS.map((t) => t.id)).size).toBe(50)
+    for (const g of ['First steps', 'Exploring', 'Doing', 'Rhythm'] as const) expect(ordinary.filter((t) => t.group === g)).toHaveLength(12)
+    expect(new Set(ACHIEVEMENTS.map((t) => t.id)).size).toBe(58)
   })
   it('has a name, a way to earn it and a line for every achievement', () => {
     for (const t of ACHIEVEMENTS) {
@@ -78,10 +78,17 @@ describe('noticing what happens', () => {
     const c = observe(w([r]), w([{ ...r, log: ['2026-03-10'] }]), emptyCounters(), now)
     expect(c.finished).toBe(1)
   })
-  it('finds the secrets in the moment: moonlit, early bird, just in time, fine wine, closer, flurry', () => {
+  it('finds the secrets in the moment: night owl, early bird, just in time, fine wine, closer, flurry', () => {
     const t = task('t', { createdAt: now - 400 * 86_400_000 })
     expect(observe(w([t]), w([done(t, 0)]), emptyCounters(), at(2026, 3, 10, 2, 30)).moonlit).toBe(true)
     expect(observe(w([t]), w([done(t, 0)]), emptyCounters(), at(2026, 3, 10, 5, 30)).earlyBird).toBe(true)
+    // the two never overlap: every hour is one, the other or neither
+    for (let h = 0; h < 24; h++) {
+      const r = observe(w([t]), w([done(t, 0)]), emptyCounters(), at(2026, 3, 10, h, 30))
+      expect(r.moonlit && r.earlyBird).toBe(false)
+      expect(r.moonlit).toBe(h < 4)
+      expect(r.earlyBird).toBe(h >= 4 && h < 6)
+    }
     expect(observe(w([t]), w([done(t, 0)]), emptyCounters(), at(2026, 3, 10, 12, 0))).toMatchObject({ moonlit: false, earlyBird: false, fineWine: true, closer: true })
     const due = task('d', { due: '2026-03-10', dueTime: '15:00' })
     expect(observe(w([due]), w([done(due, 0)]), emptyCounters(), at(2026, 3, 10, 14, 30)).justInTime).toBe(true)

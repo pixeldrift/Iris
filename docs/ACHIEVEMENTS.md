@@ -31,11 +31,12 @@ roughly 1.5x further apart each time. Personal bests (shown as tiles, each numbe
 | An achievement | its own points (Bronze 5, Silver 15 to 25, Gold 40 to 250) |
 
 ## The shelf
-Shown in groups, with a count like "11 of 40". An earned achievement is in colour. An unearned one is greyed **with its title**, its requirement and a progress bar where
+Each group has a name in larger type, a count and a twirl: closed, a group shrinks to its name, count and a row of small unlabelled flowers (earned in colour), and it stays closed on this device. The list scrolls up and down only, with the usual fade at both ends; progress bars have a visible track with an edge, like the others in the app. The top of the Garden is the flower with the level, the points (large) and the bar to its right, with "N more for Level X" on its own line; the personal bests are a two-by-two grid.
+Shown in groups, with a count like "11 of 48". An earned achievement is in colour. An unearned one is greyed **with its title**, its requirement and a progress bar where
 it has one, so nobody has to guess. Tapping one opens its card (one card open at a time): name and a close X at the top right; the flower on a glowing
 panel; tier and group; the requirement, a one-line quote and progress; the earned date at the bottom left and the points at the bottom right.
 
-### Achievements (40: four groups of ten)
+### Achievements (48: four groups of twelve)
 **First steps** (Bronze, 5 points each)
 1. **Hello, pond**: create your first task.
 2. **Tick!**: finish a task.
@@ -84,6 +85,14 @@ panel; tier and group; the requirement, a one-line quote and progress; the earne
 39. **One hundred** (Silver): finish 100.
 40. **A thousand** (Gold): finish 1,000.
 
+### Added to make twelve a group
+Twelve divides into whole rows at every width the shelf uses (two, three, four or six across), so there is never a lone achievement on the last line. Each is worked out from the person's own data, so it counts for existing users at once.
+
+- **First steps:** *Jotted down* (write a note on a task), *It matters* (say how much a task matters).
+- **Exploring:** *Sized up* (say how big a task is), *Branching out* (put one group inside another).
+- **Doing:** *Hat trick* (finish 3 things in a day), *Every last one* (tick every entry of a checklist of at least 3).
+- **Rhythm:** *Three in a row* (3 days running), *Twenty-five* (finish 25).
+
 ## Secrets (10)
 Their own shelf, **Secrets**, showing only the ones found (and "more to find"; no total, no names, no hints, no categories). An unfound secret is
 not on the shelf by name; if shown at all it is a plain "?" whose card says only "A secret. You'll know when you stumble on it." Once found it becomes a
@@ -91,8 +100,8 @@ normal card with the story of how it happened. They are earned only by ordinary 
 
 | Secret | When it is earned |
 |---|---|
-| **Moonlit** | finish something between midnight and 4 am |
-| **Early bird** ("Catching those worms.") | finish something before 6 am |
+| **Night owl** (id `moonlit`, kept so earned ones stay earned) | finish something between midnight and 4 am |
+| **Early bird** ("Catching those worms.") | finish something between 4 and 6 am (so one finish is never both) |
 | **Just in time** ("Cutting it close! Let's not make that a habit!") | finish a task in the last hour before its deadline |
 | **Make a wish** | do anything at 11:11, am or pm: add a task, check one off, or make any other edit to one |
 | **Happy birthday** | use the app on the birthday in your own profile |
@@ -142,6 +151,6 @@ Notes on how a few are decided:
 - **Habit forming**: a repeating task whose record has at least 3 entries, spans 14 days or more, and has one in the last week.
 - **Clean sweep**: the overdue list going from something to nothing. **Clean slate**: finishing the last of at least 3 tasks planned for a day.
 - **Shared win**: finishing a task in a shared group that was assigned to you.
-- **Called "achievements" everywhere** (the first working name was "trophies"; only the storage key `lilac-trophies` keeps it). Things done before this existed are counted once, the first time it runs on a device (`backfill` in `src/core/achievements.ts`, run from the engine; tried again when their data arrives from the account if there was none yet): tasks made and finished, finish days (streaks, best day), lists and ticked entries, pictures, groups and tagging, people, assigning, reminders, dates, repeats, nesting, shared groups, connections, shared wins, closer, fine wine, just in time, moonlit, early bird, clean slate, pop games, and points (5 per finished task). Not recoverable, so not counted: quick phrases, reordering, moves, 3D, views opened, colour and shape changes, 11:11, birthday, flurry, clean sweep, slow and steady, still water. A toast says how many were already there.
+- **Called "achievements" everywhere** (the first working name was "trophies"; only the storage key `lilac-trophies` keeps it). Things done before this existed are counted once, the first time it runs on a device (`backfill` in `src/core/achievements.ts`, run from the engine; tried again when their data arrives from the account if there was none yet): tasks made and finished, finish days (streaks, best day), lists and ticked entries, pictures, groups and tagging, people, assigning, reminders, dates, repeats, nesting, shared groups, connections, shared wins, closer, fine wine, just in time, night owl, early bird, clean slate, pop games, and points (5 per finished task). Not recoverable, so not counted: quick phrases, reordering, moves, 3D, views opened, colour and shape changes, 11:11, birthday, flurry, clean sweep, slow and steady, still water. A toast says how many were already there.
 
 Still to do: keep achievements in the account so they follow someone between devices; the sound could be its own chime; levels could get names later.

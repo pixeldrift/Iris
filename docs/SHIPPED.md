@@ -4,7 +4,7 @@ The README describes how each feature works; this is the record of what is built
 What is still ahead is in [ROADMAP.md](ROADMAP.md).
 
 ## Most recent
-- **The Garden** (formerly Overview): a level and points, streaks, personal bests, and a shelf of 40 achievements and 10 secrets that open as cards (`docs/ACHIEVEMENTS.md`);
+- **The Garden** (formerly Overview): a level and points, streaks, personal bests, and a shelf of 48 achievements (twelve in each of four groups, which fold away) and 10 secrets that open as cards (`docs/ACHIEVEMENTS.md`);
 - **A tour and daily tips**: a seven-step first-run tour (views vs. groups and people as filters, the filter line, dragging, people as tags vs. sharing) shown once to everyone and replayable from Settings, and one "did you know" tip a day (`docs/GUIDE.md`);
 - **Garden icon is a trophy** (it was a bar chart); on a phone, a task panel's own Ok is hidden while a text box is being typed in, so it cannot be mistaken for the keyboard's Done;
 - **Task size**: Quick, Small, Medium or Big, set in a task's Priority box (choose it again to clear) or for many tasks at once; unset counts as Small. Groundwork for "what should I do next" (`docs/ROADMAP.md`);
