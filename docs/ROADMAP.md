@@ -93,6 +93,15 @@ the synced items), but the shape of the work grows with users in four places:
 9. **The native iPhone app.** Plan and hooks to build first (on-phone reminders, a Capacitor shell before any full port): see [NATIVE.md](NATIVE.md). Later, the SwiftUI port: Port `src/core` first, then the views. It can simply do properly what the web version works around:
    the keyboard's form-field strip, haptics, background reminders (APNs), the system share sheet, ARKit.
 
+11. **Achievements get their own moment (idea; the list is being revised first).** The list will be revised and each achievement given an inspirational
+   quote (today each has a short line, `line`, shown on its card once earned). A new achievement should not use the plain toast:
+   - **A bubble floats up.** The achievement's little flower, inside a bubble, rises from the bottom of the screen, while the notice itself ("Achievement
+     earned: …") stays at the bottom until dismissed.
+   - **Tapping either one** goes to the Garden and opens that achievement's card, with some fanfare (glitter or similar), and then the **quote is revealed
+     on the card as a small reward**. Earned cards show the quote the same way afterwards.
+   - Keep in mind: several at once (queue the bubbles, one notice); the "you already have N from what you have done so far" message on first run stays a
+     plain message; achievements switched off in Settings show nothing; reduced-motion gets no glitter. Sound is part of the Garden's own chime item.
+
 10. **"What should I do next?" (idea, not started: talk to users first).** One click gives one suggestion with a short reason ("Due tomorrow and quick"), and
    *Not this one* offers the next best. Plain, testable scoring, not a black box.
    - **Size on a task: built** (`src/core/size.ts`; the Size row in the task's Priority box and in the bulk editor; it syncs with the task; nothing uses it yet). One optional field with four steps: Quick (minutes), Small (under an hour), Medium (a few hours), Big (days or more). Steps rather
