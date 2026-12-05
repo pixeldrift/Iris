@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { DEFAULT_STAGES } from '../core/progress'
-import type { TaskKind, TaskStatus } from '../core/types'
+import type { TaskKind, TaskSize, TaskStatus } from '../core/types'
 import { useStore } from '../state/store'
 import { DateMark, DatePicker } from './DatePicker'
 import { Modal } from './dialogs'
 import { Flower } from './Flower'
 import { SegmentedToggle } from './SegmentedToggle'
+import { SIZES } from '../core/size'
 import { KINDS } from './shared'
 
 /** One row of the editor: tick it to change that field on every selected item; untouched fields are left alone. */
@@ -35,6 +36,7 @@ export function BatchEditor({ ids, open, onClose }: { ids: string[]; open: boole
   const [kind, setKind] = useState<TaskKind>('task')
   const [importance, setImportance] = useState(0.5)
   const [urgency, setUrgency] = useState(0.5)
+  const [size, setSize] = useState<TaskSize>('small')
   const [day, setDay] = useState<string | null>(null)
   const [due, setDue] = useState<string | null>(null)
   const [groups, setGroups] = useState<string[]>([])
@@ -48,6 +50,7 @@ export function BatchEditor({ ids, open, onClose }: { ids: string[]; open: boole
       if (on.kind) patch.kind = kind
       if (on.importance) patch.importance = importance
       if (on.urgency) patch.urgency = urgency
+      if (on.size) patch.size = size
       if (on.day) patch.day = day
       if (on.due) patch.due = due
       if (Object.keys(patch).length) update(id, patch)
@@ -91,6 +94,9 @@ export function BatchEditor({ ids, open, onClose }: { ids: string[]; open: boole
         </Field>
         <Field on={!!on.urgency} setOn={flag('urgency')} label="How urgent it is">
           <input type="range" min={0} max={1} step={0.01} value={urgency} onChange={(e) => setUrgency(Number(e.target.value))} className="soft" aria-label="Urgency" />
+        </Field>
+        <Field on={!!on.size} setOn={flag('size')} label="How big it is">
+          <SegmentedToggle label="Size" value={size} options={SIZES} onChange={setSize} fill />
         </Field>
         <Field on={!!on.day} setOn={flag('day')} label="Planned day">
           <DatePicker label={<><DateMark kind="scheduled" />Scheduled for</>} value={day} onChange={setDay} />

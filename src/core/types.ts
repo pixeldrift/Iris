@@ -36,6 +36,7 @@ export interface ListItem {
   depth?: number
 }
 export type TaskStatus = 'todo' | 'doing' | 'done'
+export type TaskSize = 'quick' | 'small' | 'medium' | 'big'
 
 export interface Task {
   id: string
@@ -89,6 +90,8 @@ export interface Task {
   rank?: number | null
   /** The order among items of exactly equal priority (set when one is dragged among them in a priority sort; otherwise they go alphabetically). */
   tie?: number | null
+  /** How big it is, in four steps (see `SIZES`). Absent or null = not said, which counts as small. */
+  size?: TaskSize | null
   /** 0..1 soft weights. Never shown to the user as numbers. */
   importance: number
   urgency: number

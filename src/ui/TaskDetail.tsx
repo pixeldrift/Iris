@@ -1,4 +1,5 @@
 import { effectiveUrgency } from '../core/tasks'
+import { hasSize, SIZES, sizeInfo, sizeOf } from '../core/size'
 import type { Task } from '../core/types'
 import { SegmentedToggle } from './SegmentedToggle'
 import { ListEditor } from './ListEditor'
@@ -197,10 +198,15 @@ function TaskLayout({ task, links }: { task: Task; links: { href: string; label:
       </Box>
       {(task.kind === 'task' || task.kind === 'list') && <ProgressBox task={task} onUseList={() => { update(task.id, { kind: 'list', tally: null }); setFocusListEntry(true) }} />}
       {/* both sliders on one line: most people never touch them (the priority grid does the fine tuning) */}
-      <Box title="Priority" icon={<IconPriority size={13} />} startOpen={!list || task.importance !== 0.5 || task.urgency !== 0.3} summary={`Importance ${Math.round(task.importance * 100)}% · Urgency ${Math.round(task.urgency * 100)}%`}>
+      <Box title="Priority" icon={<IconPriority size={13} />} startOpen={!list || task.importance !== 0.5 || task.urgency !== 0.3 || hasSize(task)} summary={`Importance ${Math.round(task.importance * 100)}% · Urgency ${Math.round(task.urgency * 100)}%${hasSize(task) ? ` · ${sizeInfo(sizeOf(task)).label}` : ''}`}>
         <div className="grid grid-cols-2 gap-4">
           <SoftSlider label="How much it matters" shown="Importance" compact left="a passing thought" right="super important" value={task.importance} onChange={(v) => update(task.id, { importance: v })} />
           <SoftSlider label="How urgent it is" shown="Urgency" compact left="whenever" right="right away!" value={task.urgency} onChange={(v) => update(task.id, { urgency: v })} actual={effectiveUrgency(task)} actualNote="raised by the deadline" />
+        </div>
+        <div className="mt-3">
+          <p className="mb-1.5 text-xs font-medium text-ink-soft">How big it is {hasSize(task) && <span className="font-normal text-ink-faint">({sizeInfo(sizeOf(task)).hint})</span>}</p>
+          {/* (choosing the size that is already chosen clears it) */}
+          <SegmentedToggle label="Size" value={hasSize(task) ? sizeOf(task) : null} options={SIZES} onChange={(v) => update(task.id, { size: task.size === v ? null : v })} fill />
         </div>
       </Box>
     </>
@@ -366,7 +372,7 @@ export function TaskDetail() {
   const { mounted, closing } = useExit(!!id && !!live, 240)
 
   // "Saved" blinks whenever something about the task changes
-  const sig = task ? JSON.stringify([task.title, task.notes, task.kind, task.images, task.image, task.items, task.listStyle, task.time, task.endTime, task.place, task.log, task.repeat, task.remindAt, task.status, task.importance, task.urgency, task.start, task.due, task.day, task.rollover, task.dueRemindAt, task.place, task.days, task.folderIds, task.personIds]) : ''
+  const sig = task ? JSON.stringify([task.title, task.notes, task.kind, task.images, task.image, task.items, task.listStyle, task.time, task.endTime, task.place, task.log, task.repeat, task.remindAt, task.status, task.importance, task.urgency, task.size, task.start, task.due, task.day, task.rollover, task.dueRemindAt, task.place, task.days, task.folderIds, task.personIds]) : ''
   const [savedTick, setSavedTick] = useState(0)
   const firstSig = useRef(sig)
   useEffect(() => {

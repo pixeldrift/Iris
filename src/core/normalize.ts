@@ -1,3 +1,4 @@
+import { isSize } from './size'
 import type { Folder, Person, Task } from './types'
 
 // Rows from the server may come from an older (or newer) build of the app. Fill in anything missing
@@ -48,6 +49,8 @@ export function normalizeTask(raw: Record<string, unknown>): Task {
     completedAt: null,
     ...raw,
     ...(Array.isArray(raw.images) && raw.images.length && raw.image === undefined ? { image: raw.images[0] as string } : {}),
+    // (a size from a newer build that this one does not know is simply not said)
+    ...('size' in raw && !isSize(raw.size) ? { size: null } : {}),
   } as Task)
 }
 

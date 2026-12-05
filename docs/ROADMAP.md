@@ -95,7 +95,7 @@ the synced items), but the shape of the work grows with users in four places:
 
 10. **"What should I do next?" (idea, not started: talk to users first).** One click gives one suggestion with a short reason ("Due tomorrow and quick"), and
    *Not this one* offers the next best. Plain, testable scoring, not a black box.
-   - **Size on a task.** One optional field with four steps: Quick (minutes), Small (under an hour), Medium (a few hours), Big (days or more). Steps rather
+   - **Size on a task: built** (`src/core/size.ts`; the Size row in the task's Priority box and in the bulk editor; it syncs with the task; nothing uses it yet). One optional field with four steps: Quick (minutes), Small (under an hour), Medium (a few hours), Big (days or more). Steps rather
      than minutes, because people judge "sweep the back steps" against "build a deck for the back door" easily and a minutes box invites false precision;
      real minutes can come later. Untouched tasks count as Small, so nobody has to fill it in. A Big task is suggested as a first step, not as itself.
    - **What the score uses.** Rises with overdue or soon due, importance and urgency. Fades for far-off dates, done or snoozed. Fits the time free before the
