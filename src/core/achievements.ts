@@ -171,7 +171,7 @@ export interface Achievement {
   check: (s: Snapshot) => Result
 }
 
-export const VIEW_IDS = ['pond', 'list', 'board', 'priority', 'calendar', 'timeline', 'overview', 'spatial']
+export const VIEW_IDS = ['pond', 'list', 'board', 'priority', 'gravity', 'calendar', 'timeline', 'overview', 'spatial']
 const TASK_VIEWS = VIEW_IDS.filter((v) => v !== 'overview') // (the Garden itself has no tasks to open)
 
 const yes = (done: boolean): Result => ({ done })

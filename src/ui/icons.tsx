@@ -367,6 +367,17 @@ export const IconFrameAll = (p: P) => (
     <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
   </Svg>
 )
+/** Gravity: bubbles of different sizes in layers, the big ones highest. */
+export const IconGravity = (p: P) => (
+  <Svg {...p}>
+    <circle cx="8" cy="7" r="3.4" />
+    <circle cx="17" cy="9.5" r="2.4" />
+    <circle cx="6" cy="16" r="1.9" />
+    <circle cx="12" cy="17" r="1.4" />
+    <circle cx="18" cy="17.4" r="1" />
+    <path d="M3.5 12.2h17" strokeDasharray="1.2 2.2" strokeLinecap="round" opacity="0.6" />
+  </Svg>
+)
 /** Things being tidied into a neat arrangement: four tiles in a grid, with a little sparkle. */
 export const IconTidy = (p: P) => (
   <Svg {...p}>

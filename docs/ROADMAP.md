@@ -114,6 +114,13 @@ the synced items), but the shape of the work grows with users in four places:
    - **Where it lives:** undecided (top bar, a floating button and the Pond were the ideas).
    - **Also:** gets a step in the welcome tour and a tip, and works on the demo data.
 
+## 3b. Task size: next steps after Gravity
+- **List view:** sort by size, and dragging a row to a new place also sets its size.
+- **One multi-select everywhere:** a Select button in the same place in every view, tap to toggle, a lasso on the canvas views, a bottom action bar, and dragging one selected item carries the rest. Gravity has none yet.
+- **Sorting to consider:** let Pond and Priority bubble sizes optionally reflect task size.
+- **Kanban/Progress:** consider a similar strata paradigm (layers that blend, instead of hard columns).
+- **The one drag rule:** a grip on every draggable thing and a non-drag route to every drag.
+
 ## 4. Smaller things worth doing
 - Connections: email invitations to people not on Lilac yet (needs working email), phone matching (needs SMS), photos, push for new requests.
 - Accounts: passkeys or social sign-in; syncing settings; shared rate limiting.

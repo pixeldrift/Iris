@@ -742,3 +742,8 @@ img { -webkit-user-drag: none; user-drag: none; }
 /* a carried group shows the indent / outdent symbol where its flower is: the flower steps aside */
 .lift-flower { transition: opacity 0.15s; }
 [data-hinted] .lift-flower { opacity: 0; }
+
+/* Gravity: a bubble that has just been given its size pops to it and settles, like a bubble that has been knocked */
+@keyframes gravity-settle { 0% { transform: scale(1.14); } 35% { transform: scale(0.94); } 65% { transform: scale(1.04); } 100% { transform: scale(1); } }
+.gravity-settle { animation: gravity-settle 0.55s cubic-bezier(.3,.7,.2,1); }
+@media (prefers-reduced-motion: reduce) { .gravity-settle { animation: none; } }

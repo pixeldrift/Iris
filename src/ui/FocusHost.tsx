@@ -13,7 +13,7 @@ export function FocusHost() {
     const st = useStore.getState()
     const hue = st.folders.find((f) => f.id === req.folderId)?.hue ?? 285
     // (the canvases bring their camera over first: the ring comes when it has arrived)
-    const canvas = st.view === 'pond' || st.view === 'spatial' || st.view === 'priority'
+    const canvas = st.view === 'pond' || st.view === 'spatial' || st.view === 'priority' || st.view === 'gravity'
     const t = window.setTimeout(() => {
       const el = pulseTask(req.taskId, hue)
       if (!canvas) el?.scrollIntoView({ block: 'center', behavior: 'smooth' })

@@ -169,7 +169,7 @@ describe('achievements and levels', () => {
     expect(evaluate(snap({}, [], groups.slice(0, 3))).get('bouquet')!.progress).toEqual([3, 6])
   })
   it('explorer needs every view, and a task opened from every view that has tasks', () => {
-    const views = ['pond', 'list', 'board', 'priority', 'calendar', 'timeline', 'overview', 'spatial']
+    const views = ['pond', 'list', 'board', 'priority', 'gravity', 'calendar', 'timeline', 'overview', 'spatial']
     expect(evaluate(snap({ viewsOpened: views })).get('explorer')!.done).toBe(false)
     expect(evaluate(snap({ viewsOpened: views, viewsWithTask: views.filter((v) => v !== 'overview') })).get('explorer')!.done).toBe(true)
   })
