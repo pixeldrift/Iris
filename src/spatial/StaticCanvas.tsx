@@ -759,7 +759,7 @@ export function StaticCanvas({ content, layout, fitTick = 0, edgeDots: dotsOn = 
       </div>
       {dotsHost ? createPortal(dotButtons, dotsHost) : dotButtons}
       <div data-ui className="absolute bottom-3 right-3 z-10">
-        <ZoomControl onZoom={(f) => zoomAt(f, centre().x, centre().y)} />
+        <ZoomControl onZoom={(f) => zoomAt(f, centre().x, centre().y)} percent={Math.round(v.k * 100)} onReset={() => fit()} resetLabel="Fit all" />
       </div>
     </div>
   )

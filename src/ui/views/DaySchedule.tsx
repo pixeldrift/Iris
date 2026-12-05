@@ -8,10 +8,10 @@ import type { Task } from '../../core/types'
 import { useStore } from '../../state/store'
 import { DoneButton, TallyIncrement } from '../shared'
 import { colorVars, useTaskHue } from '../taskColor'
+import { HOLD_MS, HOLD_SLOP } from '../holdRule'
 
 const PPM = 1.3 // pixels per minute: an hour is 78px
 const SNAP = 15
-const HOLD_MS = 380
 const MIN_PX = 24
 
 type Preview = { id: string; s: number; e: number }
@@ -32,6 +32,7 @@ function Block({ task, s, e, col, cols, date, preview, onPreview }: { task: Task
     ev.stopPropagation()
     if (ev.button !== 0) return
     const y0 = ev.clientY
+    const x0 = ev.clientX
     const touch = ev.pointerType === 'touch'
     let armed = !touch || mode === 'resize'
     let moved = false
@@ -40,7 +41,7 @@ function Block({ task, s, e, col, cols, date, preview, onPreview }: { task: Task
     const move = (m: PointerEvent) => {
       const dy = m.clientY - y0
       if (!armed) {
-        if (Math.abs(dy) > 8) cleanup() // it was a scroll
+        if (Math.hypot(m.clientX - x0, dy) > HOLD_SLOP) cleanup() // it was a scroll (the shared rule, see holdRule.ts)
         return
       }
       const d = Math.round(dy / PPM / SNAP) * SNAP

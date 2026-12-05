@@ -334,8 +334,8 @@ export function Priority() {
             </div>
           ))}
           {/* the bubble zoom sits in the frame's bottom edge, between the two lower corner names */}
-          <div data-ui className="absolute bottom-[5px] left-1/2 z-10 -translate-x-1/2 [&_button]:!h-8 [&_button]:!w-8">
-            <ZoomControl onZoom={zoomBubbles} />
+          <div data-ui className="absolute bottom-[5px] left-1/2 z-10 -translate-x-1/2 [&_button]:!h-8 [&_button:not([aria-label*='zoom'])]:!w-8">
+            <ZoomControl onZoom={zoomBubbles} percent={Math.round(scale * 100)} onReset={() => setSetting('priorityScale', 1)} resetLabel="Reset bubble size" />
           </div>
           <div ref={field} className="absolute inset-x-2.5 bottom-[42px] top-[42px] md:inset-x-3.5">
             <div className="pointer-events-none absolute inset-0 rounded-3xl bg-white/20 shadow-[inset_0_0_30px_rgb(var(--lr-300)/0.35)]" />

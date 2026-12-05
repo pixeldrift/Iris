@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { HOLD_MS, HOLD_SLOP } from './holdRule'
 
 /**
  * Reordering the items of a grid by dragging one onto another: HTML drag and drop with a mouse, and press-and-hold-then-drag on touch (the
@@ -11,6 +12,7 @@ export function useReorderGrid(onReorder: (from: number, to: number) => void) {
   const hold = useRef<number | null>(null)
   const touching = useRef<{ from: number; to: number } | null>(null)
   const swallow = useRef(false)
+  const start = useRef({ x: 0, y: 0 })
 
   const reset = () => {
     if (hold.current !== null) window.clearTimeout(hold.current)
@@ -33,6 +35,11 @@ export function useReorderGrid(onReorder: (from: number, to: number) => void) {
     ref: grid,
     onPointerMove: (e: React.PointerEvent) => {
       const t = touching.current
+      // a finger that moves before it has been held long enough is scrolling: it never picks anything up (the shared rule, see holdRule.ts)
+      if (!t && hold.current !== null && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > HOLD_SLOP) {
+        window.clearTimeout(hold.current)
+        hold.current = null
+      }
       if (!t) return
       const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-reorder-index]')
       if (!over) return
@@ -63,11 +70,14 @@ export function useReorderGrid(onReorder: (from: number, to: number) => void) {
     onDragEnd: () => setDrag(null),
     onPointerDown: (e: React.PointerEvent) => {
       if (e.pointerType !== 'touch') return
+      start.current = { x: e.clientX, y: e.clientY }
       hold.current = window.setTimeout(() => {
+        hold.current = null
+        navigator.vibrate?.(8)
         touching.current = { from: i, to: i }
         setDrag({ from: i, to: i })
         grid.current?.setPointerCapture(e.pointerId)
-      }, 280)
+      }, HOLD_MS)
     },
     onPointerUp: () => {
       if (hold.current !== null) window.clearTimeout(hold.current)

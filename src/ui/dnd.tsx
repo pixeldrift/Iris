@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react'
 import { create } from 'zustand'
 import { lifter } from './lift'
+import { HOLD_MS, HOLD_SLOP } from './holdRule'
 
 /**
  * One pointer-based drag system for the whole app (mouse, pen and touch).
@@ -58,10 +59,6 @@ interface Options {
   onClick?: (e: PointerEvent) => void
 }
 
-/** How long a finger rests on a row to pick it up (short enough to feel immediate, long enough that a swipe or a scroll, which starts moving at once, is never mistaken for it). */
-const HOLD_MS = 240
-/** How far a resting finger may wander (px) before it counts as a scroll, not a hold. */
-const HOLD_SLOP = 10
 /** True while a held finger is carrying something: the page must not scroll under it. */
 let holding = false
 window.addEventListener('touchmove', (e) => holding && e.cancelable && e.preventDefault(), { passive: false })

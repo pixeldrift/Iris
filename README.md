@@ -22,7 +22,7 @@ tests run weekly or by hand from the Actions tab (see [docs/TESTING.md](docs/TES
 ## What's in the prototype
 
 **Views** (the purple card in the left sidebar):
-- **Pond**: the free canvas, bubbles floating on water. Click the water to add a thought. When bubbles are out of view, *Frame all*
+- **Pond**: the free canvas, bubbles floating on water. Click the water to add a thought. When bubbles are out of view, the zoom percent (tap it to frame everything)
   pulses, and a small soft glowing dot (in the bubble's colour, flat like the dots on the Priority axes) rides along the frame for each
   bubble wholly out of view, where a line from the middle of the pond to that bubble crosses it. A dot fades in when its bubble leaves
   the screen and out when it comes back (a bubble even partly on screen has none); tap one to glide there.
