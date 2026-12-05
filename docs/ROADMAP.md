@@ -93,6 +93,18 @@ the synced items), but the shape of the work grows with users in four places:
 9. **The native iPhone app.** Plan and hooks to build first (on-phone reminders, a Capacitor shell before any full port): see [NATIVE.md](NATIVE.md). Later, the SwiftUI port: Port `src/core` first, then the views. It can simply do properly what the web version works around:
    the keyboard's form-field strip, haptics, background reminders (APNs), the system share sheet, ARKit.
 
+10. **"What should I do next?" (idea, not started: talk to users first).** One click gives one suggestion with a short reason ("Due tomorrow and quick"), and
+   *Not this one* offers the next best. Plain, testable scoring, not a black box.
+   - **Size on a task.** One optional field with four steps: Quick (minutes), Small (under an hour), Medium (a few hours), Big (days or more). Steps rather
+     than minutes, because people judge "sweep the back steps" against "build a deck for the back door" easily and a minutes box invites false precision;
+     real minutes can come later. Untouched tasks count as Small, so nobody has to fill it in. A Big task is suggested as a first step, not as itself.
+   - **What the score uses.** Rises with overdue or soon due, importance and urgency. Fades for far-off dates, done or snoozed. Fits the time free before the
+     next thing on the calendar (Quick and Small win when it is short; a Big task's first step can surface when the afternoon is free). Prefers a different
+     group from the last thing finished. With a big backlog it leans to quick wins.
+   - **Whose tasks.** Everything of the person's own plus tasks assigned to them, in shared groups too.
+   - **Where it lives:** undecided (top bar, a floating button and the Pond were the ideas).
+   - **Also:** gets a step in the welcome tour and a tip, and works on the demo data.
+
 ## 4. Smaller things worth doing
 - Connections: email invitations to people not on Lilac yet (needs working email), phone matching (needs SMS), photos, push for new requests.
 - Accounts: passkeys or social sign-in; syncing settings; shared rate limiting.
