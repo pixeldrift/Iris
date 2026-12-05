@@ -390,7 +390,7 @@ export function Timeline() {
       </div>
 
       <div data-ui className="absolute bottom-5 right-5 z-40 md:bottom-6 md:right-6">
-        <ZoomControl onZoom={(f) => zoomAbout(f)} percent={Math.round((dayW / DAY_W) * 100)} onReset={() => zoomAbout(DAY_W / dayW)} resetLabel="Reset zoom" />
+        <ZoomControl onZoom={(f) => zoomAbout(f)} onFit={() => zoomAbout(DAY_W / dayW)} fitLabel="Reset zoom" />
       </div>
     </div>
   )

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { achievementEvent } from '../../achievements/events'
 import { ZoomControl } from '../ZoomControl'
-import { setZoomReadout, useZoomReadout } from '../zoomReadout'
 import { SegmentedToggle } from '../SegmentedToggle'
 import { IconGame, IconImage, IconPop, IconTrash } from '../icons'
 import { BackdropControls } from '../BackdropControls'
@@ -355,7 +354,6 @@ export function Pond() {
         bd.style.transform = parallax(v.tx, v.ty, v.scale, dims.current.w, dims.current.h)
       }
       if (animate) window.setTimeout(() => { el.style.transition = 'none'; if (bd) bd.style.transition = 'none' }, 1450)
-      setZoomReadout(Math.round(v.scale * 100))
       checkOffscreen()
     },
     [checkOffscreen],
@@ -1043,7 +1041,7 @@ export function Pond() {
         </div>
       )}
       <div data-ui className="absolute bottom-3 right-3 z-10">
-        <PondZoom onZoom={(f) => zoomAbout(f, w / 2, h / 2)} onFit={() => frameAll(false)} nudge={offscreen} />
+        <ZoomControl onZoom={(f) => zoomAbout(f, w / 2, h / 2)} onFit={() => frameAll(false)} fitLabel="Frame all" nudge={offscreen} />
       </div>
       {/* off-screen bubbles: a soft glowing dot rides along the frame where a line from the middle to each one crosses it (it fades in when the
           bubble leaves the screen, and out when it comes back); tap one to glide there */}
@@ -1078,10 +1076,4 @@ export function Pond() {
         ))}
     </div>
   )
-}
-
-/** The magnifiers with the percent between them: tapping the percent frames everything (and lights up when some bubbles are out of view). */
-function PondZoom({ onZoom, onFit, nudge }: { onZoom: (f: number) => void; onFit: () => void; nudge: boolean }) {
-  const pct = useZoomReadout((s) => s.pct)
-  return <ZoomControl onZoom={onZoom} percent={pct} onReset={onFit} resetLabel="Frame all" nudge={nudge} />
 }

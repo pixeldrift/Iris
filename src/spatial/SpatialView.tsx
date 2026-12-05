@@ -756,7 +756,7 @@ export default function SpatialView() {
             <span role="status" className="sr-only">
               {statusText}
             </span>
-            {!simple ? <ZoomControl className="pointer-events-auto" onZoom={(f) => scene.current?.zoom(f)} percent={Math.round((FOV.start / fov) * 100)} onReset={() => scene.current?.frameAll()} resetLabel="Fit all" /> : <span />}
+            {!simple ? <ZoomControl className="pointer-events-auto" onZoom={(f) => scene.current?.zoom(f)} onFit={() => scene.current?.frameAll()} fitLabel="Fit all" /> : <span />}
           </div>
           {!note && !showPaused && !tipSeen && !simple && (
             <button type="button" onClick={() => prefs({ tipSeen: true })} className="absolute inset-x-6 top-14 z-10 mx-auto max-w-sm rounded-2xl bg-white/85 px-3.5 py-2 text-center text-xs text-ink-soft shadow-md backdrop-blur">
