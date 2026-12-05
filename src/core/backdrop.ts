@@ -1,0 +1,36 @@
+import type { BackdropSlot, Backdrops } from '../state/types'
+
+// A photo behind the Pond or the flat Spatial view. Pure: which photo a view gets, how hazy it is, and how far it drifts as the view is moved.
+
+export type BackdropView = 'pond' | 'spatial'
+export const BACKDROP_VIEWS: { id: BackdropView; label: string }[] = [
+  { id: 'pond', label: 'Pond' },
+  { id: 'spatial', label: 'Spatial (flat)' },
+]
+
+/** The photo a view shows: the shared one, or its own. */
+export const slotFor = (b: Backdrops, view: BackdropView): BackdropSlot => (b.same ? b.all : b[view])
+
+/** Every picture id in use (so the account keeps a copy of each, once). */
+export const backdropIds = (b: Backdrops): string[] => [...new Set([b.all.id, b.pond.id, b.spatial.id].filter((x): x is string => !!x))]
+
+/**
+ * How the photo is made soft: the clearer it is asked to be, the less blur and the thinner the lilac veil over it. At the hazy end it is just a
+ * hint of colour and shape; at the clear end it is still tinted (so the bubbles and words stay easy to read).
+ */
+export function backdropLook(clarity: number) {
+  const c = Math.min(1, Math.max(0, clarity))
+  return { blur: Math.round((16 - 13 * c) * 10) / 10, saturate: 0.7 + 0.3 * c, veil: Math.round((0.84 - 0.46 * c) * 100) / 100 }
+}
+
+/**
+ * The photo drifts a little as the view is moved, far more slowly than the view, and is drawn a little larger than the screen so no edge ever
+ * shows. Moving a long way only eases toward a limit, never past it. Zooming scales it a hair.
+ */
+export const OVERSIZE = 0.08 // each side, as a fraction of the size
+export function parallax(tx: number, ty: number, scale: number, w: number, h: number): string {
+  const lim = (size: number) => size * OVERSIZE * 0.85
+  const ease = (d: number, size: number) => lim(size) * Math.tanh((d * 0.06) / lim(size))
+  const k = 1 + Math.max(-0.5, Math.min(2, scale - 1)) * 0.03
+  return `translate(${ease(tx, w).toFixed(1)}px, ${ease(ty, h).toFixed(1)}px) scale(${k.toFixed(4)})`
+}

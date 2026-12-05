@@ -4,6 +4,19 @@ import { type Stage } from '../core/progress'
 import type { PlayGate } from '../core/playlimit'
 import type { Folder, Person, PondGroup, Scope, SortKey, Task, TaskStatus, ViewId } from '../core/types'
 
+/** One photo behind a view: the picture's id (kept in this browser and, once, in the account) and how much of it shows through (0 hazy to 1 clear). */
+export interface BackdropSlot {
+  id: string | null
+  clarity: number
+}
+/** The photos behind the views: one for all of them, or one each. */
+export interface Backdrops {
+  same: boolean
+  all: BackdropSlot
+  pond: BackdropSlot
+  spatial: BackdropSlot
+}
+
 export interface Settings {
   /** Master switch: tapping the sound icon flips this. */
   sound: boolean
@@ -16,6 +29,8 @@ export interface Settings {
   sizeByPriority: boolean
   /** The Pond names the groups that have nothing in them yet (somewhere to drop a bubble); off hides them. */
   showEmptyGroups: boolean
+  /** A photo behind the Pond and the flat Spatial view, tinted so it stays soft (see core/backdrop.ts). */
+  backdrops: Backdrops
   showDone: boolean
   /** Automatically remove completed tasks after this retention period. */
   completedRetention: 'hour' | 'day' | 'week' | 'never'

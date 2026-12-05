@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS: Settings = {
   drift: true,
   sizeByPriority: true,
   showEmptyGroups: true,
+  backdrops: { same: true, all: { id: null, clarity: 0.35 }, pond: { id: null, clarity: 0.35 }, spatial: { id: null, clarity: 0.35 } },
   showDone: false,
   completedRetention: 'never',
   sortKey: 'flow',

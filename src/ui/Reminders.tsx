@@ -69,6 +69,10 @@ export function ReminderHost() {
     if (useStore.getState().settings.systemNotifications) void enablePush() // (keeps the server's copy of this device's push address fresh)
     check()
     const timer = window.setInterval(check, 10_000)
+    // (and the moment the welcome or the tour is out of the way, whatever was held back goes off)
+    const offGuide = useGuide.subscribe((g, p) => {
+      if ((p.running && !g.running) || (p.welcomeOpen && !g.welcomeOpen) || (!p.tourDone && g.tourDone)) check()
+    })
     const wake = () => document.visibilityState === 'visible' && check()
     document.addEventListener('visibilitychange', wake)
     window.addEventListener('focus', wake)
@@ -87,6 +91,7 @@ export function ReminderHost() {
     return () => {
       window.clearInterval(timer)
       unsub()
+      offGuide()
       document.removeEventListener('visibilitychange', wake)
       window.removeEventListener('focus', wake)
       navigator.serviceWorker?.removeEventListener('message', onMsg)

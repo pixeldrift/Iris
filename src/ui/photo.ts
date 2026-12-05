@@ -66,3 +66,28 @@ export async function pictureFrom(file: File, limit = 18_000): Promise<{ thumb: 
     bitmap.close?.()
   }
 }
+
+/** A picture for behind a view: up to 1600px on the long side, a soft JPEG (it is shown blurred and tinted, so it does not need to be sharp). */
+export async function backdropFrom(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  try {
+    const k = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(bitmap.width * k))
+    canvas.height = Math.max(1, Math.round(bitmap.height * k))
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('This browser can’t prepare pictures.')
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    for (const q of [0.78, 0.66, 0.54]) {
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', q))
+      if (blob && blob.size <= 700_000) return blob
+    }
+    const last = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.4))
+    if (!last) throw new Error('This browser can’t prepare pictures.')
+    return last
+  } finally {
+    bitmap.close?.()
+  }
+}

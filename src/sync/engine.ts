@@ -2,6 +2,7 @@ import { clearHistory, suppressHistory } from '../state/history'
 import { create } from 'zustand'
 import { arrive, bloom, pop, undone } from '../audio/engine'
 import { apiToken } from './auth'
+import { backdropIds } from '../core/backdrop'
 import { uploadPending } from './images'
 import { normalizeFolder, normalizePerson, normalizeTask } from '../core/normalize'
 import { alignTaskWorkspaces, announceAdded } from './share'
@@ -288,6 +289,8 @@ async function syncOnce(userId: string) {
     // the sharp versions of pictures added here go up now (the items already carry their previews)
     void uploadPending((id) => {
       const owner = useStore.getState().tasks.find((t) => t.full?.includes(id))
+      // (a backdrop photo goes up once, to the person's own space)
+      if (!owner && backdropIds(useStore.getState().settings.backdrops).includes(id)) return 'me'
       return owner ? owner.workspaceId ?? 'me' : null
     })
   } catch (e) {

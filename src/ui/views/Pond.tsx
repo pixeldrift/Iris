@@ -13,6 +13,8 @@ import { openCompose, type ComposePreset } from '../NewTask'
 import { Tip } from '../Tip'
 import { useSearchMatcher, useVisibleTasks } from '../useVisible'
 import { WATER } from '../water'
+import { parallax } from '../../core/backdrop'
+import { Backdrop } from '../Backdrop'
 import { WaterRipples, type WaterHandle } from '../WaterRipples'
 import { Strays, type StrayField } from '../pond/Strays'
 import { PlayTimer, PopGameBar } from '../pond/PopGameBar'
@@ -87,6 +89,7 @@ export function Pond() {
 
   const ref = useRef<HTMLDivElement>(null)
   const worldRef = useRef<HTMLDivElement>(null)
+  const backdropRef = useRef<HTMLDivElement>(null)
   const { w, h } = useSize(ref)
   const dims = useRef({ w: 0, h: 0 })
   dims.current = { w, h }
@@ -340,7 +343,13 @@ export function Pond() {
       const v = view.current
       el.style.transition = animate ? 'transform 1.4s cubic-bezier(.3,.7,.2,1)' : 'none'
       el.style.transform = `translate(${v.tx}px, ${v.ty}px) scale(${v.scale})`
-      if (animate) window.setTimeout(() => (el.style.transition = 'none'), 1450)
+      // (the photo behind the water drifts a little with it)
+      const bd = backdropRef.current
+      if (bd) {
+        bd.style.transition = animate ? 'transform 1.4s cubic-bezier(.3,.7,.2,1)' : 'none'
+        bd.style.transform = parallax(v.tx, v.ty, v.scale, dims.current.w, dims.current.h)
+      }
+      if (animate) window.setTimeout(() => { el.style.transition = 'none'; if (bd) bd.style.transition = 'none' }, 1450)
       checkOffscreen()
     },
     [checkOffscreen],
@@ -879,6 +888,7 @@ export function Pond() {
       }}
       aria-label="Pond canvas. Tap the water to add a thought. Drag to pan, pinch to zoom."
     >
+      <Backdrop ref={backdropRef} view="pond" transform={parallax(view.current.tx, view.current.ty, view.current.scale, w, h)} />
       <div ref={worldRef} className="absolute left-0 top-0 z-[2] origin-top-left" style={{ width: w, height: h, transform: 'translate(0px,0px) scale(1)' }}>
         {labels.map((l) => (
           <div

@@ -19,6 +19,9 @@ import { IconChevron, IconClose } from './icons'
 import { DefaultDot } from './DefaultDot'
 import { orderedViews, VIEWS } from './viewList'
 import { GripDots } from './shared'
+import { BACKDROP_VIEWS } from '../core/backdrop'
+import { backdropFrom } from './photo'
+import { fullUrl, keepFull } from '../sync/images'
 
 const useSettingsDialog = create<{ open: boolean }>(() => ({ open: false }))
 export const openSettings = () => useSettingsDialog.setState({ open: true })
@@ -354,6 +357,95 @@ function LiveRange({ value, preview, commit, ...rest }: { value: number; preview
   )
 }
 
+/** One photo behind a view: a small preview, choose / remove, and how much of it shows through (hold the slider to watch the view behind). */
+function BackdropPicker({ title, slot, peek }: { title: string; slot: 'all' | 'pond' | 'spatial'; peek: object }) {
+  const b = useStore((s) => s.settings.backdrops)
+  const setSetting = useStore((s) => s.setSetting)
+  const showToast = useStore((s) => s.showToast)
+  const input = useRef<HTMLInputElement>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const mine = b[slot]
+  useEffect(() => {
+    let live = true
+    setPreview(null)
+    if (mine.id) void fullUrl(mine.id).then((u) => live && setPreview(u))
+    return () => {
+      live = false
+    }
+  }, [mine.id])
+  const update = (patch: Partial<typeof mine>) => setSetting('backdrops', { ...useStore.getState().settings.backdrops, [slot]: { ...useStore.getState().settings.backdrops[slot], ...patch } })
+  return (
+    <div className="px-2 py-1.5" data-slider-block>
+      <div className="flex items-center gap-3">
+        <span className="grid h-11 w-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-white/60 text-[0.65rem] text-ink-faint" style={preview ? { backgroundImage: `url("${preview}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
+          {!preview && (mine.id ? '…' : 'None')}
+        </span>
+        <span className="min-w-0 flex-1 text-sm">{title}</span>
+        <button type="button" onClick={() => input.current?.click()} className="rounded-full border border-lilac-300 bg-white/60 px-3 py-1 text-sm font-medium text-lilac-700 transition hover:bg-white">
+          {mine.id ? 'Change' : 'Choose a photo'}
+        </button>
+        {mine.id && (
+          <button type="button" onClick={() => update({ id: null })} className="rounded-full px-2.5 py-1 text-sm text-ink-soft transition hover:bg-white/70">
+            Remove
+          </button>
+        )}
+        <input
+          ref={input}
+          type="file"
+          accept="image/*"
+          hidden
+          aria-label={`Choose a photo for ${title}`}
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (!f) return
+            void backdropFrom(f).then(keepFull).then((id) => update({ id }), () => showToast('That picture could not be used.'))
+          }}
+        />
+      </div>
+      {mine.id && (
+        <>
+          <div className="relative mt-2 pb-1">
+            <LiveRange min={0} max={1} step={0.01} value={mine.clarity} preview={(v) => update({ clarity: v })} commit={(v) => update({ clarity: v })} {...peek} className="soft relative z-10" aria-label={`How much of the photo shows through: ${title}`} />
+          </div>
+          <div className="-mt-2.5 flex justify-between text-[0.68rem] text-ink-faint">
+            <span>Hazy</span>
+            <span>Clear</span>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** The photos behind the Pond and the flat Spatial view: one for both, or one each. */
+function BackdropSettings({ peek }: { peek: object }) {
+  const same = useStore((s) => s.settings.backdrops.same)
+  const setSetting = useStore((s) => s.setSetting)
+  return (
+    <div className="mt-1 border-t border-white/50 pt-1">
+      <button type="button" role="switch" aria-checked={same} onClick={() => {
+        const cur = useStore.getState().settings.backdrops
+        // (switching to a photo each: both start from the shared one, ready to be changed; switching back keeps each one's own)
+        setSetting('backdrops', same ? { ...cur, same: false, pond: cur.pond.id ? cur.pond : { ...cur.all }, spatial: cur.spatial.id ? cur.spatial : { ...cur.all } } : { ...cur, same: true })
+      }} className="flex w-full items-center gap-3 rounded-xl py-1.5 pl-2 pr-2 text-left transition hover:bg-white/50">
+        <span className="min-w-0 flex-1">
+          <span className="text-sm">Same photo behind the Pond and Spatial</span>
+          <span className="block text-[0.7rem] text-ink-faint">a soft, tinted photo behind the bubbles; off gives each its own</span>
+        </span>
+        <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${same ? 'bg-lilac-500' : 'bg-ink-faint/40'}`}>
+          <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${same ? 'left-[1.1rem]' : 'left-0.5'}`} />
+        </span>
+      </button>
+      {same ? (
+        <BackdropPicker title="Backdrop photo" slot="all" peek={peek} />
+      ) : (
+        BACKDROP_VIEWS.map((v) => <BackdropPicker key={v.id} title={v.label} slot={v.id} peek={peek} />)
+      )}
+    </div>
+  )
+}
+
 /** Tips (one a day) as a switch, and the tour to play again. */
 function GuideRow() {
   const on = useGuide((s) => s.tipsOn)
@@ -521,6 +613,7 @@ export function SettingsDialog() {
           <Row k="sizeByPriority" label="Bubbles scale by importance" hint="bubble size in Pond and Priority views" />
           <Row k="drift" label="Gentle drifting" hint="floating on the water" />
           <Row k="showEmptyGroups" label="Show empty groups in the Pond" hint="group names with nothing in them yet, so you can drop a bubble into one" />
+          <BackdropSettings peek={peekProps} />
           <Row k="showDone" label="Show completed tasks" hint="finished tasks stay visible" />
           <CompletedRetention />
         </Group>

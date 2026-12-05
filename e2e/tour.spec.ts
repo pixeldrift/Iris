@@ -66,6 +66,8 @@ test.describe('the tour and the tips', () => {
   })
 
   test('a reminder that falls due during the tour waits until it is over', async ({ page }) => {
+    // (the sample "Study group" event reminds a day ahead at 15:30: the clock is set to just after that, so it is due whatever time the test runs)
+    await page.clock.install({ time: new Date(2026, 2, 10, 16, 0, 0) })
     await page.goto('/')
     const tour = page.getByRole('dialog', { name: 'Tour' })
     await expect(tour).toBeVisible({ timeout: 10_000 })

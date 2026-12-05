@@ -16,6 +16,8 @@ import { createPortal } from 'react-dom'
 import { edgeDots } from '../core/edges'
 import { LOOSE, MAX_COLS, MAX_ROWS, cellH, cellW, detent, ensureLayout, minSizeOf, nearestFreeSlot, repose, resizeCluster, separate, settled, slotAt, snapCluster, snapFree, springStep, tidyClusters, tidyEverything, type Edge, type Spring } from './layout'
 import { useSpatial } from './store'
+import { parallax } from '../core/backdrop'
+import { Backdrop, useBackdrop } from '../ui/Backdrop'
 import { K, type SpatialLayoutData } from './types'
 
 // layout units to pixels: across (a group is as wide as its columns) and down (rows are tighter than in 3D)
@@ -87,6 +89,7 @@ export function StaticCanvas({ content, layout, fitTick = 0, edgeDots: dotsOn = 
   const drawLines = useSpatial((s) => s.links)
   const box = useRef<HTMLDivElement>(null)
   const [v, setV] = useState({ x: 0, y: 0, k: 1 })
+  const backdrop = !!useBackdrop('spatial').url
   const pts = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<{ x: number; y: number; vx: number; vy: number; d: number; k: number; blank?: boolean; mx?: number; my?: number } | null>(null)
   const [carry, setCarry] = useState<Carry | null>(null)
@@ -423,7 +426,8 @@ export function StaticCanvas({ content, layout, fitTick = 0, edgeDots: dotsOn = 
       ref={box}
       className="absolute inset-0 touch-none select-none overflow-hidden rounded-[inherit]"
       // the faint grid is part of the canvas: it shifts and scales with the groups, so panning and zooming keep a sense of where things are
-      style={gridStyle}
+      // (with a photo behind, the grid is drawn over it instead, below)
+      style={backdrop ? undefined : gridStyle}
       onClickCapture={(e) => {
         if (suppress.current) {
           suppress.current = false
@@ -611,6 +615,8 @@ export function StaticCanvas({ content, layout, fitTick = 0, edgeDots: dotsOn = 
       }}
       aria-label="Your tasks by group. Drag to move around, pinch to zoom; drag a task or a group to move it."
     >
+      <Backdrop view="spatial" transform={parallax(v.x, v.y, v.k, size.w, size.h)} />
+      {backdrop && <div aria-hidden className="pointer-events-none absolute inset-0" style={gridStyle} />}
       <div className="absolute left-0 top-0" style={{ transform: `translate(${v.x}px, ${v.y}px) scale(${v.k})`, transformOrigin: '0 0' }}>
         <svg className="pointer-events-none absolute overflow-visible" width={1} height={1} aria-hidden>
           {drawLines && links.map((c) => {
