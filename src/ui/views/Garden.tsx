@@ -153,13 +153,13 @@ function AchievementCard({ id, earned, result, onClose }: { id: string | null; e
   )
 }
 
-const Best = ({ big, unit, small, hint }: { big: string; unit: string; small: string; hint: string }) => (
+const Best = ({ title, big, unit, hint }: { title: string; big: string; unit: string; hint: string }) => (
   <div className="glass-soft min-w-0 rounded-2xl px-3.5 py-2.5">
-    <div className="font-display text-2xl leading-none text-lilac-700">
+    <div className="text-xs font-medium text-ink">{title}</div>
+    <div className="mt-1 font-display text-2xl leading-none text-lilac-700">
       {big} <span className="font-sans text-[0.7rem] font-normal text-ink-soft">{unit}</span>
     </div>
-    <div className="mt-1 text-xs font-medium text-ink">{small}</div>
-    <div className="text-[0.68rem] leading-snug text-ink-faint">{hint}</div>
+    <div className="mt-1 text-[0.68rem] leading-snug text-ink-faint">{hint}</div>
   </div>
 )
 
@@ -209,7 +209,6 @@ export function Garden() {
               <Flower hue={285} shape="lily" size={Math.min(60, 44 + lv.level * 2)} />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-ink-faint">Your garden</div>
               <h2 className="font-display text-2xl italic leading-tight text-lilac-700">Level {lv.level}</h2>
               <div className="text-ink-soft">
                 <b className="font-display text-3xl font-normal leading-none text-ink">{points}</b> <span className="text-sm">points</span>
@@ -218,16 +217,17 @@ export function Garden() {
               <Bar value={lv.into} of={Math.max(1, lv.next - lv.at)} label={`Progress to Level ${lv.level + 1}`} className="h-2.5" />
             </div>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/60 pt-3">
-            <Flower hue={45} shape="sunflower" size={30} />
-            <div className="flex items-center gap-2">
-              <span className="font-display text-3xl leading-none text-lilac-700">{streak}</span>
-              <div className="text-xs leading-snug">
+          <div className="mt-3 space-y-2 border-t border-white/60 pt-3">
+            {/* the flower and the number are as tall as the two lines of words beside them */}
+            <div className="flex items-center gap-2.5">
+              <Flower hue={45} shape="sunflower" size={40} />
+              <span className="font-display text-[2.5rem] leading-none text-lilac-700">{streak}</span>
+              <div className="min-w-0 text-xs leading-snug">
                 <div className="text-sm text-ink">{streak === 1 ? 'day' : 'days'} in a row</div>
                 <div className="text-ink-soft">of finishing something · best {longest}</div>
               </div>
             </div>
-            <div className="flex gap-[3px]" aria-label="The last two weeks">
+            <div className="flex justify-between" aria-label="The last two weeks">
               {dots.map((d, i) => (
                 <span key={i} className={`h-3 w-3 rounded-full ${d ? 'bg-lilac-500' : 'border-[1.5px] border-lilac-300'} ${i === 13 ? 'ring-2 ring-lilac-300' : ''}`} />
               ))}
@@ -236,10 +236,10 @@ export function Garden() {
         </section>
 
         <div className="grid grid-cols-2 gap-2">
-          <Best big={String(Math.max(counters.bestDay, best.day?.n ?? 0))} unit={Math.max(counters.bestDay, best.day?.n ?? 0) === 1 ? 'task' : 'tasks'} small="Best day" hint={best.day ? `finished on ${formatDate(best.day.date, { weekday: true })}` : 'finish something to start'} />
-          <Best big={String(Math.max(counters.bestWeek, best.week?.n ?? 0))} unit="tasks" small="Best week" hint={best.week ? `finished ${range(best.week.from, addDays(best.week.from, 6))}` : 'any seven days in a row'} />
-          <Best big={String(longest)} unit={longest === 1 ? 'day' : 'days'} small="Longest streak" hint="in a row, finishing something" />
-          <Best big={String(counters.finished)} unit={counters.finished === 1 ? 'task' : 'tasks'} small="Finished in total" hint="100 earns an achievement" />
+          <Best title="Total completed" big={String(counters.finished)} unit={counters.finished === 1 ? 'task' : 'tasks'} hint="100 earns an achievement" />
+          <Best title="Longest streak" big={String(longest)} unit={longest === 1 ? 'day' : 'days'} hint="in a row, finishing something" />
+          <Best title="Best week" big={String(Math.max(counters.bestWeek, best.week?.n ?? 0))} unit="tasks" hint={best.week ? `finished ${range(best.week.from, addDays(best.week.from, 6))}` : 'any seven days in a row'} />
+          <Best title="Best day" big={String(Math.max(counters.bestDay, best.day?.n ?? 0))} unit={Math.max(counters.bestDay, best.day?.n ?? 0) === 1 ? 'task' : 'tasks'} hint={best.day ? `finished on ${formatDate(best.day.date, { weekday: true })}` : 'finish something to start'} />
         </div>
 
         <section>
@@ -248,7 +248,7 @@ export function Garden() {
             <span className="text-xs text-ink-soft">
               <b className="font-medium text-lilac-700">{count}</b> of {ordinary.length}
             </span>
-            <span className="ml-auto text-[0.7rem] italic text-ink-faint">Tap one to read it</span>
+            <span className="ml-auto text-[0.7rem] italic text-ink-faint">Tap for details</span>
           </div>
           <div className="space-y-3">
             {GROUPS.map((g) => {

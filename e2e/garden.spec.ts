@@ -105,7 +105,7 @@ test.describe('the Garden', () => {
     await page.getByRole('button', { name: 'Dismiss' }).click({ timeout: 2500 }).catch(() => {})
     await expect(page.getByRole('button', { name: /^First steps/ })).toHaveAttribute('aria-expanded', 'false')
     // nothing to scroll sideways
-    const x = await page.locator('.scroll-soft').filter({ hasText: 'Your garden' }).first().evaluate((el) => ({ over: el.scrollWidth > el.clientWidth + 1, ox: getComputedStyle(el).overflowX }))
+    const x = await page.locator('.scroll-soft').filter({ hasText: 'Total completed' }).first().evaluate((el) => ({ over: el.scrollWidth > el.clientWidth + 1, ox: getComputedStyle(el).overflowX }))
     expect(x.ox).toBe('hidden')
     expect(x.over).toBe(false)
   })
