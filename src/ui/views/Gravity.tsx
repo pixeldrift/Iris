@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { satOf } from '../../core/color'
 import { stepSim, WATER_FEEL, type SimNode } from '../../core/flock'
-import { bandAt, diameterOf, DIAMETER, fitZoom, layerOf, MAX_ZOOM, MIN_ZOOM, nearestSize, packHomes, planBands, SIZE_ORDER, stepSize, type Band, type Layer } from '../../core/gravity'
+import { bandAt, diameterOf, DIAMETER, fitZoom, LAYERS, layerOf, MAX_ZOOM, MIN_ZOOM, nearestSize, packHomes, planBands, SIZE_ORDER, stepSize, type Band, type Layer } from '../../core/gravity'
 import { groupLook } from '../../core/looks'
 import { isDoneNow } from '../../core/recurrence'
 import { sizeInfo } from '../../core/size'
@@ -297,7 +297,7 @@ export function Gravity() {
   }, [visible, byLayer, plan, dims.w, zoom, paint, wake, starts])
 
   // ---- gestures (see Bub): live scaling with rings at the four sizes, carrying into a layer
-  const [scaling, setScaling] = useState<{ id: string; x: number; y: number; near: TaskSize } | null>(null)
+  const [scaling, setScaling] = useState<{ id: string; x: number; y: number; d: number; near: TaskSize; from: Layer } | null>(null)
   const [hot, setHot] = useState<Layer | null>(null)
   const settle = (id: string) => {
     const pad = els.current.get(id)?.querySelector<HTMLElement>('.gravity-pad')
@@ -329,7 +329,8 @@ export function Gravity() {
         if (!n) return
         n.heavy = true
         grabbed.current += 1
-        setScaling({ id, x: n.x, y: n.y, near: nearestSize(n.r * 2, zoomRef.current) })
+        const from = layerOf(useStore.getState().tasks.find((x) => x.id === id)?.size)
+        setScaling({ id, x: n.x, y: n.y, d: n.r * 2, near: nearestSize(n.r * 2, zoomRef.current), from })
         wake()
       },
       scaling: (id, d) => {
@@ -339,7 +340,7 @@ export function Gravity() {
         const near = nearestSize(d, zoomRef.current)
         setScaling((s) => {
           if (s && s.id === id && s.near !== near) navigator.vibrate?.(6) // a tick as it passes from one size to the next
-          return s && s.id === id ? (s.near === near ? s : { ...s, near }) : s
+          return s && s.id === id ? { ...s, near, x: n.x, y: n.y, d } : s
         })
         wake()
       },
@@ -466,6 +467,26 @@ export function Gravity() {
                   />
                 )
               })}
+            {scaling && (() => {
+              // what letting go now would make it, over the bubble: the size's name, and a small arrow when that moves it to another layer
+              const to = layerOf(scaling.near)
+              const dir = LAYERS.indexOf(to) === LAYERS.indexOf(scaling.from) ? 0 : LAYERS.indexOf(to) < LAYERS.indexOf(scaling.from) ? 1 : -1
+              const up = dir > 0
+              return (
+                <div
+                  aria-live="polite"
+                  className="pointer-events-none absolute z-[6] flex -translate-x-1/2 items-center gap-1 rounded-full bg-white/85 px-2.5 py-0.5 text-xs font-medium text-lilac-700 shadow-sm backdrop-blur-sm"
+                  style={{ left: Math.min(dims.w - 40, Math.max(40, scaling.x)), top: Math.max(4, scaling.y - scaling.d / 2 - 26) }}
+                >
+                  {NAME[to].name}
+                  {dir !== 0 && (
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-label={up ? 'moves up' : 'moves down'}>
+                      <path d={up ? 'M5 8.5V1.8M2 4.6 5 1.6l3 3' : 'M5 1.5v6.7M2 5.4 5 8.4l3-3'} />
+                    </svg>
+                  )}
+                </div>
+              )
+            })()}
             {dims.w > 0 &&
               visible.map((t) => {
                 const b = bandOf(t.id)
