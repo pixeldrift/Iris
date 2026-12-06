@@ -8,6 +8,7 @@ import { sizeInfo } from '../../core/size'
 import { effectiveUrgency, weightOf } from '../../core/tasks'
 import type { Task, TaskSize } from '../../core/types'
 import { useStore } from '../../state/store'
+import { openCompose } from '../NewTask'
 import { BubbleChrome } from '../BubbleChrome'
 import { targetAt, useDnd } from '../dnd'
 import { HOLD_MS, HOLD_SLOP } from '../holdRule'
@@ -26,10 +27,10 @@ import { ZoomControl } from '../ZoomControl'
 /** Each layer's colour: heavier is deeper. The fog is gray. */
 const TINT: Record<Layer, string> = {
   fog: 'hsl(262 10% 80% / 0.8)',
-  big: 'hsl(268 55% 80% / 0.62)',
-  medium: 'hsl(238 60% 84% / 0.62)',
-  small: 'hsl(200 62% 85% / 0.62)',
-  quick: 'hsl(165 55% 86% / 0.62)',
+  big: 'hsl(268 55% 80% / 0.7)',
+  medium: 'hsl(238 60% 84% / 0.7)',
+  small: 'hsl(200 62% 85% / 0.7)',
+  quick: 'hsl(165 55% 86% / 0.7)',
 }
 const NAME: Record<Layer, { name: string; hint: string }> = {
   fog: { name: 'Not sized yet', hint: 'drag sideways to size it' },
@@ -410,8 +411,16 @@ export function Gravity() {
 
   const background = useMemo(() => {
     if (!plan.bands.length) return undefined
-    const stops = plan.bands.map((b) => `${TINT[b.layer]} ${Math.round(b.top + b.height / 2)}px`)
-    return `linear-gradient(to bottom, ${TINT[plan.bands[0].layer]} 0px, ${stops.join(', ')}, ${TINT[plan.bands[plan.bands.length - 1].layer]} ${Math.round(plan.height)}px)`
+    // each layer is a solid colour; the blend happens only in a short strip across the boundary
+    const BLEND = 28
+    const stops: string[] = []
+    plan.bands.forEach((b, i) => {
+      const c = TINT[b.layer]
+      const top = i === 0 ? 0 : b.top + BLEND / 2
+      const bottom = i === plan.bands.length - 1 ? plan.height : b.top + b.height - BLEND / 2
+      stops.push(`${c} ${Math.round(top)}px`, `${c} ${Math.round(Math.max(top, bottom))}px`)
+    })
+    return `linear-gradient(to bottom, ${stops.join(', ')})`
   }, [plan])
 
   const fit = () => {
@@ -425,7 +434,17 @@ export function Gravity() {
     <div className="relative flex h-full flex-col">
       <div className="glass relative min-h-0 w-full flex-1 overflow-hidden rounded-[2rem]" style={{ padding: 0 }}>
         <div ref={scroller} className="scroll-soft h-full overflow-y-auto overflow-x-hidden overscroll-x-none touch-pan-y">
-          <div ref={tank} className="relative" style={{ height: Math.max(plan.height, dims.h), background }}>
+          <div
+            ref={tank}
+            className="relative"
+            onClick={(e) => {
+              // a tap on empty tank adds a thing (in the current group or filter), already sized for the layer it was tapped in
+              if ((e.target as HTMLElement).closest('[data-node]')) return
+              const rect = e.currentTarget.getBoundingClientRect()
+              const layer = bandAt(planRef.current.bands, e.clientY - rect.top).layer
+              openCompose(null, null, (id) => layer !== 'fog' && update(id, { size: layer }))
+            }}
+            style={{ height: Math.max(plan.height, dims.h), background }}>
             {plan.bands.map((b) => (
               <div key={b.layer} data-layer={b.layer} className={`pointer-events-none absolute inset-x-0 transition-colors duration-200 ${hot === b.layer ? 'bg-white/35' : ''}`} style={{ top: b.top, height: b.height }}>
                 <div className="absolute left-3 top-1.5 flex items-baseline gap-2">
