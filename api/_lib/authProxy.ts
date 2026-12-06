@@ -10,10 +10,30 @@ const SKIP_REQUEST = new Set(['host', 'connection', 'content-length', 'accept-en
 const SKIP_RESPONSE = new Set(['content-encoding', 'content-length', 'transfer-encoding', 'connection', 'set-cookie'])
 
 /**
+ * The anti-CSRF check for the cookie-carrying door: a request that changes anything (not GET, HEAD or OPTIONS) must say it comes from
+ * the app's own address (the Origin header every browser sends on such requests, or failing that the Referer), or from an address in
+ * TRUSTED_ORIGINS (comma separated; for a native shell). Another site's page can make the browser send the cookie, but it cannot
+ * make the browser say it is us, and a browser that marks the request cross-site (Sec-Fetch-Site) is refused outright.
+ * (The app's own API, /api/sync and the rest, takes no cookie at all: it needs the Authorization header, which a forged form cannot add.)
+ */
+export function sameOriginOrRefuse(request: Request, trusted = process.env.TRUSTED_ORIGINS ?? ''): Response | null {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return null
+  const self = new URL(request.url).origin
+  const ok = new Set([self, ...trusted.split(',').map((x) => x.trim()).filter(Boolean)])
+  const site = request.headers.get('sec-fetch-site')
+  const from = request.headers.get('origin') ?? (request.headers.get('referer') ? new URL(request.headers.get('referer')!).origin : null)
+  const allowed = from ? ok.has(from) : site === 'same-origin'
+  if (allowed && site !== 'cross-site') return null
+  return new Response(JSON.stringify({ error: 'This request did not come from the app.' }), { status: 403, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
+}
+
+/**
  * `rest` is the part of the path after /api/auth. When the request arrives through the rewrite in vercel.json it is carried
  * in the `p` query parameter (the rewrite sends /api/auth/x/y to /api/authproxy?p=x/y); otherwise it is read from the path.
  */
 export async function proxyAuth(request: Request, base: string, send: typeof fetch = fetch): Promise<Response> {
+  const refused = sameOriginOrRefuse(request)
+  if (refused) return refused
   const incoming = new URL(request.url)
   const upstreamBase = new URL(base.replace(/\/$/, ''))
   const viaRewrite = incoming.searchParams.has('p') && incoming.pathname.endsWith('/authproxy')

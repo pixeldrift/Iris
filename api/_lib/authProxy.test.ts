@@ -43,11 +43,22 @@ describe('the same-origin sign-in proxy', () => {
   })
 
   it('reads the path from the rewrite’s parameter, and keeps the caller’s own query', async () => {
-    const req = new Request('https://app.example.com/api/authproxy?p=sign-in/email&redirect=1', { method: 'POST', body: '{}' })
+    const req = new Request('https://app.example.com/api/authproxy?p=sign-in/email&redirect=1', { method: 'POST', headers: { origin: 'https://app.example.com' }, body: '{}' })
     const out = await proxyAuth(req, BASE, upstream(new Response('{}', { status: 200 })))
     expect(seen.url).toBe('https://auth.example.neon.tech/neondb/auth/sign-in/email?redirect=1')
     expect(out.headers.get('x-lilac-proxy')).toBe('200 /sign-in/email')
     await proxyAuth(new Request('https://app.example.com/api/authproxy?p=get-session'), BASE, upstream(new Response('null', { status: 200 })))
     expect(seen.url).toBe('https://auth.example.neon.tech/neondb/auth/get-session')
+  })
+
+  it('refuses a state-changing request from another site, or with no origin at all, but lets reads and its own pages through', async () => {
+    const ok = upstream(new Response('{}', { status: 200 }))
+    const post = (headers: Record<string, string>) => new Request('https://app.example.com/api/auth/change-password', { method: 'POST', headers, body: '{}' })
+    expect((await proxyAuth(post({ origin: 'https://evil.example' }), BASE, ok)).status).toBe(403)
+    expect((await proxyAuth(post({}), BASE, ok)).status).toBe(403)
+    expect((await proxyAuth(post({ origin: 'https://app.example.com', 'sec-fetch-site': 'cross-site' }), BASE, ok)).status).toBe(403)
+    expect((await proxyAuth(post({ referer: 'https://app.example.com/x' }), BASE, ok)).status).toBe(200)
+    expect((await proxyAuth(post({ origin: 'https://app.example.com' }), BASE, ok)).status).toBe(200)
+    expect((await proxyAuth(new Request('https://app.example.com/api/auth/get-session'), BASE, ok)).status).toBe(200)
   })
 })
