@@ -30,7 +30,7 @@ export interface CardInfo {
 }
 
 /** The card itself, and the room around it in the texture for its soft shadow. */
-const CARD_BODY = { w: 368, h: 112 }
+const CARD_BODY = { w: 368, h: 128 } // (the same shape as the card in the world, 1.9 by 0.66, so nothing in the texture is stretched)
 const PAD_X = 18
 const PAD_Y = 26
 export const CARD_PX = { w: CARD_BODY.w + PAD_X * 2, h: CARD_BODY.h + PAD_Y * 2 }

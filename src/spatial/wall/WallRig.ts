@@ -274,9 +274,13 @@ export class WallRig {
     const R = this.wall?.levelNow()
     if (!R) return
     // (it turns to the new level over half a second, rather than snapping)
+    // the groups turn about whatever is at the middle of the screen right now, so that stays where it is while everything straightens around it
+    const pivot = this.planePointAt(this.h.host.clientWidth / 2, this.h.host.clientHeight / 2)
+    this.levelPivot = pivot ? [pivot[0], pivot[1]] : null
     this.levelAnim = { from: this.levelRot ?? [1, 0, 0, 0, 1, 0, 0, 0, 1], to: R, t0: performance.now(), ms: 520 }
     this.h.invalidate()
   }
+  private levelPivot: [number, number] | null = null
   private levelAnim: { from: Mat3; to: Mat3; t0: number; ms: number } | null = null
   /** Ease the wall's turn, zoom and slide toward where the last button press asked for (called every frame). */
   private advanceEases() {
@@ -288,6 +292,17 @@ export class WallRig {
       const q = (R: Mat3) => new Quaternion().setFromRotationMatrix(new Matrix4().set(R[0], R[1], R[2], 0, R[3], R[4], R[5], 0, R[6], R[7], R[8], 0, 0, 0, 0, 1))
       const m = new Matrix4().makeRotationFromQuaternion(q(la.from).slerp(q(la.to), e)).elements
       this.levelRot = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => m[c * 4 + r])) as Mat3
+      // keep the pivot under the middle of the screen (a turn is about the surface's own origin: slide the groups back to make it so)
+      if (this.levelPivot) {
+        for (let i = 0; i < 3; i++) {
+          this.applyWall()
+          const P = this.planePointAt(this.h.host.clientWidth / 2, this.h.host.clientHeight / 2)
+          if (!P) break
+          this.wallPan[0] += this.levelPivot[0] - P[0]
+          this.wallPan[1] += this.levelPivot[1] - P[1]
+        }
+        this.applyWall()
+      }
       this.pinsDirty = true
       this.h.invalidate()
       if (k >= 1) this.levelAnim = null
