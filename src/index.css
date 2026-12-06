@@ -663,7 +663,10 @@ body.scrubbing .glow-breathe {
     radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 55%),
     var(--photo) center / cover no-repeat;
 }
-.pad-photo [data-title], .pad-photo p, .pad-photo span { text-shadow: 0 0 8px rgba(255, 255, 255, 0.95), 0 0 2px rgba(255, 255, 255, 0.9); }
+.pad-photo [data-title], .pad-photo p, .pad-photo span { text-shadow: 0 0 2px #fff, 0 0 6px rgba(255, 255, 255, 0.95), 0 0 12px rgba(255, 255, 255, 0.9), 0 0 20px rgba(255, 255, 255, 0.6); }
+/* a soft white wash behind the words, so a dark photo never swallows them */
+.pad-photo { isolation: isolate; }
+.pad-photo::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1; background: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.35) 55%, rgba(255, 255, 255, 0) 85%); }
 
 /* pointers to what is off screen: a soft, flat glow in the colour of the bubble, like the dots on the Priority axes. It rides along the frame
    and fades in when its bubble leaves the screen (and out when it returns) */

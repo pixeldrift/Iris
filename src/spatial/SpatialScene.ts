@@ -237,7 +237,7 @@ export class SpatialScene {
   ) {
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' })
     this.renderer.setClearColor(0x000000, 0)
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3))
     this.renderer.outputColorSpace = SRGBColorSpace
     const el = this.renderer.domElement
     Object.assign(el.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', zIndex: '1', touchAction: 'none', outline: 'none' })
@@ -343,9 +343,11 @@ export class SpatialScene {
     this.layout = this.carry?.kind === 'cluster' ? { ...lay, clusters: { ...lay.clusters, [this.carry.id]: this.layout.clusters[this.carry.id] ?? lay.clusters[this.carry.id] } } : lay
     const seen = new Set<string>()
     // Keep full-resolution card textures: images are also opened full-screen, so shrinking the source texture makes them visibly chunky.
+    // texture detail: a card can fill the screen when zoomed in, so a few cards are drawn sharper than many (kinder to memory)
+    const detail = c.tasks.length <= 30 ? 2.5 : c.tasks.length <= 80 ? 1.75 : 1
     for (const t of c.tasks) {
       seen.add(t.id)
-      const key = `${this.selectedReal === t.taskId ? 's' : ''}|${t.title}|${t.hue}|${(t.extras ?? []).join(",")}|${t.done}|${t.due ?? ''}|${t.progress ?? ''}|${t.imageUrl ?? ''}|${t.tally?.done ?? ''}/${t.tally?.total ?? ''}`
+      const key = `${detail}|${this.selectedReal === t.taskId ? 's' : ''}|${t.title}|${t.hue}|${(t.extras ?? []).join(",")}|${t.done}|${t.due ?? ''}|${t.progress ?? ''}|${t.imageUrl ?? ''}|${t.tally?.done ?? ''}/${t.tally?.total ?? ''}`
       let n = this.tasks.get(t.id)
       if (!n) {
         const cv = document.createElement('canvas')
@@ -353,7 +355,7 @@ export class SpatialScene {
         tex.colorSpace = SRGBColorSpace
         tex.generateMipmaps = true
         tex.minFilter = LinearMipmapLinearFilter
-        tex.anisotropy = 4
+        tex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy())
         const mesh = new Mesh(new PlaneGeometry(WORLD.cardW * CARD_PLANE.x, WORLD.cardH * CARD_PLANE.y), new MeshBasicMaterial({ map: tex, transparent: true, side: DoubleSide, depthWrite: false }))
         mesh.userData = { kind: 'task', id: t.id }
         mesh.rotation.order = 'YXZ'
@@ -364,7 +366,7 @@ export class SpatialScene {
       }
       if (n.key !== key) {
         const image = cardImage(t.imageUrl, () => { n!.key = ''; this.setContent(this.content) })
-        drawCard(n.tex.image as HTMLCanvasElement, { ...t, image, selected: this.selectedReal === t.taskId }, 1)
+        drawCard(n.tex.image as HTMLCanvasElement, { ...t, image, selected: this.selectedReal === t.taskId }, detail)
         n.tex.needsUpdate = true
         n.key = key
       }

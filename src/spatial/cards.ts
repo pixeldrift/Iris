@@ -249,6 +249,7 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
   g.shadowColor = LOOK.textGlow.color
   g.shadowBlur = LOOK.textGlow.blur
   g.textBaseline = 'middle'
+  const onPhoto = !!c.image
   g.font = `600 26px 'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif`
   const chipH = 26
   const hasBar = c.progress != null && c.progress < 100 && !c.done
@@ -260,6 +261,16 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
   // (a picture with no title is left without words: no "Untitled" laid over it)
   const lines = c.title || !(c.image || c.imageUrl) ? wrapTitle(g, c.title || 'Untitled', maxW, room) : []
   lines.forEach((ln, i) => {
+    if (onPhoto && !c.done) {
+      // over a picture the words get a wider, whiter halo (drawn first, under the words), so they stay readable on dark or busy photos
+      g.save()
+      g.shadowColor = 'rgba(255,255,255,0.95)'
+      g.shadowBlur = 14
+      g.fillStyle = 'rgba(255,255,255,0.9)'
+      g.fillText(ln, tx, top + LH / 2 + i * LH)
+      g.fillText(ln, tx, top + LH / 2 + i * LH)
+      g.restore()
+    }
     g.fillText(ln, tx, top + LH / 2 + i * LH)
     if (c.done) g.fillRect(tx, top + LH / 2 + i * LH, g.measureText(ln).width, 2.5)
   })

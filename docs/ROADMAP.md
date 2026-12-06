@@ -121,7 +121,7 @@ the synced items), but the shape of the work grows with users in four places:
 - **Kanban/Progress:** consider a similar strata paradigm (layers that blend, instead of hard columns).
 - **The one drag rule:** a grip on every draggable thing and a non-drag route to every drag.
 
-## 3c. Visual fixes to make (from testers)
+## 3c. Visual fixes (from testers; first pass done, see SHIPPED)
 - **3D Spatial parity:** the 3D wall looks different from flat Spatial and Pond cards, and some elements are distorted (check circles are not round, text and edges blur). It should look the same as the flat card, only in perspective. (Seen on an iPhone, 5G screenshot: stretched check circles, soft blurred titles.)
 - **Title legibility over photos:** task titles are hard to read on photo backgrounds in one view (3D Spatial?) and maybe others. Check every view that shows a photo behind or inside bubbles and cards (Pond and flat Spatial backdrops, photo bubbles and cards); likely a soft backing or text shadow, and a contrast check on the tinted photo.
 
