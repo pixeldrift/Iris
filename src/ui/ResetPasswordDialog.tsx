@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { authClient } from '../sync/auth'
+import { passwordProblem as weak } from '../core/password'
 import { MIN_PASSWORD } from '../sync/account'
 import { useStore } from '../state/store'
 import { Modal } from './dialogs'
@@ -63,7 +64,8 @@ export function ResetPasswordHost({ onDone }: { onDone: (email: string) => void 
     }
     setBusy(false)
   }
-  const ready = code.trim().length >= 4 && next.length >= MIN_PASSWORD && again === next
+  const ready = code.trim().length >= 4 && !weak(next) && again === next
+  const problem = next.length > 0 ? weak(next) : null
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!ready || busy) return
@@ -113,6 +115,7 @@ export function ResetPasswordHost({ onDone }: { onDone: (email: string) => void 
           <input className={`${field} text-center text-lg tracking-[0.3em]`} inputMode="numeric" autoComplete="one-time-code" aria-label="Code" placeholder="000000" autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\s/g, ''))} />
           <input className={field} type="password" aria-label="New password" placeholder={`New password (${MIN_PASSWORD} or more characters)`} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
           <input className={field} type="password" aria-label="Confirm new password" placeholder="Confirm new password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
+          {problem && <p className="-mt-1 px-1 text-xs text-danger-ink">{problem}</p>}
           {mismatch && <p className="-mt-1 px-1 text-xs text-danger-ink">The two don’t match.</p>}
           {error && (
             <p role="alert" className="rounded-xl bg-rose-soft/50 px-3 py-2 text-sm text-danger-ink">

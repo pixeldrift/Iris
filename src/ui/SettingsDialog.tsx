@@ -21,6 +21,7 @@ import { orderedViews, VIEWS } from './viewList'
 import { GripDots } from './shared'
 
 const useSettingsDialog = create<{ open: boolean }>(() => ({ open: false }))
+export const closeSettings = () => useSettingsDialog.setState({ open: false })
 export const openSettings = () => useSettingsDialog.setState({ open: true })
 const close = () => useSettingsDialog.setState({ open: false })
 

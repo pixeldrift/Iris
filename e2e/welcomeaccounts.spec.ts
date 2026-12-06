@@ -45,6 +45,7 @@ test.describe('the welcome screen', () => {
     await page.getByPlaceholder('Your name').fill('Welcomed')
     await page.getByPlaceholder('Email').fill(`welcome${Date.now()}@example.com`)
     await page.getByPlaceholder(/Password/).fill('hunter2hunter2')
+    if (await page.getByLabel('Confirm password').count()) await page.getByLabel('Confirm password').fill('hunter2hunter2')
     await page.getByRole('button', { name: 'Create account' }).click()
     await expect(page.locator('[aria-label^="Account"]')).toBeVisible()
     await page.evaluate(() => localStorage.removeItem('lilac-welcomed'))

@@ -48,6 +48,9 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([typ
  * behave like `Modal`: Tab and Shift+Tab stay inside, focus goes into the box when it opens (unless something inside already took it)
  * and back to where it was when it closes. `onEscape`, when given, closes it on Escape (boxes that handle Escape themselves leave it out).
  */
+/** The open boxes, oldest first: only the newest answers the keyboard (a box opened over another one, such as Change password over Settings, must not have Tab pulled back into the one underneath). */
+const openBoxes: object[] = []
+
 export function useDialogKeys(panel: React.RefObject<HTMLElement | null>, active: boolean, onEscape?: () => void) {
   const closer = useRef(onEscape)
   closer.current = onEscape // (a new function each render must not restart this: focus would jump)
@@ -58,7 +61,10 @@ export function useDialogKeys(panel: React.RefObject<HTMLElement | null>, active
   }, [active])
   useEffect(() => {
     if (!active) return
+    const me = {}
+    openBoxes.push(me)
     const onKey = (e: KeyboardEvent) => {
+      if (openBoxes[openBoxes.length - 1] !== me) return
       if (e.key === 'Escape' && closer.current) return e.stopPropagation(), closer.current()
       if (e.key !== 'Tab' || !panel.current) return
       const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null)
@@ -74,6 +80,7 @@ export function useDialogKeys(panel: React.RefObject<HTMLElement | null>, active
     // something inside may have taken focus itself (a field with autofocus): otherwise the box does, so a screen reader reads it out
     const t = window.setTimeout(() => panel.current && !panel.current.contains(document.activeElement) && panel.current.focus({ preventScroll: true }), 30)
     return () => {
+      openBoxes.splice(openBoxes.indexOf(me), 1)
       window.clearTimeout(t)
       window.removeEventListener('keydown', onKey, true)
       const back = was.current

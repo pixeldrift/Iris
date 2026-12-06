@@ -32,7 +32,8 @@ export async function deleteMyAccount(): Promise<void> {
   forgetAccountData()
 }
 
-export const MIN_PASSWORD = 8
+export { MIN_PASSWORD } from '../core/password'
+import { MIN_PASSWORD } from '../core/password'
 
 /** A refusal from the auth service (returned or thrown) as a sentence for the person, or null when it is not one we know. */
 function passwordProblem(err: { message?: string; code?: string } | null | undefined): string | null {
@@ -56,4 +57,10 @@ export async function changeMyPassword(current: string, next: string, signOutOth
     throw new Error(passwordProblem(e as { message?: string; code?: string }) ?? 'The password could not be changed. Try again.')
   }
   if (res?.error) throw new Error(passwordProblem(res.error) ?? 'The password could not be changed. Try again.')
+}
+
+/** After a password change, this device signs out too: the new password is proved by signing in with it. */
+export async function signOutHere(): Promise<void> {
+  await authClient.signOut().catch(() => undefined)
+  forgetAccountData()
 }

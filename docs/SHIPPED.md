@@ -53,3 +53,5 @@ What is still ahead is in [ROADMAP.md](ROADMAP.md).
 - **The rest:** list ordering ("My order"); the Progress view with editable stages; the calendar's endless month grid and day schedule; separate
   *Scheduled for* and *Deadline* dates with their own reminders; multi-select filters and the views/filters split; automatic urgency; the Timeline
   restyle; the pop game with Fun / Game / Delete modes, stats and a play limit; a tidier Settings.
+
+- **Password safety** (`src/core/password.ts`): sign-up, Change password and Forgot password refuse the most common and leaked passwords (a bundled list, with "P@ssw0rd" and "password2024!" counted as "password"), runs like 12345678 or qwerty, one repeated character, and the email in the password. Sign-up asks for the password twice. Changing a password signs this device out too (and optionally the others) and opens the sign-in box. Tab works in a box opened over another (only the newest box handles the keyboard). Checked in the browser only: Neon Auth's own rules are a service setting.

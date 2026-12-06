@@ -15,6 +15,7 @@ async function signUp(page: Page, name: string, email: string) {
   await page.getByPlaceholder('Your name').fill(name)
   await page.getByPlaceholder('Email').fill(email)
   await page.getByPlaceholder(/Password/).fill(password)
+  if (await page.getByLabel('Confirm password').count()) await page.getByLabel('Confirm password').fill(password)
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.locator('[aria-label^="Account"]')).toBeVisible()
 }

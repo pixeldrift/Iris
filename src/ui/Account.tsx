@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Tip } from './Tip'
 import { create } from 'zustand'
 import { accountsConfigured, authClient } from '../sync/auth'
+import { passwordProblem } from '../core/password'
 import { startConnect } from '../sync/connect'
 import { forgetAccountData, startSync, syncNow, useSync } from '../sync/engine'
 import { ConnectHost } from './ConnectDialogs'
@@ -69,6 +70,7 @@ function AuthDialog() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [again, setAgain] = useState('')
   const [error, setError] = useState('')
   const [canConfirm, setCanConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -77,11 +79,17 @@ function AuthDialog() {
       setError('')
       setCanConfirm(false)
       setPassword('')
+      setAgain('')
     }
   }, [open, mode])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (mode === 'up') {
+      const why = passwordProblem(password, { email, name })
+      if (why) return setError(why)
+      if (again !== password) return setError('The two passwords don’t match.')
+    }
     setBusy(true)
     setError('')
     try {
@@ -141,6 +149,7 @@ function AuthDialog() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        {mode === 'up' && <input className={field} type="password" required aria-label="Confirm password" placeholder="Confirm password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />}
         {mode === 'in' && (
           <p className="-mt-1 text-right text-xs">
             <button

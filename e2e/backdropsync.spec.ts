@@ -22,6 +22,7 @@ test('the background photo follows the person from one device to another', async
   await a.getByPlaceholder('Your name').fill('Pia Pond')
   await a.getByPlaceholder('Email').fill(email)
   await a.getByPlaceholder(/Password/).fill(password)
+  if (await a.getByLabel('Confirm password').count()) await a.getByLabel('Confirm password').fill(password)
   await a.getByRole('button', { name: 'Create account' }).click()
   await expect(a.locator('[aria-label^="Account"]')).toBeVisible()
 
@@ -38,6 +39,7 @@ test('the background photo follows the person from one device to another', async
   await expect(async () => {
     await d.getByPlaceholder('Email').fill(email)
     await d.getByPlaceholder('Password').fill(password)
+    if (await d.getByLabel('Confirm password').count()) await d.getByLabel('Confirm password').fill(password)
     await expect(d.getByPlaceholder('Password')).toHaveValue(password)
   }).toPass()
   await d.getByRole('button', { name: 'Sign in', exact: true }).click()
