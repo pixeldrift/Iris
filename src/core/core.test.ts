@@ -116,6 +116,13 @@ describe('tasks', () => {
     const sorted = sortTasks(tasks, 'flow', false)
     expect(weightOf(sorted[0])).toBeGreaterThanOrEqual(weightOf(sorted[1]))
   })
+  it('sorts by size, biggest first, with the unsized last either way', () => {
+    const base = tasks[0]
+    const make = (id: string, size: 'quick' | 'small' | 'medium' | 'big' | null) => ({ ...base, id, title: id, size })
+    const items = [make('none', null), make('q', 'quick'), make('b', 'big'), make('m', 'medium')]
+    expect(sortTasks(items, 'size', false).map((t) => t.id)).toEqual(['b', 'm', 'q', 'none'])
+    expect(sortTasks(items, 'size', true).map((t) => t.id)).toEqual(['q', 'm', 'b', 'none'])
+  })
   it('uses a secondary sort key before the alphabetical tiebreaker', () => {
     const base = tasks[0]
     const make = (id: string, title: string, due: string) => ({ ...base, id, title, due, importance: 0.7 })

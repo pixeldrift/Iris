@@ -231,7 +231,7 @@ export type Scope =
 
 export type ViewId = 'pond' | 'list' | 'board' | 'priority' | 'gravity' | 'calendar' | 'timeline' | 'overview' | 'spatial'
 
-export type SortKey = 'flow' | 'due' | 'created' | 'title' | 'importance' | 'urgency' | 'group' | 'manual'
+export type SortKey = 'flow' | 'due' | 'created' | 'title' | 'importance' | 'urgency' | 'size' | 'group' | 'manual'
 
 /** How the pond clusters its bubbles. `free` keeps your own placement. */
 export type PondGroup = 'free' | 'folder' | 'due' | 'kind' | 'person'

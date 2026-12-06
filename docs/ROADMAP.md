@@ -115,7 +115,7 @@ the synced items), but the shape of the work grows with users in four places:
    - **Also:** gets a step in the welcome tour and a tip, and works on the demo data.
 
 ## 3b. Task size: next steps after Gravity
-- **List view:** sort by size, and dragging a row to a new place also sets its size.
+- **List view:** sort by size and drag-to-set-size are done (see SHIPPED).
 - **One multi-select everywhere:** a Select button in the same place in every view, tap to toggle, a lasso on the canvas views, a bottom action bar, and dragging one selected item carries the rest. Gravity has none yet.
 - **Sorting to consider:** let Pond and Priority bubble sizes optionally reflect task size.
 - **Kanban/Progress:** consider a similar strata paradigm (layers that blend, instead of hard columns).

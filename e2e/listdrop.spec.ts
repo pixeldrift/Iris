@@ -51,3 +51,43 @@ test('every row has a handle to drag it by, and in a priority sort dropping a ro
   expect(await importanceOf(before[0])).toBeCloseTo(top, 6)
   await expect(page.getByText(/Importance is now \d+%/)).toBeVisible()
 })
+
+test('sorted by size, dropping a row among others gives it their size', async ({ page }) => {
+  await open(page)
+  await goto(page, 'List')
+  await page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem('lilac-v1')!)
+    const ts = raw.state.tasks as { size?: string | null }[]
+    ts.forEach((t, i) => (t.size = i < 3 ? 'big' : 'quick'))
+    raw.state.settings.sortKey = 'size'
+    raw.state.settings.sortDesc = false
+    localStorage.setItem('lilac-v1', JSON.stringify(raw))
+  })
+  await page.reload()
+  const rows = page.locator('[data-card-id]')
+  await rows.nth(4).waitFor()
+  const ids = () => rows.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.cardId!))
+  const sizeOf = (id: string) => page.evaluate((i) => JSON.parse(localStorage.getItem('lilac-v1')!).state.tasks.find((t: { id: string }) => t.id === i).size as string, id)
+  const before = await ids()
+  // the first quick one that is on screen (the bigs come first)
+  let moving = ''
+  for (const id of before) {
+    if ((await sizeOf(id)) !== 'quick') continue
+    const bb = await page.locator(`[data-card-id="${id}"]`).boundingBox()
+    if (bb && bb.y > 0 && bb.y + bb.height < 880) {
+      moving = id
+      break
+    }
+  }
+  expect(moving).not.toBe('')
+  expect(await sizeOf(moving)).toBe('quick')
+  const g = (await page.locator(`[data-card-id="${moving}"] [data-grip]`).boundingBox())!
+  const first = (await rows.nth(1).boundingBox())!
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(g.x + g.width / 2, g.y - 12, { steps: 3 })
+  await page.mouse.move(g.x + g.width / 2, first.y + 4, { steps: 12 })
+  await page.mouse.up()
+  await expect.poll(() => sizeOf(moving)).toBe('big')
+  await expect(page.getByText('Size is now big.')).toBeVisible()
+})

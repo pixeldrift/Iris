@@ -378,6 +378,17 @@ export const createTasksSlice = (set: SetState, get: GetState): TasksSlice => ({
               get().showToast(plan.urgency !== undefined ? `Importance is now ${Math.round(plan.importance * 100)}% and urgency ${Math.round(plan.urgency * 100)}%.` : `Importance is now ${Math.round(plan.importance * 100)}%.`)
               return true
             }
+            // sorted by size: the drop sets the size, to that of the item just above where it landed (or just below, at the very top)
+            if (key === 'size') {
+              const others = hint.ids.map((id) => s.tasks.find((x) => x.id === id)).filter((x): x is Task => !!x && x.id !== taskId)
+              const at = Math.max(0, Math.min(others.length, hint.index))
+              const near = others[at - 1] ?? others[at]
+              const size = near ? (near.size ?? null) : t.size ?? null
+              s.updateTask(taskId, { size })
+              achievementEvent('reordered')
+              get().showToast(size ? `Size is now ${size}.` : 'Size cleared.')
+              return true
+            }
             const order = hint.ids.filter((id) => id !== taskId)
             const at = Math.max(0, Math.min(order.length, hint.index))
             const merged = [...order.slice(0, at), taskId, ...order.slice(at)]

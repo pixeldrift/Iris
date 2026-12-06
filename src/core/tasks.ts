@@ -114,6 +114,8 @@ const byDue = (a: Task, b: Task) => (a.due ?? a.day ?? '9999').localeCompare(b.d
 /** Priorities that differ by less than a hundredth of a percent are the same (so a number worked out by hand ties with the one it was matched to). */
 const same = (v: number) => Math.round(v * 1e4)
 
+const SIZE_RANK = { quick: 0, small: 1, medium: 2, big: 3 } as const
+
 export function sortTasks(tasks: Task[], key: SortKey, desc: boolean, folders: Folder[] = [], secondaryKey: SortKey | null = null): Task[] {
   const dir = desc ? -1 : 1
   const compareKey = (a: Task, b: Task, sortKey: SortKey): number => {
@@ -125,6 +127,14 @@ export function sortTasks(tasks: Task[], key: SortKey, desc: boolean, folders: F
       if (groupA !== null && groupB === null) return -1
       return (groupA ?? '').localeCompare(groupB ?? '') * dir
     }
+    if (sortKey === 'size') {
+      // the biggest first (Reversed: the quickest first); what has no size yet stays at the end either way
+      const ra = a.size ? SIZE_RANK[a.size] : -1
+      const rb = b.size ? SIZE_RANK[b.size] : -1
+      if (ra < 0 && rb >= 0) return 1
+      if (ra >= 0 && rb < 0) return -1
+      return (rb - ra) * dir
+    }
     if (sortKey === 'manual') {
       // Placed items follow their rank; unplaced items fall back to priority.
       if (a.rank != null && b.rank != null) return (a.rank - b.rank) * dir
@@ -132,7 +142,7 @@ export function sortTasks(tasks: Task[], key: SortKey, desc: boolean, folders: F
       if (b.rank != null) return 1 * dir
       return (weightOf(b) - weightOf(a)) * dir
     }
-    const cmp: Record<Exclude<SortKey, 'group' | 'manual'>, (a: Task, b: Task) => number> = {
+    const cmp: Record<Exclude<SortKey, 'group' | 'manual' | 'size'>, (a: Task, b: Task) => number> = {
       flow: (a, b) => same(weightOf(b)) - same(weightOf(a)),
       due: byDue,
       created: (a, b) => a.createdAt - b.createdAt,

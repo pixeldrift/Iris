@@ -25,6 +25,7 @@ const SORTS: { id: SortKey; label: string }[] = [
   { id: 'flow', label: 'Priority' },
   { id: 'importance', label: 'Importance' },
   { id: 'urgency', label: 'Urgency' },
+  { id: 'size', label: 'Size' },
   { id: 'due', label: 'Due date' },
   { id: 'created', label: 'Newest' },
   { id: 'title', label: 'A → Z' },
