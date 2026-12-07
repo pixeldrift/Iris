@@ -518,7 +518,10 @@ export function Pond() {
       // each group's bubbles are packed snugly by their real sizes (so no odd gaps); clusters sit far enough apart never to touch
       const rOf = new Map(visible.map((t) => [t.id, radius(t)]))
       const packs = groups.map((g) => packCircles(g.taskIds.map((id) => rOf.get(id) ?? avgR)))
-      const blob = (gi: number) => (groups[gi].taskIds.length ? packs[gi].R + 6 : avgR)
+      // the group's name is part of its size: with nothing in it the title (and a little padding) is all there is, and a name wider than its bubbles still
+      // keeps its neighbours off (about 16px a letter in the title's face, plus its flower and + button)
+      const nameW = (gi: number) => 104 + 16 * groups[gi].label.length
+      const blob = (gi: number) => (groups[gi].taskIds.length ? Math.max(packs[gi].R + 6, nameW(gi) / 2) : Math.hypot(nameW(gi) / 2, 34) + 12)
       const centers = layoutClusters(groups.map((_, gi) => blob(gi)), w / h, 30, 62)
       groups.forEach((g, gi) => {
         const cx = w / 2 + centers[gi].x

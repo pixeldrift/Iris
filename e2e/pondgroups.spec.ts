@@ -20,6 +20,26 @@ test.describe('groups in the pond', () => {
     await expect(page.locator('.pond-label').filter({ hasText: 'Empty one' })).toBeVisible()
   })
 
+  test('groups with nothing in them keep apart: their titles never overlap', async ({ page }) => {
+    // every task removed: each group is just its title
+    await page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem('lilac-v1')!)
+      raw.state.tasks = []
+      localStorage.setItem('lilac-v1', JSON.stringify(raw))
+    })
+    await page.reload()
+    await page.getByRole('radiogroup', { name: 'Gather by' }).getByRole('radio', { name: 'Group' }).click()
+    await page.waitForTimeout(1200)
+    const boxes = await page.locator('.pond-label').evaluateAll((els) => els.map((e) => { const r = e.firstElementChild!.getBoundingClientRect(); return { t: e.textContent ?? '', l: r.left, r: r.right, tp: r.top, b: r.bottom } }))
+    expect(boxes.length).toBeGreaterThan(3)
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i]
+        const b = boxes[j]
+        expect(a.l < b.r && b.l < a.r && a.tp < b.b && b.tp < a.b, `${a.t} / ${b.t}`).toBe(false)
+      }
+  })
+
   test('a switch in settings hides the names of empty groups, and shows them again', async ({ page }) => {
     await page.getByText('Groups', { exact: true }).locator('xpath=ancestor::*[self::header or self::div][1]').getByRole('button').last().click()
     await page.getByLabel('Group name').fill('Nothing yet')
