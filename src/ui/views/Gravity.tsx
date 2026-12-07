@@ -12,7 +12,6 @@ import { openCompose } from '../NewTask'
 import { BubbleChrome } from '../BubbleChrome'
 import { targetAt, useDnd } from '../dnd'
 import { HOLD_MS, HOLD_SLOP } from '../holdRule'
-import { GroupDots } from '../shared'
 import { colorVars, useExtraHues } from '../taskColor'
 import { TitleFit } from '../TitleFit'
 import { useLeaveClass, useVisibleTasks } from '../useVisible'
@@ -178,7 +177,6 @@ const Bub = memo(function Bub({ task, r, hue, start, api }: { task: Task; r: num
         >
           {!!task.title && <TitleFit text={task.title} font="calc(var(--r) * 0.26 * 1px)" lineHeight={1.1} />}
           <BubbleChrome task={task} r={r} minExtras={36} floor={58} />
-          {r >= 40 && <GroupDots task={task} className="pointer-events-none absolute bottom-[8%] left-1/2 -translate-x-1/2" />}
         </div>
       </div>
     </div>

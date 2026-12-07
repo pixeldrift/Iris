@@ -12,7 +12,6 @@ import { ZoomControl } from '../ZoomControl'
 import { useLeaveClass, useVisibleTasks } from '../useVisible'
 import { groupLook } from '../../core/looks'
 import { colorVars, useExtraHues } from '../taskColor'
-import { GroupDots } from '../shared'
 
 const QUADS = [
   { label: 'Tend now', sub: 'urgent & important', cls: '', edge: 'right-3 top-2 items-end text-right md:right-4 md:top-2.5', hue: 345 },
@@ -74,7 +73,6 @@ const Bub = memo(function Bub({ task, r, hue, start, api }: { task: Task; r: num
             <TitleFit text={task.title} font="calc(var(--r) * 0.26 * 1px)" lineHeight={1.1} />
           )}
           {<BubbleChrome task={task} r={r} minExtras={36} floor={58} />}
-          {r >= 26 && <GroupDots task={task} className="pointer-events-none absolute bottom-[8%] left-1/2 -translate-x-1/2" />}
         </div>
       </div>
     </div>

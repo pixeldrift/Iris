@@ -7,7 +7,7 @@ import { realId } from '../../core/instances'
 import { useStore } from '../../state/store'
 import { BubbleChrome } from '../BubbleChrome'
 import { TitleFit } from '../TitleFit'
-import { DueChip, GroupDots } from '../shared'
+import { DueChip } from '../shared'
 import { colorVars, useExtraHues } from '../taskColor'
 import { useFloatDrag } from '../useFloatDrag'
 import { useLeaveClass } from '../useVisible'
@@ -127,7 +127,6 @@ export const Lily = memo(function Lily({ task: placed, r, api, start, match }: {
                 </span>
               )}
               <BubbleChrome task={task} r={r} hideImageOnlyCheckbox />
-              <GroupDots task={task} className="pointer-events-none absolute bottom-[9%] left-1/2 -translate-x-1/2" />
             </div>
           </div>
         </div>
