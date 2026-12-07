@@ -128,6 +128,14 @@ export const IconTrash = (p: P) => (
     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
   </Svg>
 )
+/** Three dots in a row: "more" (a small menu of actions for this row). */
+export const IconMore = (p: P) => (
+  <Svg {...p}>
+    <circle cx="5.5" cy="12" r="1.4" fill="currentColor" />
+    <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+    <circle cx="18.5" cy="12" r="1.4" fill="currentColor" />
+  </Svg>
+)
 export const IconPencil = (p: P) => (
   <Svg {...p}>
     <path d="M4 20h4L19 9l-4-4L4 16v4Z" />

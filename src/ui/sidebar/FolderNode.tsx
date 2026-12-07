@@ -11,9 +11,9 @@ import { Flower } from '../Flower'
 import { Popover } from '../Popover'
 import { lifter } from '../lift'
 import { openCompose } from '../NewTask'
-import { CountBubble, GripHandle } from '../shared'
+import { CountText, GripHandle } from '../shared'
 import { Tip } from '../Tip'
-import { IconPencil, IconPerson, IconPlus, IconTrash } from '../icons'
+import { IconMore, IconPencil, IconPerson, IconPlus, IconTrash } from '../icons'
 
 import { Disclosure, Gap, rowBase } from './parts'
 import { slotFor, useFolderSlot } from './folderSlot'
@@ -32,7 +32,7 @@ export interface NodeProps {
   onAdd: (parent: string) => void
 }
 
-/** The count bubble doubles as the group's little menu: click or tap it. */
+/** A group's own button for its little menu (add, share, rename, delete) and its count (plain text, in the same column as every other row's): add, share, rename, delete. */
 export function GroupMenu({ n, name, actions }: { n: number; name: string; actions: { label: string; icon: React.ReactNode; run: () => void }[] }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLSpanElement>(null)
@@ -47,12 +47,14 @@ export function GroupMenu({ n, name, actions }: { n: number; name: string; actio
           }}
           aria-haspopup="menu"
           aria-expanded={open}
-          aria-label={`${name}: ${n} ${n === 1 ? 'item' : 'items'}. Open menu`}
-          className="rounded-full transition hover:scale-105"
+          aria-label={`${name}: ${n} ${n === 1 ? 'item' : 'items'}. More actions`}
+          title="More: add, share, rename, delete"
+          className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-ink-soft transition hover:bg-white/70 hover:text-lilac-700"
         >
-          <CountBubble n={n} />
+          <IconMore size={16} />
         </button>
       </span>
+      <CountText n={n} />
       <Popover open={open} onClose={() => setOpen(false)} anchor={ref} align="end" className="!min-w-0 !p-1">
         <div className="flex items-center gap-0.5">
           {/* the everyday action sits under the thumb (right); delete is furthest away */}
@@ -65,7 +67,7 @@ export function GroupMenu({ n, name, actions }: { n: number; name: string; actio
                 setOpen(false)
                 a.run()
               }}
-              className={`grid h-9 w-9 place-items-center rounded-xl text-ink-soft transition hover:bg-lilac-100/80 ${a.label === 'Delete' ? 'hover:text-danger-deep' : 'hover:text-lilac-700'}`}
+              className={`grid h-9 w-9 place-items-center rounded-xl transition ${a.label === 'Delete' ? 'text-danger-ink hover:bg-rose-soft/70 hover:text-danger-deep' : 'text-ink-soft hover:bg-lilac-100/80 hover:text-lilac-700'}`}
             >
               {a.icon}
             </button>

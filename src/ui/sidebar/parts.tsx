@@ -1,5 +1,5 @@
 import { SPRING } from '../lift'
-import { CountBubble } from '../shared'
+import { CountText } from '../shared'
 import { IconChevronDown } from '../icons'
 
 
@@ -8,7 +8,7 @@ export const rowBase =
 
 export function Count({ n, hideZero = false }: { n: number; hideZero?: boolean }) {
   if (!n && hideZero) return null
-  return <CountBubble n={n} className="ml-auto" />
+  return <CountText n={n} className="ml-auto" />
 }
 
 /** The app's disclosure arrow: a soft V that turns to point right when closed. */

@@ -5,8 +5,8 @@ test.describe('people in the sidebar and the address book', () => {
   test.use({ viewport: { width: 1200, height: 1400 } })
   test.beforeEach(({ page }) => open(page))
 
-  test('every count bubble ends in one column, grips or not', async ({ page }) => {
-    const rights = await page.locator('aside, nav').locator('span.rounded-full.tabular-nums').evaluateAll((els) =>
+  test('every count ends in one column, grips or not', async ({ page }) => {
+    const rights = await page.locator('aside, nav').locator('span.tabular-nums').evaluateAll((els) =>
       els.filter((e) => /^\d+$/.test(e.textContent ?? '') && (e as HTMLElement).offsetParent).map((e) => Math.round(e.getBoundingClientRect().right)),
     )
     expect(rights.length).toBeGreaterThan(4)

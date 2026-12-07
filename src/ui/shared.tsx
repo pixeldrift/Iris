@@ -36,6 +36,11 @@ export function CountBubble({ n, className = '' }: { n: number; className?: stri
   )
 }
 
+/** A count in the menu: plain digits, not a bubble (a bubble looks like a button). */
+export function CountText({ n, className = '' }: { n: number; className?: string }) {
+  return <span className={`shrink-0 text-[0.72rem] tabular-nums leading-none text-ink-faint ${className}`}>{n}</span>
+}
+
 export const KINDS = [
   { id: 'task', label: 'Task', hint: 'Something to get done.' },
   { id: 'event', label: 'Event', hint: 'Happens at a set time or place.' },

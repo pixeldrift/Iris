@@ -6,7 +6,7 @@ test.describe('the sidebar', () => {
   test.use({ viewport: { width: 1200, height: 1400 } })
   test.beforeEach(({ page }) => open(page))
 
-  test('the count bubble opens add / rename / delete, and rename can be undone', async ({ page }) => {
+  test('the more button opens add / rename / delete, and rename can be undone', async ({ page }) => {
     const row = page.locator('[data-folder-row]').first()
     await row.locator('button[aria-haspopup=menu]').click()
     await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeVisible()
