@@ -56,6 +56,14 @@ export const IconPerson = (p: P) => (
     <path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" />
   </Svg>
 )
+/** A person with a small plus: add someone (here, to a group, which shares it with them). */
+export const IconPersonAdd = (p: P) => (
+  <Svg {...p}>
+    <circle cx="10" cy="8.5" r="3.4" />
+    <path d="M3.5 20c.7-3.5 3.2-5.3 6.5-5.3 1.2 0 2.3.2 3.2.7" />
+    <path d="M18 13.5v6M15 16.5h6" />
+  </Svg>
+)
 /** Settings: three sliders. (Kept the old name; it is no longer a gear.) */
 export const IconGear = (p: P) => (
   <Svg {...p}>

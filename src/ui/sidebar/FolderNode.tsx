@@ -13,7 +13,7 @@ import { lifter } from '../lift'
 import { openCompose } from '../NewTask'
 import { CountText, GripHandle } from '../shared'
 import { Tip } from '../Tip'
-import { IconMore, IconPencil, IconPerson, IconPlus, IconTrash } from '../icons'
+import { IconMore, IconPencil, IconPerson, IconPersonAdd, IconPlus, IconTrash } from '../icons'
 
 import { Disclosure, Gap, rowBase } from './parts'
 import { slotFor, useFolderSlot } from './folderSlot'
@@ -33,8 +33,9 @@ export interface NodeProps {
 }
 
 /** A group's own button for its little menu (add, share, rename, delete) and its count (plain text, in the same column as every other row's): add, share, rename, delete. */
-export function GroupMenu({ n, name, actions }: { n: number; name: string; actions: { label: string; icon: React.ReactNode; run: () => void }[] }) {
+export function GroupMenu({ n, name, actions, onOpenChange }: { n: number; name: string; actions: { label: string; icon: React.ReactNode; run: () => void }[]; /** So the row can light up while its menu is open: the actions are for this one. */ onOpenChange?: (open: boolean) => void }) {
   const [open, setOpen] = useState(false)
+  useEffect(() => onOpenChange?.(open), [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const ref = useRef<HTMLSpanElement>(null)
   return (
     <>
@@ -93,6 +94,7 @@ export function FolderNode(props: NodeProps) {
   const rowRef = useRef<HTMLDivElement>(null)
   const flowerRef = useRef<HTMLSpanElement>(null)
   const [options, setOptions] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const { over, active: dragging, props: dropProps } = useDropTarget(`folder:${folder.id}`)
   const dragPayload = useDnd((s) => s.drag?.payload)
   const isSelfDrag = dragPayload?.type === 'folder' && dragPayload.id === folder.id
@@ -162,7 +164,7 @@ export function FolderNode(props: NodeProps) {
 
   const actions = [
     { label: 'Add', icon: <IconPlus size={14} />, run: () => openCompose(null, { folderIds: [folder.id] }) },
-    ...(accountsConfigured ? [{ label: folder.workspaceId ? 'Sharing' : 'Share', icon: <IconPerson size={14} />, run: () => openShareDialog(folder.id) }] : []),
+    ...(accountsConfigured ? [{ label: folder.workspaceId ? 'Sharing' : 'Share', icon: <IconPersonAdd size={14} />, run: () => openShareDialog(folder.id) }] : []),
     { label: 'Rename', icon: <IconPencil size={14} />, run: () => (window.matchMedia('(hover: hover)').matches ? setEditing(folder.id) : setOptions(true)) },
     {
       label: 'Delete',
@@ -195,7 +197,7 @@ export function FolderNode(props: NodeProps) {
         onDoubleClick={() => (window.matchMedia('(hover: hover)').matches ? setEditing(folder.id) : setOptions(true))}
         className={`${rowBase} cursor-pointer ${active ? 'bg-white/70 font-medium text-lilac-700' : 'hover:bg-white/45'} ${
           (over && dragIsTask && !isSelfDrag) || intoMe ? 'scale-[1.02] bg-lilac-200/80 ring-2 ring-lilac-400/60' : parentMe ? 'bg-lilac-100/60 ring-1 ring-lilac-300/70' : ''
-        } ${isSelfDrag ? 'opacity-40' : ''} ${dragging && !over ? 'ring-1 ring-lilac-300/40' : ''}`}
+        } ${menuOpen || options ? 'bg-lilac-100/90 ring-2 ring-lilac-400/70' : ''} ${isSelfDrag ? 'opacity-40' : ''} ${dragging && !over ? 'ring-1 ring-lilac-300/40' : ''}`}
         // a child's box is shorter, not just its text pushed over: it keeps its right edge and starts further in
         style={{ marginLeft: `${depth * 0.95}rem`, width: `calc(100% - ${depth * 0.95}rem)` }}
       >
@@ -268,7 +270,7 @@ export function FolderNode(props: NodeProps) {
             <Disclosure open={isOpen} size={14} />
           </button>
         )}
-        <GroupMenu n={count(folder.id)} name={folder.name} actions={actions} />
+        <GroupMenu n={count(folder.id)} name={folder.name} actions={actions} onOpenChange={setMenuOpen} />
         <GripHandle compact label="Drag to move or nest" onPointerDown={(e, handle) => editing !== folder.id && onPointerDown(e, handle)} />
       </div>
       <Gap open={slotHere !== null} indent={slotHere?.depth ?? 0} line />

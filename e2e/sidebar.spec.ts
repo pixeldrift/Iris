@@ -10,6 +10,7 @@ test.describe('the sidebar', () => {
     const row = page.locator('[data-folder-row]').first()
     await row.locator('button[aria-haspopup=menu]').click()
     await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeVisible()
+    await expect(row).toHaveClass(/ring-lilac-400/) // the group the menu is about is lit while it is open
     await page.getByRole('button', { name: 'Rename' }).click()
     await page.keyboard.type('Zed')
     await page.keyboard.press('Enter')

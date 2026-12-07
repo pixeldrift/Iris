@@ -6,7 +6,7 @@ import { confirmDeleteFolder } from './confirmDelete'
 import { deleteGroup } from '../../sync/share'
 import { FLOWER_SHAPES, Flower } from '../Flower'
 import { Popover } from '../Popover'
-import { IconCheck, IconPerson, IconPlus, IconTrash } from '../icons'
+import { IconCheck, IconPersonAdd, IconPlus, IconTrash } from '../icons'
 import { openShareDialog } from '../ShareDialog'
 import { accountsConfigured } from '../../sync/auth'
 
@@ -60,7 +60,7 @@ export function FolderOptions({
               }}
               className="ml-2 flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm text-lilac-700 transition hover:bg-lilac-100/80"
             >
-              <IconPerson size={14} /> {folder.workspaceId ? 'Sharing' : 'Share'}
+              <IconPersonAdd size={14} /> {folder.workspaceId ? 'Sharing' : 'Share'}
             </button>
           )}
           <button
