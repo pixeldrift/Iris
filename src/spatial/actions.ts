@@ -9,6 +9,8 @@ import { useSpatial } from './store'
 
 /** A task dropped into another group joins it (and leaves the one it was in). 'none' takes it out of its group. */
 export function retagTask(key: string, clusterId: string) {
+  // a box named for a person or a day is a way of looking, not a group: nothing is re-filed by moving a card in or out of it
+  if (/^(person|day):/.test(clusterId) || /^(person|day):/.test(groupOfKey(key) ?? '')) return
   const st = useStore.getState()
   const id = realId(key)
   const from = groupOfKey(key)
@@ -57,7 +59,7 @@ export function dropOutside(kind: 'task' | 'group', id: string, x: number, y: nu
 
 /** Tapping blank space inside a group: the new-item box opens with that group already on it (as in the pond). Unsorted has no group to add. */
 export function addInGroup(id: string) {
-  openCompose(null, id === 'none' ? null : { folderIds: [id] })
+  openCompose(null, id === 'none' || id.startsWith('day:') ? null : id.startsWith('person:') ? { personIds: [id.slice(7)] } : { folderIds: [id] })
 }
 
 /** A tap on empty wall: the new-item box opens, and what is made is left there, in no group (a loose card at that spot). */

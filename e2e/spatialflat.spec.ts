@@ -15,6 +15,21 @@ const layout = (page: import('@playwright/test').Page) => page.evaluate(() => JS
 test.describe('the flat Space view', () => {
   test.use({ viewport: { width: 1300, height: 900 } })
 
+  test('a person or a day is shown in a box named for it, as a group is', async ({ page }) => {
+    await enter(page)
+    const hubs = () => page.locator('[data-hub]').allTextContents()
+    await page.locator('aside').getByText('Grandma Rose', { exact: true }).first().click()
+    await page.waitForTimeout(800)
+    expect((await hubs()).join('|')).toContain('Grandma Rose')
+    await expect(page.locator('[data-task]').first()).toBeVisible()
+    await page.locator('aside').getByText('Everything', { exact: true }).first().click()
+    await page.waitForTimeout(500)
+    await page.locator('aside [data-drop^="day:"]').first().click()
+    await page.waitForTimeout(800)
+    expect(await hubs()).toHaveLength(1) // one box, named for the day
+    await expect(page.locator('[data-task]').first()).toBeVisible()
+  })
+
   test('the view is described as Wall, and the fold arrows are big enough to hit', async ({ page }) => {
     await enter(page)
     await expect(page.locator('button', { hasText: /^Spatial/ }).first()).toContainText('Wall')

@@ -198,7 +198,7 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
   // the check: an inset circle (a well), filled in the group's colour when ticked
   // (pinned at the top, level with the title's first line: every card is the same height, and nothing is centred on what is below)
   const PAD = 12
-  const LH = 28
+  const LH = 34 // (20px a line in the flat view, at this scale)
   const cx = x + 40
   const cy = y + PAD + LH / 2
   const cr = 19
@@ -250,7 +250,8 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
   g.shadowBlur = LOOK.textGlow.blur
   g.textBaseline = 'middle'
   const onPhoto = !!c.image
-  g.font = `600 26px 'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif`
+  // the same face and weight as a card's title in the flat view (14px there, in a card 212px wide; this card is 368 wide, so 24px)
+  g.font = `400 24px ui-rounded,'SF Pro Rounded','Nunito',system-ui,-apple-system,'Segoe UI',sans-serif`
   const chipH = 26
   const hasBar = c.progress != null && c.progress < 100 && !c.done
   const bottom = y + h - PAD - (hasBar ? 8 : 0)
