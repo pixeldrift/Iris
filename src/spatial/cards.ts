@@ -243,7 +243,7 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
   // the words start at the top, beside the check, and wrap onto whatever room is left: the date chip (if there is one) sits at the bottom of the
   // card and the progress bar under it, so a card with neither has the title all the way down. Every card is the same height.
   const tx = cx + cr + 16
-  const maxW = x + w - 18 - tx - (c.tally && c.tally.done < c.tally.total && !c.done ? 104 : 0)
+  const maxW = x + w - 18 - tx
   g.fillStyle = c.done ? 'rgba(80,70,100,0.7)' : TOKENS['--color-ink']
   // a little white glow around the words, as on every other item
   g.shadowColor = LOOK.textGlow.color
@@ -256,7 +256,8 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
   const hasBar = c.progress != null && c.progress < 100 && !c.done
   const bottom = y + h - PAD - (hasBar ? 8 : 0)
   const chipTop = bottom - chipH
-  const limit = c.due ? chipTop - 4 : bottom
+  const counting = !!c.tally && c.tally.done < c.tally.total && !c.done
+  const limit = c.due || counting ? chipTop - 4 : bottom
   const top = y + PAD
   const room = Math.max(1, Math.floor((limit - top) / LH))
   // (a picture with no title is left without words: no "Untitled" laid over it)
@@ -275,36 +276,73 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
     g.fillText(ln, tx, top + LH / 2 + i * LH)
     if (c.done) g.fillRect(tx, top + LH / 2 + i * LH, g.measureText(ln).width, 2.5)
   })
+  g.shadowColor = 'transparent'
+  g.shadowBlur = 0
+  // the bottom row reads as in the flat card, left to right: the count and its plus, the date chip, and (at the right) the other groups' dots
+  let rowX = tx
+  if (counting) {
+    const py = chipTop + chipH / 2
+    const bw = 34 // (the flat card's 20px button, at this card's scale)
+    const tot = `/${c.tally!.total}`
+    g.textBaseline = 'middle'
+    g.fillStyle = TOKENS['--color-ink']
+    g.font = "700 22px ui-rounded,'SF Pro Rounded',system-ui,sans-serif"
+    const dw = g.measureText(String(c.tally!.done)).width
+    g.fillText(String(c.tally!.done), rowX, py + 1)
+    g.font = "400 19px ui-rounded,'SF Pro Rounded',system-ui,sans-serif"
+    g.fillText(tot, rowX + dw, py + 1)
+    const bx = rowX + dw + g.measureText(tot).width + 8
+    roundRect(g, bx, py - bw / 2, bw, bw, bw / 2)
+    g.fillStyle = 'rgba(139,105,190,0.94)'
+    g.fill()
+    // a plus drawn from two strokes, so it is centred exactly (a glyph sits high or low in its box)
+    const px = bx + bw / 2
+    g.beginPath()
+    g.moveTo(px - 8, py)
+    g.lineTo(px + 8, py)
+    g.moveTo(px, py - 8)
+    g.lineTo(px, py + 8)
+    g.lineWidth = 3.5
+    g.lineCap = 'round'
+    g.strokeStyle = '#fff'
+    g.stroke()
+    rowX = bx + bw + 10
+  }
   if (c.due) {
-    g.shadowColor = 'transparent'
-    g.shadowBlur = 0
     g.font = `600 19px ui-rounded,'SF Pro Rounded',system-ui,sans-serif`
     g.textBaseline = 'middle'
-    const chipW = Math.min(g.measureText(c.due).width + 20, x + w - 18 - tx)
+    const chipW = Math.min(g.measureText(c.due).width + 20, x + w - 18 - rowX)
     const py = chipTop + chipH / 2
-    roundRect(g, tx, chipTop, chipW, chipH, chipH / 2)
+    roundRect(g, rowX, chipTop, chipW, chipH, chipH / 2)
     // the same three tones as the chip everywhere else: today, late, a later day
     const tone = CHIP[c.dueTone ?? 'later']
     g.fillStyle = tone.fill
     g.fill()
     g.fillStyle = tone.ink
-    g.fillText(c.due, tx + 10, py + 1)
+    g.fillText(c.due, rowX + 10, py + 1)
   }
   g.shadowColor = 'transparent'
   g.shadowBlur = 0
   if (c.progress != null && c.progress < 100 && !c.done) {
-    const bw = x + w - 22 - tx - (c.tally && c.tally.done < c.tally.total ? 104 : 0)
-    roundRect(g, tx, y + h - 14, bw, 6, 3)
+    // the bar runs the card's full width, close to the bottom edge, as in the flat card (an outlined track in a pale fill)
+    const bx = x + 21
+    const bw = w - 42
+    roundRect(g, bx, y + h - 14, bw, 6, 3)
     g.fillStyle = 'rgba(255,255,255,0.8)'
     g.fill()
-    roundRect(g, tx, y + h - 14, (bw * c.progress) / 100, 6, 3)
-    g.fillStyle = hsl(c.hue, 60, 62, 1)
-    g.fill()
+    g.lineWidth = 1.5
+    g.strokeStyle = hsl(c.hue, 50, 66, 0.55)
+    g.stroke()
+    if (c.progress > 0) {
+      roundRect(g, bx, y + h - 14, Math.max(6, (bw * c.progress) / 100), 6, 3)
+      g.fillStyle = hsl(c.hue, 60, 62, 1)
+      g.fill()
+    }
   }
   // a little dot for each of its other groups (up to four), bottom right
   const extra = (c.extras ?? []).slice(0, 4)
   if (extra.length) {
-    const right = x + w - 26 - (c.tally && c.tally.done < c.tally.total && !c.done ? 104 : 0)
+    const right = x + w - 26
     extra.forEach((eh, i) => {
       const cx2 = right - i * 17
       const cy2 = y + h - 21
@@ -322,38 +360,6 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
       g.fillStyle = eh < 0 ? 'hsl(0,0%,66%)' : hsl(eh, 62, 62, 1)
       g.fill()
     })
-  }
-  if (c.tally && c.tally.done < c.tally.total && !c.done) {
-    const bw = 24
-    const bh = 24
-    const bx = x + w - bw - 16
-    const by = y + h - bh - 10
-    roundRect(g, bx, by, bw, bh, 12)
-    g.fillStyle = 'rgba(139,105,190,0.94)'
-    g.fill()
-    // a plus drawn from two strokes, so it is centred exactly (a glyph sits high or low in its box)
-    const px = bx + bw / 2
-    const py = by + bh / 2
-    g.beginPath()
-    g.moveTo(px - 6, py)
-    g.lineTo(px + 6, py)
-    g.moveTo(px, py - 6)
-    g.lineTo(px, py + 6)
-    g.lineWidth = 3
-    g.lineCap = 'round'
-    g.strokeStyle = '#fff'
-    g.stroke()
-    // "done/total" to the left of the plus, the done number a little larger and bold
-    g.textBaseline = 'middle'
-    g.fillStyle = TOKENS['--color-ink']
-    const tot = `/${c.tally.total}`
-    g.font = "400 19px ui-rounded,'SF Pro Rounded',system-ui,sans-serif"
-    const tw = g.measureText(tot).width
-    g.textAlign = 'right'
-    g.fillText(tot, bx - 8, py + 1)
-    g.font = "700 22px ui-rounded,'SF Pro Rounded',system-ui,sans-serif"
-    g.fillText(String(c.tally.done), bx - 8 - tw, py + 1)
-    g.textAlign = 'start'
   }
   g.restore()
 }
