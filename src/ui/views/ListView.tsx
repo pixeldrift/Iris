@@ -19,6 +19,7 @@ import { rowKeys } from '../rowKeys'
 import { EmptyState } from '../EmptyState'
 import { useLeaveClass, useVisibleTasks } from '../useVisible'
 import { Dim, DoneButton, GripHandle, DueChip, FolderChips, GroupDots, PlaceChip, QuickAdd, SlotLine, TaskFlower, ItemBadges, ItemProgress, TallyIncrement, useTaskDrag } from '../shared'
+import { countOf } from '../../core/progress'
 import { useDropSlot } from '../dropSlot'
 
 const SORTS: { id: SortKey; label: string }[] = [
@@ -83,7 +84,7 @@ function Row({ task, selected, selecting, onToggle, fresh = false }: { task: Tas
           <div className="swipe-chips flex shrink-0 flex-col items-stretch gap-0.5">
             <div className="flex items-center justify-end gap-1">
               <span data-lift-extra className="hidden items-center gap-1 sm:flex">
-                <ItemBadges task={task} progress={false} />
+                <ItemBadges task={task} progress={!!countOf(task)} />
                 <PlaceChip task={task} />
                 <FolderChips task={task} max={2} />
               </span>

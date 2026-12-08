@@ -208,7 +208,7 @@ export function RepeatField({ task }: { task: Task }) {
     set(next)
   }
 
-  // a count of times (a goal) is made with "Count items" in Progress: say so, where someone choosing how it repeats will see it
+  // a count of times (a goal) is made with Count in Progress: say so, where someone choosing how it repeats will see it
   const goalOk = !!r && (r.freq === 'daily' || r.freq === 'weekly' || r.freq === 'monthly') && !isCustom(r)
   const per = r?.freq === 'daily' ? 'day' : r?.freq === 'weekly' ? 'week' : 'month'
   return (
@@ -216,7 +216,7 @@ export function RepeatField({ task }: { task: Task }) {
       <SegmentedToggle label="Repeat" value={active} options={PRESETS} onChange={choose} />
       {goalOk && (
         <p className="mt-2 text-xs text-ink-soft">
-          {r?.goal ? `Counting ${r.goal} ${r.goal === 1 ? 'time' : 'times'} each ${per}, on any day: change it under Progress.` : `Want a number of times each ${per} instead of a set day? Use “Count items” under Progress.`}
+          {r?.goal ? `${r.goal}× a ${per}, any day. Change it under Progress.` : 'Any day, a few times? Use Count under Progress.'}
         </p>
       )}
       {r && active === 'custom' && (

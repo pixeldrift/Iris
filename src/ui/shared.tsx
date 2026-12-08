@@ -13,7 +13,7 @@ import { useStore } from '../state/store'
 import { useBoardSlot } from './boardSlot'
 import { useDnd, usePointerDrag } from './dnd'
 import { IconBell, IconCheck, IconCheckHint, IconImage, IconLink, IconPerson, IconPin, IconRepeat } from './icons'
-import { hasProgress, progressOf } from '../core/progress'
+import { countOf, hasProgress, progressOf } from '../core/progress'
 import { habitStreak } from '../core/tasks'
 import { isLink, mapsUrl } from '../core/place'
 import { checkVars, useGroupLook, useTaskHue } from './taskColor'
@@ -55,6 +55,11 @@ export function KindHint({ kind, className = '' }: { kind: string; className?: s
 }
 
 
+/** "2/5" with what is done a little larger and bold. */
+export function TallyText({ tally }: { tally: { done: number; total: number } }) {
+  return <span className="tabular-nums"><b className="text-[1.15em] font-bold">{tally.done}</b>/{tally.total}</span>
+}
+
 /** A compact, unambiguous tally increment. Shared by bubbles and rows so +1 never looks like task completion or add-item. */
 export function TallyIncrement({ task, compact = false }: { task: Task; compact?: boolean }) {
   const setTally = useStore((s) => s.setTally)
@@ -81,8 +86,8 @@ export function TallyIncrement({ task, compact = false }: { task: Task; compact?
           setTally(task.id, { ...task.tally!, done: task.tally!.done + 1 })
           sound.tickDone()
         }}
-        className={`pointer-events-auto inline-flex shrink-0 items-center justify-center rounded-full border border-white/80 bg-lilac-600 font-semibold leading-none text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-700 active:scale-95 ${compact ? 'h-6 min-w-8 px-1.5 text-[0.68rem]' : 'h-8 min-w-10 px-2 text-xs'}`}
-      >+1</button>
+        className={`pointer-events-auto grid shrink-0 place-items-center rounded-full border border-white/80 bg-lilac-600 p-0 font-semibold leading-none text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-700 active:scale-95 ${compact ? 'h-6 w-6 text-sm' : 'h-8 w-8 text-lg'}`}
+      ><span className="-mt-px block leading-none">+</span></button>
     </span>
   )
 }
@@ -154,7 +159,7 @@ export function ItemBadges({ task, max = 3, progress = true }: { task: Task; max
   if (task.repeat)
     out.push({ key: 'repeat', label: streak > 0 ? `Repeats, ${streak} in a row` : 'Repeats', node: <><IconRepeat size={11} />{streak > 0 && <span className="tabular-nums">{streak}</span>}</> })
   if (task.kind === 'list' && task.listStyle === 'check' && task.items.length > 0) out.push({ key: 'list', label: 'Checklist', node: <span className="tabular-nums">{task.items.filter((i) => i.done).length}/{task.items.length}</span> })
-  else if (progress && hasProgress(task.kind) && task.status !== 'done' && progressOf(task) > 0) out.push({ key: 'progress', label: `${progressOf(task)}% done`, node: <span className="tabular-nums">{task.tally ? `${task.tally.done}/${task.tally.total}` : `${progressOf(task)}%`}</span> })
+  else if (progress && hasProgress(task.kind) && task.status !== 'done' && (progressOf(task) > 0 || countOf(task))) out.push({ key: 'progress', label: `${progressOf(task)}% done`, node: countOf(task) ? <TallyText tally={countOf(task)!} /> : <span className="tabular-nums">{progressOf(task)}%</span> })
   const who = people.find((p) => task.personIds.includes(p.id))
   if (who) out.push({ key: 'person', label: `With ${who.name}`, node: <><IconPerson size={11} /><span className="max-w-[5rem] truncate">{who.name.split(' ')[0]}</span></> })
   if (task.image) out.push({ key: 'image', label: 'Has a picture', node: <IconImage size={11} /> })
@@ -176,7 +181,6 @@ export function ItemBadges({ task, max = 3, progress = true }: { task: Task; max
 export function ItemProgress({ task, className = '' }: { task: Task; className?: string }) {
   if (!hasProgress(task.kind) || isDoneNow(task)) return null
   const pct = progressOf(task)
-  if (pct <= 0) return null
   return (
     <span role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Progress" title={`${pct}% done`} className={`block h-1 min-w-[4rem] overflow-hidden rounded-full border bg-white/60 ${className}`} style={{ borderColor: 'hsla(var(--h, 285), calc(50% * var(--s, 1)), 66%, 0.55)' }}>
       <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: 'hsl(var(--h, 285), calc(58% * var(--s, 1)), 60%)' }} />

@@ -50,18 +50,19 @@ test.describe('goals: so many times, on no particular day', () => {
     await page.keyboard.type('Work out every week')
     await page.keyboard.press('Enter')
     // the repeat box points to the one way of counting times: Count under Progress
-    await expect(page.getByText(/Use “Count items” under Progress/)).toBeVisible()
-    const count = page.getByRole('button', { name: /Count how many times each week/ })
+    await expect(page.getByText(/Use Count under Progress/)).toBeVisible()
+    const count = page.getByRole('button', { name: /^Count/ })
     if (!(await count.isVisible())) await page.getByRole('button', { name: /^Progress/ }).click()
     await count.click()
     await expect.poll(async () => (await taskNamed(page, 'Work out'))?.repeat?.goal).toBe(3)
     await expect(page.getByText('3 times a week')).toBeVisible()
     await page.keyboard.press('Escape')
     const row = page.locator('[data-card-id]').filter({ hasText: 'Work out' }).first()
-    await expect(row).toContainText('0 of 3 this week')
+    await expect(row).toContainText('Weekly')
+    await expect(row).toContainText('0/3')
     for (const n of [1, 2]) {
       await row.getByRole('button', { name: /Completed this one|Mark completed/ }).click()
-      await expect(row).toContainText(`${n} of 3 this week`)
+      await expect(row).toContainText(`${n}/3`)
     }
     await row.getByRole('button', { name: /Completed this one|Mark completed/ }).click()
     await expect.poll(async () => (await taskNamed(page, 'Work out'))?.log.length).toBe(3)

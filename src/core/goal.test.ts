@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setWeekBegins } from './dates'
-import { describeGoal, goalProgress, goalStreak, goalText, periodOf } from './goal'
+import { describeGoal, goalProgress, goalStreak, goalText, goalUrgency, periodOf } from './goal'
 import { describeRecurrence, isDoneNow, nextOccurrence, taskOnDate } from './recurrence'
 import { dueInfo } from './rowModel'
 import type { Task } from './types'
@@ -15,7 +15,7 @@ describe('goals: so many times in a day, week or month', () => {
     // Wed 2026-12-09; the week is Sun 6 to Sat 12
     const t = make('weekly', 3, ['2026-12-05', '2026-12-06', '2026-12-08'])
     expect(goalProgress(t, '2026-12-09')).toMatchObject({ done: 2, goal: 3, met: false })
-    expect(goalText(goalProgress(t, '2026-12-09')!)).toBe('2 of 3 this week')
+    expect(goalText(goalProgress(t, '2026-12-09')!)).toBe('Weekly')
     const twice = make('daily', 2, ['2026-12-09', '2026-12-09'])
     expect(goalProgress(twice, '2026-12-09')!.met).toBe(true)
     expect(isDoneNow(twice, '2026-12-09')).toBe(true)
@@ -38,7 +38,7 @@ describe('goals: so many times in a day, week or month', () => {
     const t = make('weekly', 3, [])
     expect(taskOnDate(t, '2026-12-09')).toBe(false)
     expect(nextOccurrence(t.repeat!, '2026-12-09')).toBeNull()
-    expect(dueInfo(t, '2026-12-09')).toMatchObject({ text: '0 of 3 this week', tone: 'later' })
+    expect(dueInfo(t, '2026-12-09')).toMatchObject({ text: 'Weekly', tone: 'later' })
   })
   it('counts weeks in a row in which the goal was met', () => {
     const t = make('weekly', 2, ['2026-11-15', '2026-11-16', '2026-11-22', '2026-11-23', '2026-11-29', '2026-12-01'])
@@ -50,5 +50,13 @@ describe('goals: so many times in a day, week or month', () => {
     expect(describeGoal(1, 'monthly')).toBe('Once a month')
     expect(describeGoal(2, 'daily')).toBe('Twice a day')
     expect(describeRecurrence(make('weekly', 3, []).repeat!)).toBe('3 times a week')
+  })
+  it('a task can start its own week or month, and a goal gets more pressing as the period runs out', () => {
+    expect(periodOf('weekly', '2026-12-09', 1)).toEqual({ from: '2026-12-07', to: '2026-12-13' })
+    expect(periodOf('monthly', '2026-12-09', 15)).toEqual({ from: '2026-11-15', to: '2026-12-14' })
+    const t = make('weekly', 3, [])
+    expect(goalUrgency(t, '2026-12-06')).toBeLessThan(goalUrgency(t, '2026-12-09'))
+    expect(goalUrgency(t, '2026-12-09')).toBeLessThan(goalUrgency(t, '2026-12-12'))
+    expect(goalUrgency(make('weekly', 3, ['2026-12-07', '2026-12-08', '2026-12-09']), '2026-12-12')).toBe(0)
   })
 })

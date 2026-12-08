@@ -12,7 +12,7 @@ test.describe('progress: percent complete, a count, and the columns', () => {
 
   test('a count (12 of 20) sets the percent, and the item moves to the column that reaches', async ({ page }) => {
     const dialog = page.getByLabel('Task details')
-    await dialog.getByRole('button', { name: /Count items/ }).click()
+    await dialog.getByRole('button', { name: /^Count/ }).click()
     // the total's keypad opens by itself; the number boxes open a keypad
     const pad = page.getByRole('group', { name: 'Total items keypad' })
     await pad.getByRole('button', { name: '2', exact: true }).click()

@@ -15,8 +15,8 @@ import { MAX_ITEM_BYTES } from '../sync/diff'
 import { ImageViewer } from './ImageViewer'
 import { useReorderGrid } from './reorder'
 import { describeRecurrence } from '../core/recurrence'
-import { goalProgress, goalText, periodOf } from '../core/goal'
-import { fromISO, today } from '../core/dates'
+import { goalProgress, goalText } from '../core/goal'
+import { fromISO, today, WEEKDAYS } from '../core/dates'
 import { TagsBox, WhoBox } from './WhoBox'
 import { NotesField } from './NotesField'
 import { Box } from './Box'
@@ -118,8 +118,8 @@ function ProgressBox({ task, onUseList }: { task: Task; onUseList: () => void })
     update(task.id, { repeat: n === null ? { ...rest, ...(r.freq === 'weekly' ? { byDay: [fromISO(r.from).getDay()] } : {}) } : { ...rest, goal: Math.max(1, Math.min(99, Math.round(n))) } })
   }
   if (gp) {
-    const word = gp.freq === 'daily' ? 'today' : gp.freq === 'weekly' ? 'this week' : 'this month'
-    const win = periodOf(gp.freq, today())
+    const word = gp.freq === 'daily' ? 'a day' : gp.freq === 'weekly' ? 'a week' : 'a month'
+    const win = gp
     const tick = (by: 1 | -1) => {
       if (by === 1) {
         update(task.id, { log: [...task.log, today()].sort() })
@@ -134,17 +134,33 @@ function ProgressBox({ task, onUseList }: { task: Task; onUseList: () => void })
       <Box title="Progress" icon={<IconChart size={13} />} summary={goalText(gp)}>
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <span className="text-2xl font-semibold tabular-nums text-lilac-700" aria-live="polite">{gp.done}</span>
+            <span className="text-2xl font-bold tabular-nums text-lilac-700" aria-live="polite">{gp.done}</span>
             <span className="shrink-0 text-sm text-ink-soft">of</span>
             <NumberField label="Times" value={gp.goal} min={1} bare onChange={(n) => setGoal(n)} className="!h-auto !min-w-0 !rounded-none !border-0 !bg-transparent !px-0 !py-0 !text-sm !font-semibold !text-lilac-700 !shadow-none" />
-            <span className="shrink-0 text-sm text-ink-soft">times {word}</span>
+            <span className="shrink-0 text-sm text-ink-soft">{word}</span>
             <div className="ml-auto flex shrink-0 items-center gap-2">
               <button type="button" aria-label="One fewer time" disabled={gp.done <= 0} onClick={() => tick(-1)} className="grid h-9 w-9 place-items-center rounded-full bg-lilac-100 text-xl font-medium text-lilac-700 shadow-sm transition hover:bg-lilac-200 active:scale-95 disabled:opacity-40 disabled:active:scale-100">−</button>
               <button type="button" aria-label="One more time" onClick={() => tick(1)} className="grid h-9 w-9 place-items-center rounded-full bg-lilac-600 text-xl font-medium text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-700 active:scale-95">+</button>
             </div>
           </div>
-          <p className="text-xs text-ink-faint">On any day, and it starts over each {gp.freq === 'daily' ? 'day' : gp.freq === 'weekly' ? 'week (as your week begins in Settings)' : 'month'}.</p>
           <div className="flex items-center gap-2 text-xs text-ink-faint">
+            {gp.freq !== 'daily' && (
+              <label className="flex items-center gap-1">
+                Starts
+                <select
+                  aria-label="Period starts"
+                  value={r?.begins ?? ''}
+                  onChange={(e) => update(task.id, { repeat: { ...r!, begins: e.target.value === '' ? undefined : Number(e.target.value) } })}
+                  className="rounded-lg border border-lilac-200 bg-white/60 px-1.5 py-0.5 text-xs text-ink-soft"
+                >
+                  <option value="">{gp.freq === 'weekly' ? 'Your week' : '1st'}</option>
+                  {gp.freq === 'weekly'
+                    ? WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)
+                    : Array.from({ length: 27 }, (_, i) => <option key={i} value={i + 2}>{i + 2}</option>)}
+                </select>
+              </label>
+            )}
+            <span aria-hidden> | </span>
             <button type="button" onClick={() => setGoal(null)} className="transition hover:text-ink">× Remove Count</button>
           </div>
         </div>
@@ -175,8 +191,7 @@ function ProgressBox({ task, onUseList }: { task: Task; onUseList: () => void })
             <NumberField label="Items completed" value={t.done} max={t.total} onChange={(n) => setTally(task.id, { ...t, done: n })} />
             <span className="shrink-0 text-sm text-ink-soft">of</span>
             <NumberField label="Total items" value={t.total} min={1} bare onChange={(n) => setTally(task.id, { total: n, done: Math.min(t.done, n) })} className="!h-auto !min-w-0 !rounded-none !border-0 !bg-transparent !px-0 !py-0 !text-sm !font-semibold !text-lilac-700 !shadow-none" />
-            <span className="shrink-0 text-sm text-ink-soft">items done</span>
-            <div className="ml-auto flex shrink-0 items-center gap-2">
+                        <div className="ml-auto flex shrink-0 items-center gap-2">
               <button type="button" aria-label="One fewer item completed" disabled={t.done <= 0} onClick={() => setTally(task.id, { ...t, done: t.done - 1 })} className="grid h-9 w-9 place-items-center rounded-full bg-lilac-100 text-xl font-medium text-lilac-700 shadow-sm transition hover:bg-lilac-200 active:scale-95 disabled:opacity-40 disabled:active:scale-100">−</button>
               <button type="button" aria-label="One more item completed" disabled={t.done >= t.total} onClick={() => { setTally(task.id, { ...t, done: t.done + 1 }); sound.tickDone() }} className="grid h-9 w-9 place-items-center rounded-full bg-lilac-600 text-xl font-medium text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-700 active:scale-95 disabled:opacity-40 disabled:active:scale-100">+</button>
             </div>
@@ -193,7 +208,7 @@ function ProgressBox({ task, onUseList }: { task: Task; onUseList: () => void })
           <NumberField label="Total items" value={0} min={1} onChange={saveCount} autoOpen />
         </div>
       ) : (
-        <button type="button" onClick={per ? () => setGoal(3) : beginCount} className="text-xs font-medium text-lilac-700 underline decoration-lilac-300 underline-offset-2 transition hover:text-lilac-800">{per ? `Count how many times each ${per} >` : 'Count items >'}</button>
+        <button type="button" onClick={per ? () => setGoal(3) : beginCount} className="text-xs font-medium text-lilac-700 underline decoration-lilac-300 underline-offset-2 transition hover:text-lilac-800">Count &gt;</button>
       )}
     </Box>
   )

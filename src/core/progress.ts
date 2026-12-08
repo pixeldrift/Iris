@@ -1,3 +1,4 @@
+import { goalProgress } from './goal'
 import type { Folder, Task, TaskStatus } from './types'
 
 /** One column of the Progress view. */
@@ -108,7 +109,19 @@ export function stageForPercent(p: number, percents: number[]): number {
 }
 
 /** How far along an item is, 0 to 100: finished is 100, otherwise what was set (an item put "in progress" with no number reads 50). */
-export const progressOf = (t: Pick<Task, 'status' | 'progress'>): number => (t.status === 'done' ? 100 : Math.max(0, Math.min(100, Math.round(t.progress ?? (t.status === 'doing' ? 50 : 0)))))
+export const progressOf = (t: Pick<Task, 'status' | 'progress'> & Partial<Pick<Task, 'repeat' | 'log'>>): number => {
+  if (t.status === 'done') return 100
+  const g = t.repeat && t.log ? goalProgress(t as Task) : null
+  if (g) return percentOfCount(g.done, g.goal)
+  return Math.max(0, Math.min(100, Math.round(t.progress ?? (t.status === 'doing' ? 50 : 0))))
+}
+
+/** "done of total" when the item counts something (items, or the times in a week); else null. */
+export const countOf = (t: Pick<Task, 'tally'> & Partial<Pick<Task, 'repeat' | 'log'>>): { done: number; total: number } | null => {
+  if (t.tally) return t.tally
+  const g = t.repeat && t.log ? goalProgress(t as Task) : null
+  return g ? { done: Math.min(g.done, g.goal), total: g.goal } : null
+}
 
 /** Done out of total as a percent (0 when there is no total). */
 export const percentOfCount = (done: number, total: number): number => (total > 0 ? Math.max(0, Math.min(100, Math.round((done / total) * 100))) : 0)

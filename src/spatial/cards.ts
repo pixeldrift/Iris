@@ -324,18 +324,18 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
     })
   }
   if (c.tally && c.tally.done < c.tally.total && !c.done) {
-    const bw = 48
+    const bw = 28
     const bh = 28
     const bx = x + w - bw - 16
     const by = y + h - bh - 8
     roundRect(g, bx, by, bw, bh, 14)
     g.fillStyle = 'rgba(139,105,190,0.94)'
     g.fill()
-    g.font = "700 16px ui-rounded,'SF Pro Rounded',system-ui,sans-serif"
+    g.font = "700 20px ui-rounded,'SF Pro Rounded',system-ui,sans-serif"
     g.textAlign = 'center'
     g.textBaseline = 'middle'
     g.fillStyle = '#fff'
-    g.fillText('+1', bx + bw / 2, by + bh / 2 + 0.5)
+    g.fillText('+', bx + bw / 2, by + bh / 2)
     g.textAlign = 'start'
   }
   g.restore()

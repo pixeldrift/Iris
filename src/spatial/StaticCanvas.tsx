@@ -5,7 +5,7 @@ import { popupWasOpen } from '../ui/popupGuard'
 import { colorVars, useExtraHues } from '../ui/taskColor'
 import { dueInfo } from '../core/rowModel'
 import { DoneButton, DueChip, GroupDots, ItemProgress, TallyIncrement } from '../ui/shared'
-import { hasProgress, progressOf } from '../core/progress'
+import { hasProgress } from '../core/progress'
 import { isDoneNow } from '../core/recurrence'
 import { Flower } from '../ui/Flower'
 import type { SceneCluster, SceneTask } from './SpatialScene'
@@ -55,7 +55,7 @@ function FlatRow({ t, extra }: { t: SceneTask; extra?: React.CSSProperties }) {
   // every card is the same height. The check and the title are pinned at the top; the chips (a date, a +1) sit at the bottom, and a card with
   // none lets the title wrap onto the room that is left
   const chips = !!dueInfo(task) || !!task.tally || extras.length > 0
-  const bar = hasProgress(task.kind) && !isDoneNow(task) && progressOf(task) > 0
+  const bar = hasProgress(task.kind) && !isDoneNow(task)
   return (
     <div data-task={t.id} style={{ ...colorVars(t.hue, t.urgency ?? 0.5, extras), ...(task.image ? { ['--photo' as string]: `url("${task.image}")` } : {}), ...extra, height: ROW, opacity: t.done ? 0.55 : (extra?.opacity ?? 1) }} className={`tint ${task.image ? `pad-photo ${task.imageTint === false ? 'untinted' : ''}` : 'tint-flat'} relative flex cursor-grab items-start gap-2.5 rounded-2xl px-2.5 pb-2.5 pt-1.5 ${lit ? 'ring-2 ring-lilac-500 ring-offset-1' : ''}`}>
       <DoneButton task={task} size={22} />

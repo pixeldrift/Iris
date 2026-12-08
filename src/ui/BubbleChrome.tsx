@@ -83,7 +83,7 @@ export function BubbleChrome({ task, r: radius, minExtras = 0, floor = 44, hideI
         </span>
       )}
       <ProgressArc task={task} r={r} />
-      {task.tally && <span className="pointer-events-auto absolute bottom-[22%] right-[8%]"><TallyIncrement task={task} compact /></span>}
+      {task.tally && <span className="pointer-events-auto absolute bottom-[22%] right-[8%] flex"><TallyIncrement task={task} compact /></span>}
       {!(hideImageOnlyCheckbox && task.image && !task.title.trim()) && (
         <span className="pointer-events-auto absolute bottom-[7%] left-1/2 -translate-x-1/2">
           <DoneButton task={task} size={cb} />

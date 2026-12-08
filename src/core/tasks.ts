@@ -3,6 +3,7 @@ import { formatClock } from './locale'
 import { graceToday } from './dayend'
 import { isPastEvent } from './schedule'
 import { currentOccurrence, repeatOf, repeatStreak, taskOnDate } from './recurrence'
+import { goalUrgency } from './goal'
 import { descendantIds } from './folders'
 import type { Folder, Scope, SortKey, Task } from './types'
 
@@ -27,13 +28,15 @@ export function urgencyRamp(due: string | null, now = today()): number {
  * The urgency actually used: the higher of what you set and what the deadline calls for (unless that is switched off, or the
  * item is finished). Your own value is never lowered or changed.
  */
-export function effectiveUrgency(t: Pick<Task, 'urgency'> & Partial<Pick<Task, 'due' | 'status'>>, now = today()): number {
+export function effectiveUrgency(t: Pick<Task, 'urgency'> & Partial<Pick<Task, 'due' | 'status' | 'repeat' | 'log'>>, now = today()): number {
   if (!autoUrgency || t.status === 'done') return t.urgency
-  return Math.max(t.urgency, urgencyRamp(t.due ?? null, now))
+  // (a counted repeat that is behind gets more pressing as its week runs out)
+  const g = t.repeat && t.log ? goalUrgency({ repeat: t.repeat, log: t.log }, now) : 0
+  return Math.max(t.urgency, urgencyRamp(t.due ?? null, now), g)
 }
 
 /** One soft number for "how much this wants your attention". */
-export function weightOf(t: Pick<Task, 'importance' | 'urgency'> & Partial<Pick<Task, 'due' | 'status'>>): number {
+export function weightOf(t: Pick<Task, 'importance' | 'urgency'> & Partial<Pick<Task, 'due' | 'status' | 'repeat' | 'log'>>): number {
   return clamp01(t.importance * 0.6 + effectiveUrgency(t) * 0.4)
 }
 

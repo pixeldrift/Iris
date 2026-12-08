@@ -21,6 +21,8 @@ export interface Recurrence {
   count?: number
   /** A goal: this many times in each day / week / month (`freq`, with `interval` 1) instead of on set days. Each time is a date in the task's `log` (a date may repeat). */
   goal?: number
+  /** A goal's own start of the week (a weekday 0-6) or month (a day 1-28), instead of the settings' week / the 1st. */
+  begins?: number
   /** Single occurrences that are skipped (`YYYY-MM-DD`). */
   skip?: string[]
 }

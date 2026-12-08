@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { isDoneNow } from '../../core/recurrence'
 import { rowKeys } from '../rowKeys'
-import { hasProgress, orderInStage, patchForStage, percentsFor, progressOf, stageIndex, stagesOf, topRank, type Stage } from '../../core/progress'
+import { countOf, hasProgress, orderInStage, patchForStage, percentsFor, progressOf, stageIndex, stagesOf, topRank, type Stage } from '../../core/progress'
 import { NumberField } from '../NumberPad'
 import { sortTasks, effectiveUrgency } from '../../core/tasks'
 import type { Task } from '../../core/types'
@@ -15,7 +15,7 @@ import { ScrollFade } from '../ScrollFade'
 import { colorVars, useExtraHues, useTaskHue } from '../taskColor'
 import { useIsMobile } from '../useMedia'
 import { useLeaveClass, useVisibleTasks } from '../useVisible'
-import { CountBubble, Dim, DoneButton, DueChip, FolderChips, GroupDots, ItemBadges, GripDots, GripHandle, PlaceChip, SlotLine, TallyIncrement, useTaskDrag } from '../shared'
+import { CountBubble, Dim, DoneButton, DueChip, FolderChips, GroupDots, ItemBadges, GripDots, GripHandle, PlaceChip, SlotLine, TallyIncrement, TallyText, useTaskDrag } from '../shared'
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`)
 
@@ -45,12 +45,12 @@ function Card({ task }: { task: Task }) {
         <span className="absolute right-1 top-2 grid h-5 place-items-center">
           <GripHandle compact onPointerDown={onPointerDown} />
         </span>
-        {hasProgress(task.kind) && task.status !== 'done' && progressOf(task) > 0 && (
+        {hasProgress(task.kind) && task.status !== 'done' && (
           <div className="mt-1 flex items-center gap-1.5 pl-7" title={`${progressOf(task)}% done`}>
             <span className="relative h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/60" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressOf(task)} aria-label="Progress">
               <span className="absolute inset-y-0 left-0 rounded-full bg-lilac-400" style={{ width: `${progressOf(task)}%` }} />
             </span>
-            <span className="text-[0.65rem] tabular-nums text-ink-faint">{task.tally ? `${task.tally.done}/${task.tally.total}` : `${progressOf(task)}%`}</span>
+            {(countOf(task) || progressOf(task) > 0) && <span className="text-[0.65rem] tabular-nums text-ink-faint">{countOf(task) ? <TallyText tally={countOf(task)!} /> : `${progressOf(task)}%`}</span>}
           </div>
         )}
         <div className="mt-0.5 flex flex-wrap items-center gap-1 pl-7 empty:hidden">
