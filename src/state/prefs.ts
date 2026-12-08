@@ -1,5 +1,6 @@
 import { setLocalePrefs, type ClockStyle, type DateStyle } from '../core/locale'
 import { setDayEnds } from '../core/dayend'
+import { setWeekBegins } from '../core/dates'
 import { setAutoUrgency } from '../core/tasks'
 import { useStore } from './store'
 
@@ -9,6 +10,7 @@ const sync = () => {
   setLocalePrefs({ date: s.dateFormat as DateStyle, clock: s.clockFormat as ClockStyle })
   setAutoUrgency(s.autoUrgency)
   setDayEnds(s.dayEndsAt)
+  setWeekBegins(s.weekStartsOn ?? 0)
 }
 sync()
 useStore.subscribe(sync)

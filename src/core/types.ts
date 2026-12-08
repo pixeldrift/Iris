@@ -19,6 +19,8 @@ export interface Recurrence {
   until?: string
   /** Or: how many times in all (the skipped ones still count). */
   count?: number
+  /** A goal: this many times in each day / week / month (`freq`, with `interval` 1) instead of on set days. Each time is a date in the task's `log` (a date may repeat). */
+  goal?: number
   /** Single occurrences that are skipped (`YYYY-MM-DD`). */
   skip?: string[]
 }

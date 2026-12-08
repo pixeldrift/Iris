@@ -71,9 +71,14 @@ export function relativeLabel(s: string, now = today()): string {
   return shortDate(s)
 }
 
+/** The weekday a week begins on (0 = Sunday, 1 = Monday ... 6 = Saturday): the person's setting, kept in step by `state/prefs`. */
+let weekBegins = 0
+export const setWeekBegins = (d: number) => {
+  weekBegins = ((Math.round(d) % 7) + 7) % 7
+}
 export function startOfWeek(s: string): string {
   const d = fromISO(s)
-  return addDays(s, -d.getDay())
+  return addDays(s, -((d.getDay() - weekBegins + 7) % 7))
 }
 
 /** The 6x7 grid of dates shown for a month. */

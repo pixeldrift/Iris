@@ -1,5 +1,6 @@
 import { addDays, diffDays, fromISO, ordinalSuffix, today, toISO, WEEKDAYS } from './dates'
 import { formatDate } from './locale'
+import { describeGoal, goalOf, goalProgress, goalStreak } from './goal'
 import { isFinished } from './schedule'
 import type { Recurrence, Task } from './types'
 
@@ -68,6 +69,7 @@ export function seriesEnd(r: Recurrence, anchor: string = r.from): string | null
 
 /** Does the series fall on `date`? `anchor` is where it starts (never before it); it stops at its end and passes over skipped days. */
 export function occursOn(r: Recurrence, date: string, anchor: string = r.from): boolean {
+  if (r.goal) return false // (a goal is a number of times in a period, on no particular day)
   if (date < anchor) return false
   const end = seriesEnd(r, anchor)
   if (end && date > end) return false
@@ -77,6 +79,7 @@ export function occursOn(r: Recurrence, date: string, anchor: string = r.from): 
 
 /** First occurrence on or after `from` (null if none within about 8 years). */
 export function nextOccurrence(r: Recurrence, from: string, anchor: string = r.from): string | null {
+  if (r.goal) return null
   let d = from < anchor ? anchor : from
   for (let i = 0; i < 3000; i++, d = addDays(d, 1)) if (occursOn(r, d, anchor)) return d
   return null
@@ -84,6 +87,7 @@ export function nextOccurrence(r: Recurrence, from: string, anchor: string = r.f
 
 /** Last occurrence on or before `from`. */
 export function prevOccurrence(r: Recurrence, from: string, anchor: string = r.from): string | null {
+  if (r.goal) return null
   let d = from
   for (let i = 0; i < 3000 && d >= anchor; i++, d = addDays(d, -1)) if (occursOn(r, d, anchor)) return d
   return null
@@ -120,6 +124,7 @@ export function currentOccurrence(t: Task, now: string): string | null {
  */
 export function isDoneNow(t: Task, now: string = today()): boolean {
   if (!repeatOf(t)) return isFinished(t)
+  if (goalOf(t)) return !!goalProgress(t, now)?.met // (a goal is done for the rest of its day, week or month once it is met)
   return t.log.includes(currentOccurrence(t, now) ?? now)
 }
 
@@ -127,6 +132,7 @@ export function isDoneNow(t: Task, now: string = today()): boolean {
 export function repeatStreak(t: Task, now: string): number {
   const r = repeatOf(t)
   if (!r) return 0
+  if (goalOf(t)) return goalStreak(t, now)
   const a = anchorOf(t)
   let d: string | null = occursOn(r, now, a) && !t.log.includes(now) ? addDays(now, -1) : now
   let n = 0
@@ -136,6 +142,7 @@ export function repeatStreak(t: Task, now: string): number {
 
 /** "Every week on Tue, until Dec 1" / ", 10 times". */
 export function describeRecurrence(r: Recurrence): string {
+  if (r.goal && (r.freq === 'daily' || r.freq === 'weekly' || r.freq === 'monthly')) return describeGoal(r.goal, r.freq)
   const base = describeBase(r)
   const end = r.until ? `, until ${formatDate(r.until)}` : r.count ? `, ${r.count} ${r.count === 1 ? 'time' : 'times'}` : ''
   return base + end

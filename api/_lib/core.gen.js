@@ -77,6 +77,7 @@ function seriesEnd(r, anchor = r.from) {
   return end;
 }
 function occursOn(r, date, anchor = r.from) {
+  if (r.goal) return false;
   if (date < anchor) return false;
   const end = seriesEnd(r, anchor);
   if (end && date > end) return false;
@@ -84,6 +85,7 @@ function occursOn(r, date, anchor = r.from) {
   return occursBase(r, date, anchor);
 }
 function nextOccurrence(r, from, anchor = r.from) {
+  if (r.goal) return null;
   let d = from < anchor ? anchor : from;
   for (let i = 0; i < 3e3; i++, d = addDays(d, 1)) if (occursOn(r, d, anchor)) return d;
   return null;

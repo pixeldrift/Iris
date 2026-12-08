@@ -1,3 +1,4 @@
+import { WEEKDAYS } from '../core/dates'
 import { disablePush, enablePush, usePushHealth } from '../sync/push'
 import { useAchievements } from '../state/achievements'
 import { useGuide } from '../state/guide'
@@ -42,6 +43,27 @@ function DayEndsRow() {
         {Array.from({ length: 9 }, (_, h) => (
           <option key={h} value={h}>
             {h === 0 ? 'Midnight' : formatClock(h, 0)}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+/** The weekday a week begins on: calendars, "this week" and weekly goals follow it. */
+function WeekStartsRow() {
+  const at = useStore((s) => s.settings.weekStartsOn ?? 0)
+  const set = useStore((s) => s.setSetting)
+  return (
+    <label className="flex w-full items-center gap-3 rounded-xl py-1.5 pl-7 pr-2 text-sm">
+      <span className="min-w-0 flex-1">
+        My week begins on
+        <span className="block text-[0.7rem] text-ink-faint">the calendars, “this week” and weekly goals start here</span>
+      </span>
+      <select aria-label="My week begins on" value={at} onChange={(e) => set('weekStartsOn', Number(e.target.value))} className="well rounded-xl px-2 py-1 text-sm">
+        {[0, 1, 6].map((d) => (
+          <option key={d} value={d}>
+            {WEEKDAYS[d]}
           </option>
         ))}
       </select>
@@ -555,6 +577,7 @@ export function SettingsDialog() {
           <Row k="autoRemind" label="Remind me about due dates" hint="a reminder comes with every due date (you can change or remove it)" />
           <Row k="autoCompleteEvents" label="Automatically complete past events" hint="check off calendar events after they end (tasks are never completed for you; off by default)" />
           <DayEndsRow />
+          <WeekStartsRow />
           {accountsConfigured && <Row k="notifyShared" label="Tell others about my new tasks" hint="when I add one to a shared group (off by default)" />}
         </Group>
         <Group title="Date &amp; Time">

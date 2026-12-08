@@ -3,6 +3,7 @@ import { achievementEvent } from '../../achievements/events'
 import { descendantIds, pathOf } from '../../core/folders'
 import { detectContactIntent, matchPerson } from '../../core/people'
 import { hasProgress, patchForStage, percentForStage, percentOfCount, percentsFor, planRank, stageForPercent, stageIndex, stagesForTask, stagesOf, topRank } from '../../core/progress'
+import { goalProgress, periodOf } from '../../core/goal'
 import { currentOccurrence, repeatOf } from '../../core/recurrence'
 import { graceToday } from '../../core/dayend'
 import { isPastEvent } from '../../core/schedule'
@@ -106,6 +107,24 @@ export const createTasksSlice = (set: SetState, get: GetState): TasksSlice => ({
       toggleDone: (id) => {
         const t = get().tasks.find((x) => x.id === id)
         if (!t) return
+        const gp = goalProgress(t)
+        if (gp) {
+          // a goal: each tick is one more time today (a date can be in the log more than once); once it is met, the next tick takes the latest one back
+          const p = periodOf(gp.freq, today())
+          const inside = t.log.filter((d) => d >= p.from && d <= p.to)
+          if (!gp.met) sound.bloom()
+          else sound.undone()
+          set((s) => ({
+            tasks: s.tasks.map((x) => {
+              if (x.id !== id) return x
+              if (!gp.met) return { ...x, log: [...x.log, today()].sort() }
+              const last = inside[inside.length - 1]
+              const at = x.log.lastIndexOf(last)
+              return { ...x, log: x.log.filter((_, i) => i !== at) }
+            }),
+          }))
+          return
+        }
         if (repeatOf(t)) {
           // a repeating task is ticked for its current occurrence (today's, or the next one), never finished
           const day = currentOccurrence(t, today()) ?? today()

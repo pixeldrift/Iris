@@ -1,7 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react'
 import { isDoneNow } from '../../core/recurrence'
 import { satOf } from '../../core/color'
-import { plannedDate, effectiveUrgency } from '../../core/tasks'
+import { dueInfo } from '../../core/rowModel'
+import { effectiveUrgency } from '../../core/tasks'
 import type { Task } from '../../core/types'
 import { realId } from '../../core/instances'
 import { useStore } from '../../state/store'
@@ -121,7 +122,7 @@ export const Lily = memo(function Lily({ task: placed, r, api, start, match }: {
               style={{ '--h': Math.max(0, hue), '--s': satOf(hue), '--u': effectiveUrgency(task), ...colorVars(null, effectiveUrgency(task), extras), ...(task.image ? { '--photo': `url("${task.image}")` } : {}) } as React.CSSProperties}
             >
               {(task.title || !task.image) && <TitleFit text={task.title || 'Untitled'} font={`${font}px`} lineHeight={1.15} done={done} watch={r} />}
-              {r >= 58 && plannedDate(task) && (
+              {r >= 58 && dueInfo(task) && (
                 <span className="mt-1 scale-90">
                   <DueChip task={task} compact />
                 </span>

@@ -1,4 +1,5 @@
 import { addDays, relativeLabel, today } from './dates'
+import { goalProgress, goalText } from './goal'
 import { formatTime, isOverdue, plannedDate } from './tasks'
 import type { Task } from './types'
 
@@ -20,6 +21,8 @@ export interface DueInfo {
  * Space). The chip's look is the view's business; its words and tone are decided here.
  */
 export function dueInfo(task: Task, now: string = today()): DueInfo | null {
+  const gp = goalProgress(task, now)
+  if (gp) return { text: goalText(gp), tone: gp.met ? 'today' : 'later' } // (a goal has no day: the chip says how far along it is)
   const when = plannedDate(task)
   if (!when) return null
   const late = isOverdue(task, now)
