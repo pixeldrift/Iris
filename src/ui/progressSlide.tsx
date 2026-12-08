@@ -3,7 +3,7 @@ import { slideClaim } from './dnd'
 import { HOLD_MS, HOLD_SLOP } from './holdRule'
 import { isDoneNow } from '../core/recurrence'
 import { goalOf } from '../core/goal'
-import { hasProgress, progressOf } from '../core/progress'
+import { hasProgress, percentOfCount, progressOf } from '../core/progress'
 import type { Task } from '../core/types'
 import { useStore } from '../state/store'
 
@@ -28,6 +28,7 @@ const FOLLOW = 0.9
  */
 export function useSlide(task: Task, measure: () => Measure, onSliding?: (v: number | null) => void): ((e: React.PointerEvent) => void) | null {
   const setProgress = useStore((s) => s.setProgress)
+  const setTally = useStore((s) => s.setTally)
   const taskRef = useRef(task)
   taskRef.current = task
   if (!canSlide(task) || isDoneNow(task)) return null
@@ -70,7 +71,16 @@ export function useSlide(task: Task, measure: () => Measure, onSliding?: (v: num
         claim()
         document.body.classList.add('dragging')
       }
-      const pct = Math.max(0, Math.min(100, Math.round(p0 + (m.value(ev.clientX, ev.clientY) - v0) * 100)))
+      let pct = Math.max(0, Math.min(100, Math.round(p0 + (m.value(ev.clientX, ev.clientY) - v0) * 100)))
+      // an item count moves in whole items (shown as the rounded percent they come to)
+      const tally = taskRef.current.tally
+      if (tally && tally.total > 0) {
+        const done = Math.max(0, Math.min(tally.total, Math.round((tally.total * pct) / 100)))
+        pct = percentOfCount(done, tally.total)
+        onSliding?.(pct)
+        if (done !== tally.done) setTally(taskRef.current.id, { done, total: tally.total })
+        return
+      }
       onSliding?.(pct)
       if (pct !== last) {
         last = pct
