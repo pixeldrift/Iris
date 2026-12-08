@@ -35,6 +35,32 @@ export async function enablePush(): Promise<boolean> {
   }
 }
 
+/**
+ * While the app is open here it rings for itself, so it tells the server (every minute, and when it closes) not to push to this
+ * device. Other devices are unaffected. Returns a function that stops.
+ */
+export function keepOpenMarked(): () => void {
+  if (!pushSupported() || Notification.permission !== 'granted') return () => {}
+  let stopped = false
+  const tell = async (action: 'open' | 'closed') => {
+    try {
+      const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription()
+      if (sub) await call({ action, endpoint: sub.endpoint })
+    } catch {
+      /* the server will stop waiting for us by itself */
+    }
+  }
+  void tell('open')
+  const timer = window.setInterval(() => !stopped && void tell('open'), 60_000)
+  const bye = () => void tell('closed')
+  window.addEventListener('pagehide', bye)
+  return () => {
+    stopped = true
+    window.clearInterval(timer)
+    window.removeEventListener('pagehide', bye)
+  }
+}
+
 /** Stop pushes to this device. */
 export async function disablePush(): Promise<void> {
   if (!pushSupported()) return

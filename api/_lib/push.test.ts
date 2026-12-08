@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { PGlite } from '@electric-sql/pglite'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { dueForPush, removeSubscription, rezone, saveSubscription, sweep, type Payload } from './push'
+import { dueForPush, markOpen, removeSubscription, rezone, saveSubscription, sweep, type Payload } from './push'
 import type { Task } from '../../src/core/types'
 
 const SCHEMA = readFileSync(new URL('../../db/schema.sql', import.meta.url), 'utf8')
@@ -29,17 +29,32 @@ describe('push', () => {
     expect(rezone(asServer, 'America/Chicago')).toBe(Date.UTC(2026, 5, 10, 14, 0)) // 9:00 CDT
   })
 
-  it('finds due reminders, skips done, reminded and stale ones', () => {
+  it('finds due reminders, skips done and stale ones, and ignores whether another device already rang', () => {
     const tasks = [
       task({ id: 'a', remindAt: NOW - 120_000 }),
       task({ id: 'b', remindAt: NOW - 120_000, reminded: true }),
       task({ id: 'c', remindAt: NOW - 120_000, status: 'done' }),
       task({ id: 'd', remindAt: NOW - 5 * 3_600_000 }),
-      task({ id: 'e', remindAt: NOW - 5_000 }), // the open app gets a moment first
+      task({ id: 'e', remindAt: NOW - 5_000 }),
       task({ id: 'f', remindAt: NOW + 60_000 }),
     ]
-    expect(dueForPush(tasks, NOW, 'UTC').map((d) => d.payload.id)).toEqual(['a'])
+    expect(dueForPush(tasks, NOW, 'UTC').map((d) => d.payload.id)).toEqual(['a', 'b', 'e'])
   })
+
+  it('leaves out a device whose app is open, and still pushes the others', async () => {
+    await saveSubscription(db, 'open-ann', sub('https://push.example/desk'))
+    await saveSubscription(db, 'open-ann', sub('https://push.example/phone'))
+    await db.query(`insert into workspaces (id, personal) values ('open-ann', true)`)
+    await db.query(`insert into workspace_members (workspace_id, user_id) values ('open-ann','open-ann')`)
+    const t = task({ id: 'o', remindAt: NOW - 120_000, reminded: true }) // (the desktop already rang and marked it)
+    await db.query(`insert into entities (workspace_id, kind, id, data, updated_at, seq) values ('open-ann','task','o',$1,1,1)`, [JSON.stringify(t)])
+    await markOpen(db, 'open-ann', 'https://push.example/desk', true)
+    const to: string[] = []
+    await sweep(db, async (s) => (to.push(s.endpoint), 'ok' as const), NOW)
+    expect(to).toEqual(['https://push.example/phone'])
+    await db.query(`delete from push_subscriptions where user_id = 'open-ann'`)
+  })
+
 
   it('pushes an event alert once, in the person’s time zone', async () => {
     const ev = task({ id: 'ev', kind: 'event', title: 'Dentist', day: '2026-06-10', time: '10:15', alerts: [15] })

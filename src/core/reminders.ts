@@ -1,6 +1,6 @@
 import { addDays, fromISO, toISO, WEEKDAYS } from './dates'
 import { formatClock, formatDate } from './locale'
-import { anchorOf, nextOccurrence, repeatOf } from './recurrence'
+import { anchorOf, nextOccurrence, prevOccurrence, repeatOf } from './recurrence'
 import { goalOf, goalProgress } from './goal'
 import type { Task } from './types'
 
@@ -27,6 +27,17 @@ export function remindersDue(t: Task, now: number): ('do' | 'due')[] {
   if (t.remindAt !== null && !t.reminded && t.remindAt <= now) out.push('do')
   if (t.dueRemindAt != null && !t.dueReminded && t.dueRemindAt <= now) out.push('due')
   return out
+}
+
+/** When a repeating task's reminder last came round (the app moves `remindAt` on to the next one as it rings), or null. */
+export function previousReminderAt(t: Task): number | null {
+  const r = repeatOf(t)
+  if (!r || t.remindAt === null) return null
+  const at = new Date(t.remindAt)
+  const day = prevOccurrence(r, addDays(toISO(at), -1), anchorOf(t))
+  if (!day) return null
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(y, m - 1, d, at.getHours(), at.getMinutes()).getTime()
 }
 
 /**

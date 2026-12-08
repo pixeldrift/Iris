@@ -1,5 +1,5 @@
 import { getPool } from './_lib/db.js'
-import { BadRequest, removeSubscription, saveSubscription } from './_lib/push.js'
+import { BadRequest, markOpen, removeSubscription, saveSubscription } from './_lib/push.js'
 import { alertOwner, pausedText, sweepHealth } from './_lib/health.js'
 import { getVerifier } from './_lib/verify.js'
 
@@ -19,6 +19,7 @@ export async function POST(request: Request) {
       return json({ paused: h.paused, since: h.lastOkAt })
     }
     if (body.action === 'subscribe') await saveSubscription(getPool(), who.userId, body)
+    else if (body.action === 'open' || body.action === 'closed') await markOpen(getPool(), who.userId, body.endpoint, body.action === 'open')
     else if (body.action === 'unsubscribe') await removeSubscription(getPool(), who.userId, body.endpoint)
     else throw new BadRequest('Unknown action')
     return json({ ok: true })

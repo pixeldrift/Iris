@@ -122,6 +122,12 @@ function nextOccurrence(r, from, anchor = r.from) {
   for (let i = 0; i < 3e3; i++, d = addDays(d, 1)) if (occursOn(r, d, anchor)) return d;
   return null;
 }
+function prevOccurrence(r, from, anchor = r.from) {
+  if (r.goal) return null;
+  let d = from;
+  for (let i = 0; i < 3e3 && d >= anchor; i++, d = addDays(d, -1)) if (occursOn(r, d, anchor)) return d;
+  return null;
+}
 function repeatOf(t) {
   return t.repeat ?? null;
 }
@@ -141,6 +147,15 @@ function remindersDue(t, now) {
   if (t.remindAt !== null && !t.reminded && t.remindAt <= now) out.push("do");
   if (t.dueRemindAt != null && !t.dueReminded && t.dueRemindAt <= now) out.push("due");
   return out;
+}
+function previousReminderAt(t) {
+  const r = repeatOf(t);
+  if (!r || t.remindAt === null) return null;
+  const at = new Date(t.remindAt);
+  const day = prevOccurrence(r, addDays(toISO(at), -1), anchorOf(t));
+  if (!day) return null;
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(y, m - 1, d, at.getHours(), at.getMinutes()).getTime();
 }
 function reminderMoot(t, at) {
   if (!repeatOf(t)) return false;
@@ -190,6 +205,7 @@ export {
   alertLabel,
   dueAlerts,
   eventStartsFor,
+  previousReminderAt,
   reminderMoot,
   remindersDue
 };

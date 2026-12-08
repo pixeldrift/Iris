@@ -8,7 +8,7 @@ import { useGuide } from '../state/guide'
 import { useStore } from '../state/store'
 import { IconBell, IconChevron, IconClose } from './icons'
 import { dismissAlert as dismiss, openNotices, useAlerts } from './notices'
-import { enablePush } from '../sync/push'
+import { enablePush, keepOpenMarked } from '../sync/push'
 import { showSystem } from './notify'
 
 const note = (minutes: number) => (minutes <= 0 ? 'Starting now' : `Starts in ${alertLabel(minutes).replace(' before', '')}`)
@@ -69,7 +69,9 @@ export function ReminderHost() {
       alertSound()
       for (const c of cards) void showSystem(c.id, st.tasks.find((t) => t.id === c.id)?.title || 'Reminder', c.note)
     }
-    if (useStore.getState().settings.systemNotifications) void enablePush() // (keeps the server's copy of this device's push address fresh)
+    const wantsPush = useStore.getState().settings.systemNotifications
+    if (wantsPush) void enablePush() // (keeps the server's copy of this device's push address fresh)
+    const stopBeat = wantsPush ? keepOpenMarked() : () => {}
     check()
     const timer = window.setInterval(check, 10_000)
     // (and the moment the welcome or the tour is out of the way, whatever was held back goes off)
@@ -93,6 +95,7 @@ export function ReminderHost() {
     navigator.serviceWorker?.addEventListener('message', onMsg)
     return () => {
       window.clearInterval(timer)
+      stopBeat()
       unsub()
       offGuide()
       document.removeEventListener('visibilitychange', wake)
