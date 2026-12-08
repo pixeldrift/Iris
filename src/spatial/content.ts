@@ -28,7 +28,8 @@ export function buildContent(visible: Task[], allTasks: Task[], folders: Folder[
   const have = new Set(folders.map((f) => f.id))
   // an item in several groups shows in each of them: one card (an "instance") per place, the one in its first group keyed by its own id
   // looking at one person or one day: what is shown is that person's (or that day's), in a box of its own named for it, the way a group's are
-  const box = scope?.type === 'person' ? { id: `person:${scope.id}`, name: people.find((p) => p.id === scope.id)?.name ?? 'Person' } : scope?.type === 'day' ? { id: `day:${scope.date}`, name: dayLabel(scope.date) } : null
+  const box0 = scope?.type === 'person' ? { id: `person:${scope.id}`, name: people.find((p) => p.id === scope.id)?.name ?? 'Person' } : scope?.type === 'day' ? { id: `day:${scope.date}`, name: dayLabel(scope.date) } : null
+  const box = box0 && visible.length ? box0 : null // (nothing to show: no empty box)
   const items = box
     ? visible.map((t) => ({ t, key: t.id, cluster: box.id }))
     : visible.flatMap((t) => instancesOf(t, folders, scope).map((i) => ({ t, key: i.key, cluster: i.folderId === 'none' ? NONE : i.folderId })))
