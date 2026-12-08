@@ -125,7 +125,8 @@ export function ScopeRow(props: {
       <span className="truncate">{props.label}</span>
       {props.sub && <span className="text-xs text-ink-faint">{props.sub}</span>}
       <Count n={props.count} hideZero={props.hideZero} />
-      {/* where the other rows have a drag handle: the counts all end in one column */}
+      {/* where a group has its options button and its drag handle: the counts all end in one column */}
+      <span aria-hidden className="w-6 shrink-0" />
       <span aria-hidden className="w-5 shrink-0" />
     </button>
   )

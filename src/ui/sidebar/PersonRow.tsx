@@ -62,6 +62,7 @@ export function PersonRow({ person, count, ids, onOrder, onNudge }: { person: Pe
       <Avatar person={person} size={18} className={live === null ? '' : live ? 'ring-1 ring-lilac-500' : 'opacity-60 ring-1 ring-ink-faint/60'} />
       <span className="truncate">{person.name}</span>
       <Count n={count} />
+      <span aria-hidden className="w-6 shrink-0" />
       {onNudge ? (
         <button
           type="button"

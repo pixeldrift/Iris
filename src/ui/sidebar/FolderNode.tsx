@@ -13,7 +13,7 @@ import { lifter } from '../lift'
 import { openCompose } from '../NewTask'
 import { CountText, GripHandle } from '../shared'
 import { Tip } from '../Tip'
-import { IconMore, IconPencil, IconPerson, IconPersonAdd, IconPlus, IconTrash } from '../icons'
+import { IconGear, IconPencil, IconPerson, IconPersonAdd, IconPlus, IconTrash } from '../icons'
 
 import { Disclosure, Gap, rowBase } from './parts'
 import { slotFor, useFolderSlot } from './folderSlot'
@@ -32,14 +32,15 @@ export interface NodeProps {
   onAdd: (parent: string) => void
 }
 
-/** A group's own button for its little menu (add, share, rename, delete) and its count (plain text, in the same column as every other row's): add, share, rename, delete. */
+/** A group's count (plain text) and, after it, its own button for the little menu (add, share, rename, delete): add, share, rename, delete. */
 export function GroupMenu({ n, name, actions, onOpenChange }: { n: number; name: string; actions: { label: string; icon: React.ReactNode; run: () => void }[]; /** So the row can light up while its menu is open: the actions are for this one. */ onOpenChange?: (open: boolean) => void }) {
   const [open, setOpen] = useState(false)
   useEffect(() => onOpenChange?.(open), [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const ref = useRef<HTMLSpanElement>(null)
   return (
     <>
-      <span ref={ref} className="ml-auto inline-flex">
+      <CountText n={n} className="ml-auto" />
+      <span ref={ref} className="inline-flex">
         <button
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
@@ -48,14 +49,13 @@ export function GroupMenu({ n, name, actions, onOpenChange }: { n: number; name:
           }}
           aria-haspopup="menu"
           aria-expanded={open}
-          aria-label={`${name}: ${n} ${n === 1 ? 'item' : 'items'}. More actions`}
-          title="More: add, share, rename, delete"
-          className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-ink-soft transition hover:bg-white/70 hover:text-lilac-700"
+          aria-label={`${name}: ${n} ${n === 1 ? 'item' : 'items'}. Group options`}
+          title="Group options: add, share, rename, delete"
+          className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-white/60 text-ink-soft shadow-[inset_0_0_0_1px_rgba(255,255,255,0.8),0_1px_2px_rgba(80,50,130,0.12)] transition hover:bg-white/90 hover:text-lilac-700 active:scale-95"
         >
-          <IconMore size={16} />
+          <IconGear size={14} />
         </button>
       </span>
-      <CountText n={n} />
       <Popover open={open} onClose={() => setOpen(false)} anchor={ref} align="end" className="!min-w-0 !p-1">
         <div className="flex items-center gap-0.5">
           {/* the everyday action sits under the thumb (right); delete is furthest away */}
