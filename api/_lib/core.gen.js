@@ -9,6 +9,7 @@ function fromISO(s) {
   const [y, m, d] = s.split("-").map(Number);
   return new Date(y, m - 1, d);
 }
+var today = (now = /* @__PURE__ */ new Date()) => toISO(now);
 function addDays(s, n) {
   const d = fromISO(s);
   d.setDate(d.getDate() + n);
@@ -17,6 +18,37 @@ function addDays(s, n) {
 function diffDays(a, b) {
   const ms = fromISO(b).getTime() - fromISO(a).getTime();
   return Math.round(ms / 864e5);
+}
+var weekBegins = 0;
+function startOfWeek(s) {
+  const d = fromISO(s);
+  return addDays(s, -((d.getDay() - weekBegins + 7) % 7));
+}
+
+// src/core/goal.ts
+var goalOf = (t) => {
+  const r = t.repeat;
+  if (!r || !r.goal || r.goal < 1 || r.freq !== "daily" && r.freq !== "weekly" && r.freq !== "monthly") return null;
+  return { goal: Math.round(r.goal), freq: r.freq, begins: r.begins };
+};
+function periodOf(freq, now, begins) {
+  if (freq === "daily") return { from: now, to: now };
+  const d = fromISO(now);
+  if (freq === "weekly") {
+    const from = begins == null ? startOfWeek(now) : addDays(now, -((d.getDay() - begins + 7) % 7));
+    return { from, to: addDays(from, 6) };
+  }
+  const b = begins && begins > 1 ? begins : 1;
+  const start = new Date(d.getFullYear(), d.getMonth() - (d.getDate() < b ? 1 : 0), b);
+  return { from: toISO(start), to: toISO(new Date(start.getFullYear(), start.getMonth() + 1, b - 1)) };
+}
+var inPeriod = (t, p) => t.log.filter((d) => d >= p.from && d <= p.to).length;
+function goalProgress(t, now = today()) {
+  const g = goalOf(t);
+  if (!g) return null;
+  const p = periodOf(g.freq, now, g.begins);
+  const done = inPeriod(t, p);
+  return { done, goal: g.goal, freq: g.freq, met: done >= g.goal, ...p };
 }
 
 // src/core/recurrence.ts
@@ -110,6 +142,10 @@ function remindersDue(t, now) {
   if (t.dueRemindAt != null && !t.dueReminded && t.dueRemindAt <= now) out.push("due");
   return out;
 }
+function reminderMoot(t, at) {
+  if (!repeatOf(t)) return false;
+  return goalOf(t) ? !!goalProgress(t, toISO(new Date(at)))?.met : t.log.includes(toISO(new Date(at)));
+}
 function alertLabel(minutes) {
   if (minutes <= 0) return "At the time";
   const unit = (n, word) => `${n} ${word}${n === 1 ? "" : "s"} before`;
@@ -154,5 +190,6 @@ export {
   alertLabel,
   dueAlerts,
   eventStartsFor,
+  reminderMoot,
   remindersDue
 };

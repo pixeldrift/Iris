@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { alertSound } from '../audio/engine'
 import { addDays, toISO } from '../core/dates'
 import { anchorOf, nextOccurrence, repeatOf } from '../core/recurrence'
-import { alertLabel, dueAlerts, dueReminders, eventStartsFor, formatReminder, remindersDue } from '../core/reminders'
+import { alertLabel, dueAlerts, reminderMoot, dueReminders, eventStartsFor, formatReminder, remindersDue } from '../core/reminders'
 import { useGuide } from '../state/guide'
 import { useStore } from '../state/store'
 import { IconBell, IconChevron, IconClose } from './icons'
@@ -56,12 +56,15 @@ export function ReminderHost() {
           return next
         }),
       })))
+      // (a repeat already ticked off for that day moved on above, and says nothing)
+      const loud = due.filter((t) => !(remindersDue(t, now).length === 1 && remindersDue(t, now)[0] === 'do' && reminderMoot(t, t.remindAt!)))
       const cards = [
-        ...due.map((t) => {
+        ...loud.map((t) => {
           const w = remindersDue(t, now)
           // (what kind of reminder it is, when it is the deadline's)
           return { id: t.id, note: w.includes('do') ? formatReminder(t.remindAt!, now) : `Deadline · ${formatReminder(t.dueRemindAt!, now)}` }
         }), ...alerts.map((a) => ({ id: a.task.id, note: note(a.minutes) }))]
+      if (!cards.length) return
       useAlerts.setState((s) => ({ items: [...s.items.filter((x) => !cards.some((c) => c.id === x.id)), ...cards] }))
       alertSound()
       for (const c of cards) void showSystem(c.id, st.tasks.find((t) => t.id === c.id)?.title || 'Reminder', c.note)

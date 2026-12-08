@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setWeekBegins } from './dates'
 import { describeGoal, goalProgress, goalStreak, goalText, goalUrgency, periodOf } from './goal'
+import { reminderMoot } from './reminders'
 import { describeRecurrence, isDoneNow, nextOccurrence, taskOnDate } from './recurrence'
 import { dueInfo } from './rowModel'
 import type { Task } from './types'
@@ -58,5 +59,12 @@ describe('goals: so many times in a day, week or month', () => {
     expect(goalUrgency(t, '2026-12-06')).toBeLessThan(goalUrgency(t, '2026-12-09'))
     expect(goalUrgency(t, '2026-12-09')).toBeLessThan(goalUrgency(t, '2026-12-12'))
     expect(goalUrgency(make('weekly', 3, ['2026-12-07', '2026-12-08', '2026-12-09']), '2026-12-12')).toBe(0)
+  })
+  it('a reminder for a repeat already ticked off that day stays quiet', () => {
+    const at = new Date(2026, 11, 9, 9, 0).getTime()
+    const t = make('daily', 1, [])
+    t.repeat = { freq: 'daily', interval: 1, from: '2026-11-01' }
+    expect(reminderMoot(t, at)).toBe(false)
+    expect(reminderMoot({ ...t, log: ['2026-12-09'] }, at)).toBe(true)
   })
 })

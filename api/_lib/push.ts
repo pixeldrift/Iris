@@ -1,5 +1,5 @@
 import type { Db } from './db.js'
-import { alertLabel, dueAlerts, eventStartsFor, remindersDue } from './core.gen.js'
+import { alertLabel, dueAlerts, eventStartsFor, remindersDue, reminderMoot } from './core.gen.js'
 import type { Task } from '../../src/core/types'
 
 export class BadRequest extends Error {}
@@ -63,7 +63,7 @@ export function dueForPush(tasks: Task[], now: number, tz: string): Due[] {
   for (const t of tasks) {
     for (const w of remindersDue(t, now - GRACE)) {
       const at = w === 'do' ? t.remindAt! : t.dueRemindAt!
-      if (now - at > FRESH) continue
+      if (now - at > FRESH || (w === 'do' && reminderMoot(t, at))) continue
       out.push({ key: `${w}:${t.id}:${at}`, payload: { id: t.id, title: t.title || 'Reminder', body: w === 'do' ? 'Time to do this' : 'Deadline coming up' } })
     }
   }

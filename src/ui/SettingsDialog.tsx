@@ -153,7 +153,7 @@ export function NotificationsRow({ compact = false }: { compact?: boolean }) {
   const hint = on && paused
     ? 'Paused right now: reminders only show while Lilac is open'
     : on
-    ? 'Alerts arrive even when Lilac is closed'
+    ? 'Alerts arrive even when Lilac is closed. If it’s open on a computer, that one rings and your phone may stay quiet.'
     : perm === 'granted'
       ? 'Off: reminders only appear inside Lilac'
       : perm === 'denied'

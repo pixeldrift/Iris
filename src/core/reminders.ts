@@ -1,6 +1,7 @@
 import { addDays, fromISO, toISO, WEEKDAYS } from './dates'
 import { formatClock, formatDate } from './locale'
 import { anchorOf, nextOccurrence, repeatOf } from './recurrence'
+import { goalOf, goalProgress } from './goal'
 import type { Task } from './types'
 
 const MIN = 60_000
@@ -26,6 +27,15 @@ export function remindersDue(t: Task, now: number): ('do' | 'due')[] {
   if (t.remindAt !== null && !t.reminded && t.remindAt <= now) out.push('do')
   if (t.dueRemindAt != null && !t.dueReminded && t.dueRemindAt <= now) out.push('due')
   return out
+}
+
+/**
+ * A reminder for a repeating task whose occurrence on that day is already ticked off (or whose count for the period is met): it moves on
+ * to the next one quietly, with no alert, sound or push.
+ */
+export function reminderMoot(t: Task, at: number): boolean {
+  if (!repeatOf(t)) return false
+  return goalOf(t) ? !!goalProgress(t, toISO(new Date(at)))?.met : t.log.includes(toISO(new Date(at)))
 }
 
 /** A reminder that is still to come (so the item is not finished off behind its back). */
