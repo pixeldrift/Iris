@@ -87,8 +87,8 @@ export function TallyIncrement({ task, compact = false }: { task: Task; compact?
           setTally(task.id, { ...task.tally!, done: task.tally!.done + 1 })
           sound.tickDone()
         }}
-        className={`pointer-events-auto grid shrink-0 place-items-center rounded-full border border-white/80 bg-lilac-600 p-0 font-semibold leading-none text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-700 active:scale-95 ${compact ? 'h-6 w-6 text-sm' : 'h-8 w-8 text-lg'}`}
-      ><span className="-mt-px block leading-none">+</span></button>
+        className={`pointer-events-auto grid shrink-0 place-items-center rounded-full border border-white/80 bg-lilac-600 p-0 font-semibold leading-none text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-700 active:scale-95 ${compact ? 'h-5 w-5' : 'h-7 w-7'}`}
+      ><svg aria-hidden viewBox="0 0 10 10" className={compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 1v8M1 5h8" /></svg></button>
     </span>
   )
 }
@@ -188,7 +188,7 @@ export function ItemProgress({ task, className = '', labelled = false }: { task:
   if (!hasProgress(task.kind) || isDoneNow(task)) return null
   const pct = progressOf(task)
   return (
-    <span className={`relative block ${labelled ? 'h-1.5' : 'h-1'} min-w-[4rem] ${className}`}>
+    <span className={`${className.includes('absolute') ? '' : 'relative'} block ${labelled ? 'h-1.5' : 'h-1'} min-w-[4rem] ${className}`}>
       <span ref={bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Progress" title={`${pct}% done`} className={`block h-full overflow-hidden rounded-full border bg-white/60 transition-[height] ${sliding !== null ? 'scale-y-150' : ''}`} style={{ borderColor: 'hsla(var(--h, 285), calc(50% * var(--s, 1)), 66%, 0.55)' }}>
         <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: 'hsl(var(--h, 285), calc(58% * var(--s, 1)), 60%)' }} />
       </span>

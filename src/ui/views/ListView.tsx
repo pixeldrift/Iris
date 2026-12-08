@@ -84,7 +84,7 @@ function Row({ task, selected, selecting, onToggle, fresh = false }: { task: Tas
           <div className="swipe-chips flex shrink-0 flex-col items-stretch gap-0.5">
             <div className="flex items-center justify-end gap-1">
               <span data-lift-extra className="hidden items-center gap-1 sm:flex">
-                <ItemBadges task={task} progress={!!countOf(task)} />
+                <ItemBadges task={task} progress={!!countOf(task) && !task.tally} />
                 <PlaceChip task={task} />
                 <FolderChips task={task} max={2} />
               </span>

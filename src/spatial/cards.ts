@@ -324,18 +324,25 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
     })
   }
   if (c.tally && c.tally.done < c.tally.total && !c.done) {
-    const bw = 28
-    const bh = 28
+    const bw = 24
+    const bh = 24
     const bx = x + w - bw - 16
-    const by = y + h - bh - 8
-    roundRect(g, bx, by, bw, bh, 14)
+    const by = y + h - bh - 10
+    roundRect(g, bx, by, bw, bh, 12)
     g.fillStyle = 'rgba(139,105,190,0.94)'
     g.fill()
-    g.font = "700 20px ui-rounded,'SF Pro Rounded',system-ui,sans-serif"
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.fillStyle = '#fff'
-    g.fillText('+', bx + bw / 2, by + bh / 2)
+    // a plus drawn from two strokes, so it is centred exactly (a glyph sits high or low in its box)
+    const px = bx + bw / 2
+    const py = by + bh / 2
+    g.beginPath()
+    g.moveTo(px - 6, py)
+    g.lineTo(px + 6, py)
+    g.moveTo(px, py - 6)
+    g.lineTo(px, py + 6)
+    g.lineWidth = 3
+    g.lineCap = 'round'
+    g.strokeStyle = '#fff'
+    g.stroke()
     g.textAlign = 'start'
   }
   g.restore()
