@@ -243,7 +243,7 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
   // the words start at the top, beside the check, and wrap onto whatever room is left: the date chip (if there is one) sits at the bottom of the
   // card and the progress bar under it, so a card with neither has the title all the way down. Every card is the same height.
   const tx = cx + cr + 16
-  const maxW = x + w - 18 - tx - (c.tally && c.tally.done < c.tally.total && !c.done ? 58 : 0)
+  const maxW = x + w - 18 - tx - (c.tally && c.tally.done < c.tally.total && !c.done ? 104 : 0)
   g.fillStyle = c.done ? 'rgba(80,70,100,0.7)' : TOKENS['--color-ink']
   // a little white glow around the words, as on every other item
   g.shadowColor = LOOK.textGlow.color
@@ -293,7 +293,7 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
   g.shadowColor = 'transparent'
   g.shadowBlur = 0
   if (c.progress != null && c.progress < 100 && !c.done) {
-    const bw = x + w - 22 - tx - (c.tally && c.tally.done < c.tally.total ? 58 : 0)
+    const bw = x + w - 22 - tx - (c.tally && c.tally.done < c.tally.total ? 104 : 0)
     roundRect(g, tx, y + h - 14, bw, 6, 3)
     g.fillStyle = 'rgba(255,255,255,0.8)'
     g.fill()
@@ -304,7 +304,7 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
   // a little dot for each of its other groups (up to four), bottom right
   const extra = (c.extras ?? []).slice(0, 4)
   if (extra.length) {
-    const right = x + w - 26 - (c.tally && c.tally.done < c.tally.total && !c.done ? 56 : 0)
+    const right = x + w - 26 - (c.tally && c.tally.done < c.tally.total && !c.done ? 104 : 0)
     extra.forEach((eh, i) => {
       const cx2 = right - i * 17
       const cy2 = y + h - 21
@@ -343,6 +343,16 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
     g.lineCap = 'round'
     g.strokeStyle = '#fff'
     g.stroke()
+    // "done/total" to the left of the plus, the done number a little larger and bold
+    g.textBaseline = 'middle'
+    g.fillStyle = TOKENS['--color-ink']
+    const tot = `/${c.tally.total}`
+    g.font = "400 19px ui-rounded,'SF Pro Rounded',system-ui,sans-serif"
+    const tw = g.measureText(tot).width
+    g.textAlign = 'right'
+    g.fillText(tot, bx - 8, py + 1)
+    g.font = "700 22px ui-rounded,'SF Pro Rounded',system-ui,sans-serif"
+    g.fillText(String(c.tally.done), bx - 8 - tw, py + 1)
     g.textAlign = 'start'
   }
   g.restore()
