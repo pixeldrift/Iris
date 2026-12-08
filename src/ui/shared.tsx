@@ -71,7 +71,7 @@ export function TallyIncrement({ task, compact = false }: { task: Task; compact?
       <span
         ref={countRef}
         aria-label={`${task.tally.done} of ${task.tally.total} completed`}
-        className={`tabular-nums leading-none text-ink-soft ${compact ? 'text-[0.68rem]' : 'text-xs'}`}
+        className={`relative top-px tabular-nums leading-none text-ink-soft ${compact ? 'text-[0.68rem]' : 'text-xs'}`}
       ><b className="text-[1.15em] font-bold">{task.tally.done}</b>/{task.tally.total}</span>
       <button
         type="button"
