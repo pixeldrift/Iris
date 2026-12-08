@@ -208,43 +208,16 @@ export function RepeatField({ task }: { task: Task }) {
     set(next)
   }
 
-  // a goal: this many times in each day, week or month, on no particular day (shown for the plain daily / weekly / monthly presets)
+  // a count of times (a goal) is made with "Count items" in Progress: say so, where someone choosing how it repeats will see it
   const goalOk = !!r && (r.freq === 'daily' || r.freq === 'weekly' || r.freq === 'monthly') && !isCustom(r)
-  const inGoal = !!r?.goal
-  const setGoal = (n: number | null) => {
-    if (!r) return
-    const { goal: _g, byDay: _b, monthDay: _m, nth: _n, ...rest } = r
-    set(n === null ? { ...rest, ...(r.freq === 'weekly' ? { byDay: [anchorDow] } : {}) } : { ...rest, goal: Math.max(1, Math.min(99, n)) })
-  }
   const per = r?.freq === 'daily' ? 'day' : r?.freq === 'weekly' ? 'week' : 'month'
   return (
     <div>
       <SegmentedToggle label="Repeat" value={active} options={PRESETS} onChange={choose} />
       {goalOk && (
-        <div className="mt-2.5 space-y-2 rounded-2xl bg-white/35 p-3">
-          <SegmentedToggle
-            label="How it repeats"
-            className="w-full [&>span]:flex-1 [&_button]:w-full"
-            value={inGoal ? 'goal' : 'schedule'}
-            options={[
-              { id: 'schedule', label: `Every ${per}` },
-              { id: 'goal', label: 'A goal: some times' },
-            ]}
-            onChange={(v) => setGoal(v === 'goal' ? 3 : null)}
-          />
-          {inGoal && (
-            <div className="flex items-center gap-2 text-sm text-ink-soft">
-              <button type="button" onClick={() => setGoal((r?.goal ?? 3) - 1)} aria-label="Fewer times" className="grid h-7 w-7 place-items-center rounded-full bg-white/60 hover:bg-white">
-                −
-              </button>
-              <span className="w-6 text-center tabular-nums text-ink" aria-label="Times">{r?.goal}</span>
-              <button type="button" onClick={() => setGoal((r?.goal ?? 3) + 1)} aria-label="More times" className="grid h-7 w-7 place-items-center rounded-full bg-white/60 hover:bg-white">
-                +
-              </button>
-              times a {per}, on any {per === 'day' ? 'part of the day' : `day of the ${per}`}. Tick each one off as you do it.
-            </div>
-          )}
-        </div>
+        <p className="mt-2 text-xs text-ink-soft">
+          {r?.goal ? `Counting ${r.goal} ${r.goal === 1 ? 'time' : 'times'} each ${per}, on any day: change it under Progress.` : `Want a number of times each ${per} instead of a set day? Use “Count items” under Progress.`}
+        </p>
       )}
       {r && active === 'custom' && (
         <div className="mt-2.5 space-y-2.5 rounded-2xl bg-white/35 p-3">
@@ -298,7 +271,7 @@ export function RepeatField({ task }: { task: Task }) {
           )}
         </div>
       )}
-      {r && !inGoal && <RepeatEnds r={{ ...r, from }} set={set} />}
+      {r && !r.goal && <RepeatEnds r={{ ...r, from }} set={set} />}
       {r && (
         <p className="mt-2 text-xs text-lilac-700">
           {describeRecurrence({ ...r, from })}

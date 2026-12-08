@@ -15,6 +15,8 @@ import { MAX_ITEM_BYTES } from '../sync/diff'
 import { ImageViewer } from './ImageViewer'
 import { useReorderGrid } from './reorder'
 import { describeRecurrence } from '../core/recurrence'
+import { goalProgress, goalText, periodOf } from '../core/goal'
+import { fromISO, today } from '../core/dates'
 import { TagsBox, WhoBox } from './WhoBox'
 import { NotesField } from './NotesField'
 import { Box } from './Box'
@@ -93,6 +95,11 @@ function Twirl({ title, icon, summary, open, onToggle, children }: { title: stri
  * and moving it to a column sets the percent.
  */
 function ProgressBox({ task, onUseList }: { task: Task; onUseList: () => void }) {
+  const update = useStore((s) => s.updateTask)
+  const gp = goalProgress(task)
+  const r = task.repeat
+  // a plain daily, weekly or monthly repeat: "Count items" counts the times in each day, week or month, and starts over each one
+  const per = r && !r.goal && r.interval === 1 && !r.custom && !r.nth && (r.freq === 'daily' || r.freq === 'weekly' || r.freq === 'monthly') && !(r.freq === 'weekly' && (r.byDay?.length ?? 0) > 1) ? (r.freq === 'daily' ? 'day' : r.freq === 'weekly' ? 'week' : 'month') : null
   const setProgress = useStore((s) => s.setProgress)
   const setTally = useStore((s) => s.setTally)
   const pct = progressOf(task)
@@ -104,6 +111,45 @@ function ProgressBox({ task, onUseList }: { task: Task; onUseList: () => void })
   const saveCount = (total: number) => {
     setSettingCount(false)
     if (total > 0) setTally(task.id, { done: 0, total })
+  }
+  const setGoal = (n: number | null) => {
+    if (!r) return
+    const { goal: _g, byDay: _b, ...rest } = r
+    update(task.id, { repeat: n === null ? { ...rest, ...(r.freq === 'weekly' ? { byDay: [fromISO(r.from).getDay()] } : {}) } : { ...rest, goal: Math.max(1, Math.min(99, Math.round(n))) } })
+  }
+  if (gp) {
+    const word = gp.freq === 'daily' ? 'today' : gp.freq === 'weekly' ? 'this week' : 'this month'
+    const win = periodOf(gp.freq, today())
+    const tick = (by: 1 | -1) => {
+      if (by === 1) {
+        update(task.id, { log: [...task.log, today()].sort() })
+        sound.tickDone()
+      } else {
+        const inside = task.log.filter((d) => d >= win.from && d <= win.to)
+        const at = task.log.lastIndexOf(inside[inside.length - 1])
+        if (at >= 0) update(task.id, { log: task.log.filter((_, i) => i !== at) })
+      }
+    }
+    return (
+      <Box title="Progress" icon={<IconChart size={13} />} summary={goalText(gp)}>
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="text-2xl font-semibold tabular-nums text-lilac-700" aria-live="polite">{gp.done}</span>
+            <span className="shrink-0 text-sm text-ink-soft">of</span>
+            <NumberField label="Times" value={gp.goal} min={1} bare onChange={(n) => setGoal(n)} className="!h-auto !min-w-0 !rounded-none !border-0 !bg-transparent !px-0 !py-0 !text-sm !font-semibold !text-lilac-700 !shadow-none" />
+            <span className="shrink-0 text-sm text-ink-soft">times {word}</span>
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              <button type="button" aria-label="One fewer time" disabled={gp.done <= 0} onClick={() => tick(-1)} className="grid h-9 w-9 place-items-center rounded-full bg-lilac-100 text-xl font-medium text-lilac-700 shadow-sm transition hover:bg-lilac-200 active:scale-95 disabled:opacity-40 disabled:active:scale-100">−</button>
+              <button type="button" aria-label="One more time" onClick={() => tick(1)} className="grid h-9 w-9 place-items-center rounded-full bg-lilac-600 text-xl font-medium text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-700 active:scale-95">+</button>
+            </div>
+          </div>
+          <p className="text-xs text-ink-faint">On any day, and it starts over each {gp.freq === 'daily' ? 'day' : gp.freq === 'weekly' ? 'week (as your week begins in Settings)' : 'month'}.</p>
+          <div className="flex items-center gap-2 text-xs text-ink-faint">
+            <button type="button" onClick={() => setGoal(null)} className="transition hover:text-ink">× Remove Count</button>
+          </div>
+        </div>
+      </Box>
+    )
   }
   return (
     <Box title="Progress" icon={<IconChart size={13} />} summary={pct + '% complete'}>
@@ -147,7 +193,7 @@ function ProgressBox({ task, onUseList }: { task: Task; onUseList: () => void })
           <NumberField label="Total items" value={0} min={1} onChange={saveCount} autoOpen />
         </div>
       ) : (
-        <button type="button" onClick={beginCount} className="text-xs font-medium text-lilac-700 underline decoration-lilac-300 underline-offset-2 transition hover:text-lilac-800">Count items &gt;</button>
+        <button type="button" onClick={per ? () => setGoal(3) : beginCount} className="text-xs font-medium text-lilac-700 underline decoration-lilac-300 underline-offset-2 transition hover:text-lilac-800">{per ? `Count how many times each ${per} >` : 'Count items >'}</button>
       )}
     </Box>
   )
