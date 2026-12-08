@@ -1,3 +1,5 @@
+import { useRef, useState } from 'react'
+import { arcMeasure, useSlide } from './progressSlide'
 import { contactLink, detectContactIntent } from '../core/people'
 import { habitStreak } from '../core/tasks'
 import type { Task } from '../core/types'
@@ -101,23 +103,28 @@ export function BubbleChrome({ task, r: radius, minExtras = 0, floor = 44, hideI
 /**
  * How far along an item is, as a short arc hugging the bottom of the bubble, under the checkbox and almost touching the rim, filling from
  * left to right. (A curve that follows the bubble, not a smile: it is a thin line, the same width all along, with a faint track.) Only
- * for items that have progress; at 0% or when done there is nothing to show.
+ * for items that have progress (an empty track at 0%), not when done. It is also a mini slider (see `useSlide`).
  */
 function ProgressArc({ task, r }: { task: Task; r: number }) {
+  const svg = useRef<SVGSVGElement>(null)
+  const [sliding, setSliding] = useState<number | null>(null)
+  const span = 124 // degrees of rim it covers, centred on the very bottom
+  const begin = useSlide(task, () => arcMeasure(svg.current, span), setSliding)
   if (!hasProgress(task.kind) || isDoneNow(task)) return null
   const pct = progressOf(task)
-  if (pct <= 0) return null
-  const sw = Math.max(2.5, r * 0.045)
-  const R = r - sw / 2 - r * 0.03
-  const span = 124 // degrees of rim it covers, centred on the very bottom
+  const sw0 = Math.max(2.5, r * 0.045)
+  const sw = sliding !== null ? sw0 * 1.6 : sw0
+  const R = r - sw0 / 2 - r * 0.03
   const at = (deg: number) => [r + R * Math.cos((deg * Math.PI) / 180), r + R * Math.sin((deg * Math.PI) / 180)]
   const [lx, ly] = at(90 + span / 2) // the left end (SVG angles run clockwise from 3 o'clock, so the bottom is 90)
   const [rx, ry] = at(90 - span / 2)
   const [px, py] = at(90 + span / 2 - (span * Math.min(100, pct)) / 100)
   return (
-    <svg aria-hidden width={r * 2} height={r * 2} viewBox={`0 0 ${r * 2} ${r * 2}`} className="pointer-events-none absolute left-0 top-0 overflow-visible">
+    <svg ref={svg} aria-hidden width={r * 2} height={r * 2} viewBox={`0 0 ${r * 2} ${r * 2}`} className="pointer-events-none absolute left-0 top-0 overflow-visible">
       <path d={`M${lx},${ly} A${R},${R} 0 0 0 ${rx},${ry}`} fill="none" style={{ stroke: 'hsla(var(--h, 285), calc(50% * var(--s, 1)), 62%, 0.22)' }} strokeWidth={sw} strokeLinecap="round" />
-      <path d={`M${lx},${ly} A${R},${R} 0 0 0 ${px},${py}`} fill="none" style={{ stroke: 'hsl(var(--h, 285), calc(58% * var(--s, 1)), 58%)' }} strokeWidth={sw} strokeLinecap="round" />
+      {pct > 0 && <path d={`M${lx},${ly} A${R},${R} 0 0 0 ${px},${py}`} fill="none" style={{ stroke: 'hsl(var(--h, 285), calc(58% * var(--s, 1)), 58%)' }} strokeWidth={sw} strokeLinecap="round" />}
+      {/* the grab strip: a thin band over the arc, the only place a press can start a slide */}
+      {begin && <path data-progress-grab d={`M${lx},${ly} A${R},${R} 0 0 0 ${rx},${ry}`} fill="none" stroke="transparent" strokeWidth={Math.max(12, sw0 + 8)} strokeLinecap="butt" style={{ pointerEvents: 'stroke', cursor: 'grab' }} onPointerDown={begin} />}
     </svg>
   )
 }

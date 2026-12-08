@@ -65,6 +65,9 @@ window.addEventListener('touchmove', (e) => holding && e.cancelable && e.prevent
 window.addEventListener('touchend', () => (holding = false), { passive: true })
 window.addEventListener('touchcancel', () => (holding = false), { passive: true })
 
+/** Set while a press on a progress bar is being used as a slider, so the item under it is not picked up as well (see progressSlide). */
+export const slideClaim = { active: false }
+
 export function usePointerDrag(opts: Options) {
   const optsRef = useRef(opts)
   optsRef.current = opts
@@ -97,6 +100,7 @@ export function usePointerDrag(opts: Options) {
     }
 
     const move = (ev: PointerEvent) => {
+      if (slideClaim.active && !started) return
       const dx = ev.clientX - sx
       const dy = ev.clientY - sy
       if (!started) {
@@ -140,7 +144,7 @@ export function usePointerDrag(opts: Options) {
       } else {
         useDnd.setState({ drag: null, over: null, liftH: 0 })
       }
-      if (!started && !cancelled) {
+      if (!started && !cancelled && !slideClaim.active) {
         cur.onClick?.(ev)
       }
     }
@@ -165,10 +169,11 @@ export function usePointerDrag(opts: Options) {
     }
     const earlyUp = (ev: PointerEvent) => {
       abandon()
-      if (Date.now() - t0 < 600) optsRef.current.onClick?.(ev)
+      if (Date.now() - t0 < 600 && !slideClaim.active) optsRef.current.onClick?.(ev)
     }
     const timer = window.setTimeout(() => {
       abandon()
+      if (slideClaim.active) return
       holding = true
       navigator.vibrate?.(8)
       grabbed = optsRef.current.lift?.() ?? null

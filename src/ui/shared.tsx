@@ -18,6 +18,7 @@ import { habitStreak } from '../core/tasks'
 import { isLink, mapsUrl } from '../core/place'
 import { checkVars, useGroupLook, useTaskHue } from './taskColor'
 import * as sound from '../audio/engine'
+import { lineMeasure, SlideZone } from './progressSlide'
 import { ExampleHint, useExampleIndex } from './ExampleHint'
 
 /** `label` names a whole column; `one` names a single item's stage. */
@@ -69,9 +70,9 @@ export function TallyIncrement({ task, compact = false }: { task: Task; compact?
     <span className="pointer-events-auto inline-flex shrink-0 items-center gap-1">
       <span
         ref={countRef}
-        aria-label={`${task.tally.done} completed`}
-        className={`tabular-nums font-medium leading-none text-ink-soft ${compact ? 'text-[0.68rem]' : 'text-xs'}`}
-      >{task.tally.done}</span>
+        aria-label={`${task.tally.done} of ${task.tally.total} completed`}
+        className={`tabular-nums leading-none text-ink-soft ${compact ? 'text-[0.68rem]' : 'text-xs'}`}
+      ><b className="text-[1.15em] font-bold">{task.tally.done}</b>/{task.tally.total}</span>
       <button
         type="button"
         aria-label={`Increment count: ${task.tally.done} of ${task.tally.total}`}
@@ -177,13 +178,22 @@ export function ItemBadges({ task, max = 3, progress = true }: { task: Task; max
   )
 }
 
-/** How far along an item is, as a thin bar in the item's own colour (inside a `.tint` row, which sets the colour). Nothing at 0% or when done. */
-export function ItemProgress({ task, className = '' }: { task: Task; className?: string }) {
+/**
+ * How far along an item is, as a thin bar in the item's own colour (inside a `.tint` row, which sets the colour). Always there (empty at
+ * 0%), not when done. It is also a mini slider: see `SlideZone` for how deliberate that has to be.
+ */
+export function ItemProgress({ task, className = '', labelled = false }: { task: Task; className?: string; labelled?: boolean }) {
+  const bar = useRef<HTMLSpanElement>(null)
+  const [sliding, setSliding] = useState<number | null>(null)
   if (!hasProgress(task.kind) || isDoneNow(task)) return null
   const pct = progressOf(task)
   return (
-    <span role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Progress" title={`${pct}% done`} className={`block h-1 min-w-[4rem] overflow-hidden rounded-full border bg-white/60 ${className}`} style={{ borderColor: 'hsla(var(--h, 285), calc(50% * var(--s, 1)), 66%, 0.55)' }}>
-      <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: 'hsl(var(--h, 285), calc(58% * var(--s, 1)), 60%)' }} />
+    <span className={`relative block ${labelled ? 'h-1.5' : 'h-1'} min-w-[4rem] ${className}`}>
+      <span ref={bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Progress" title={`${pct}% done`} className={`block h-full overflow-hidden rounded-full border bg-white/60 transition-[height] ${sliding !== null ? 'scale-y-150' : ''}`} style={{ borderColor: 'hsla(var(--h, 285), calc(50% * var(--s, 1)), 66%, 0.55)' }}>
+        <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: 'hsl(var(--h, 285), calc(58% * var(--s, 1)), 60%)' }} />
+      </span>
+      {sliding !== null && <span aria-hidden className="pointer-events-none absolute -top-4 text-[0.65rem] font-semibold tabular-nums text-lilac-700" style={{ left: `${Math.max(0, Math.min(88, sliding))}%` }}>{sliding}%</span>}
+      <SlideZone task={task} measure={() => lineMeasure(bar.current)} onSliding={setSliding} className="absolute inset-x-0 -inset-y-1.5 z-10 cursor-ew-resize" />
     </span>
   )
 }

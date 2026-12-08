@@ -45,9 +45,9 @@ test.describe('Progress view', () => {
     // pick it up and carry it to between the second and third cards of In progress
     const c2 = (await cards.nth(1).boundingBox())!
     const target = { x: c2.x + c2.width / 2, y: c2.y + c2.height + 4 }
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await page.mouse.move(b.x + b.width / 2, b.y + 10) // (the title row: the middle of a card can be its progress bar)
     await page.mouse.down()
-    await page.mouse.move(b.x + b.width / 2 + 20, b.y + b.height / 2 + 20, { steps: 4 })
+    await page.mouse.move(b.x + b.width / 2 + 20, b.y + 30, { steps: 4 })
     await page.mouse.move(target.x, target.y, { steps: 12 })
     await expect(doing).toHaveClass(/outline-lilac-500/)
     expect(await doing.evaluate((e) => getComputedStyle(e).outlineWidth)).toBe('3px')
@@ -66,7 +66,7 @@ test.describe('Progress view', () => {
     const title = (await first.innerText()).split('\n')[0]
     const b = (await first.boundingBox())!
     const h = (await doing.getByRole('heading', { name: 'In progress' }).boundingBox())!
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await page.mouse.move(b.x + b.width / 2, b.y + 10)
     await page.mouse.down()
     await page.mouse.move(b.x + 30, b.y + 30, { steps: 4 })
     await page.mouse.move(h.x + 20, h.y + h.height / 2, { steps: 12 })
