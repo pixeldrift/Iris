@@ -19,12 +19,13 @@ export interface Measure {
 
 /** How far a press has to move before it is read, and how closely that move has to follow the bar. */
 const READ_AT = 5
-const FOLLOW = 0.9
+const FOLLOW = 0.85
 
 /**
- * A mini slider laid over a thin progress bar. It is deliberately hard to do by accident: only a press on its small strip counts,
- * and only if the first move runs along the bar (up to about 25° off); on a touch screen the finger must also rest first, like
- * picking an item up. Anything else (a tap, a move across the bar, a swipe) does nothing to the progress and is the item's own. `measure` is read when the press begins, as bubbles move and scale.
+ * A mini slider laid over a thin progress bar. The strip is generous (a fingertip tall on a touch screen), and it is kept from being
+ * triggered by accident in other ways: only a press on the strip counts, a mouse must first move along the bar (within about 30° of it),
+ * and a finger must rest first, like picking an item up (the bar then swells and shows its percent: that is the signal to drag; a
+ * finger that moves before that is the row's own swipe or a scroll). Anything else (a tap, a move across the bar, a swipe) does nothing to the progress and is the item's own. `measure` is read when the press begins, as bubbles move and scale.
  */
 export function useSlide(task: Task, measure: () => Measure, onSliding?: (v: number | null) => void): ((e: React.PointerEvent) => void) | null {
   const setProgress = useStore((s) => s.setProgress)
@@ -52,6 +53,7 @@ export function useSlide(task: Task, measure: () => Measure, onSliding?: (v: num
       timer = window.setTimeout(() => {
         held = true
         claim()
+        onSliding?.(Math.round(p0)) // (the bar swells and shows its percent: it is ready to be dragged)
         window.addEventListener('touchmove', hush, { passive: false }) // (a finger that has rested and then moves is sliding, not scrolling)
         navigator.vibrate?.(8)
       }, HOLD_MS)

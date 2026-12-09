@@ -1,5 +1,6 @@
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react'
 import * as sound from '../audio/engine'
+import { slideClaim } from './dnd'
 
 /**
  * Swipe a row sideways (touch): left deletes it, right checks it off, or un-checks it if it was done. A line follows the finger across
@@ -61,7 +62,7 @@ export function useRowSwipe(wrap: RefObject<HTMLElement | null>, done: boolean, 
       } else rest()
     }
     const move = (ev: PointerEvent) => {
-      if (document.body.classList.contains('dragging')) return end(false, 0) // it was picked up to be dragged instead
+      if (document.body.classList.contains('dragging') || slideClaim.active) return end(false, 0) // it was picked up to be dragged, or its progress bar is being slid, instead
       const dx = ev.clientX - sx
       const dy = ev.clientY - sy
       if (!swiping) {

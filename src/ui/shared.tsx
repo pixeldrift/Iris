@@ -196,7 +196,7 @@ export function ItemProgress({ task, className = '', labelled = false }: { task:
         <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: 'hsl(var(--h, 285), calc(58% * var(--s, 1)), 60%)' }} />
       </span>
       {sliding !== null && <span aria-hidden className="pointer-events-none absolute -top-4 text-[0.65rem] font-semibold tabular-nums text-lilac-700" style={{ left: `${Math.max(0, Math.min(88, sliding))}%` }}>{sliding}%</span>}
-      <SlideZone task={task} measure={() => lineMeasure(bar.current)} onSliding={setSliding} className="absolute inset-x-0 -inset-y-1.5 z-10 cursor-ew-resize" />
+      <SlideZone task={task} measure={() => lineMeasure(bar.current)} onSliding={setSliding} className="absolute inset-x-0 -inset-y-2 z-10 cursor-ew-resize [@media(pointer:coarse)]:-inset-y-4" />
     </span>
   )
 }

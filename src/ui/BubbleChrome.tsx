@@ -156,7 +156,7 @@ function ProgressArc({ task, r }: { task: Task; r: number }) {
       <path d={`M${lx},${ly} A${R},${R} 0 0 0 ${rx},${ry}`} fill="none" style={{ stroke: 'hsla(var(--h, 285), calc(50% * var(--s, 1)), 62%, 0.22)' }} strokeWidth={sw} strokeLinecap="round" />
       {pct > 0 && <path d={`M${lx},${ly} A${R},${R} 0 0 0 ${px},${py}`} fill="none" style={{ stroke: 'hsl(var(--h, 285), calc(58% * var(--s, 1)), 58%)' }} strokeWidth={sw} strokeLinecap="round" />}
       {/* the grab strip: a thin band over the arc, the only place a press can start a slide */}
-      {begin && <path data-progress-grab d={`M${lx},${ly} A${R},${R} 0 0 0 ${rx},${ry}`} fill="none" stroke="transparent" strokeWidth={Math.max(12, sw0 + 8)} strokeLinecap="butt" style={{ pointerEvents: 'stroke', cursor: 'grab' }} onPointerDown={begin} />}
+      {begin && <path data-progress-grab d={`M${lx},${ly} A${R},${R} 0 0 0 ${rx},${ry}`} fill="none" stroke="transparent" strokeWidth={Math.max(24, sw0 + 16)} strokeLinecap="butt" style={{ pointerEvents: 'stroke', cursor: 'grab' }} onPointerDown={begin} />}
     </svg>
   )
 }

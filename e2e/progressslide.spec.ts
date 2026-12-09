@@ -53,4 +53,30 @@ test.describe('the thin progress bar is a mini slider, on purpose only', () => {
     await expect.poll(async () => (await taskNamed(page, 'Write report'))?.tally?.done).toBe(2)
     expect((await taskNamed(page, 'Write report'))?.progress).toBe(67)
   })
+
+  test('a finger: the strip is a fingertip tall; resting then dragging dials it, and the row is not swiped', async ({ page }) => {
+    const bar = page.locator('[data-card-id]').filter({ hasText: 'Write report' }).first().locator('[data-progress-grab]')
+    await bar.scrollIntoViewIfNeeded()
+    const box = (await bar.boundingBox())!
+    expect(box.height).toBeGreaterThanOrEqual(16)
+    const y = box.y + box.height / 2
+    const fire = (type: string, x: number) =>
+      page.evaluate(([t, px, py]) => {
+        const target = t === 'pointerdown' ? document.elementFromPoint(px as number, py as number)! : window
+        target.dispatchEvent(new PointerEvent(t as string, { bubbles: true, cancelable: true, pointerType: 'touch', pointerId: 7, isPrimary: true, button: 0, clientX: px as number, clientY: py as number }))
+      }, [type, x, y] as const)
+    // moving at once (a swipe or a scroll) does not touch the progress
+    await fire('pointerdown', box.x + 4)
+    await fire('pointermove', box.x + box.width * 0.5)
+    await fire('pointerup', box.x + box.width * 0.5)
+    expect((await taskNamed(page, 'Write report'))?.progress ?? 0).toBe(0)
+    // resting first, then dragging along the bar
+    await fire('pointerdown', box.x + 4)
+    await page.waitForTimeout(450)
+    await fire('pointermove', box.x + box.width * 0.3)
+    await fire('pointermove', box.x + box.width * 0.6)
+    expect(await page.locator('[data-card-id]').filter({ hasText: 'Write report' }).first().locator('[data-phase="drag"]').count()).toBe(0)
+    await fire('pointerup', box.x + box.width * 0.6)
+    await expect.poll(async () => (await taskNamed(page, 'Write report'))?.progress ?? 0).toBeGreaterThan(40)
+  })
 })

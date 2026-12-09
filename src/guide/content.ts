@@ -87,7 +87,7 @@ export const TIPS: Tip[] = [
   { id: 'sections', text: 'Drag a sidebar section by its grip to move it, or fold it with the arrow. Settings can hide the views you never use.' },
   { id: 'heart', text: 'Heart people in the address book to keep them in the sidebar, where you can filter by them or drop tasks on them.' },
   { id: 'undo', text: 'Did something by mistake? Undo is in the message that pops up, or press Ctrl or Cmd + Z.' },
-  { id: 'slide', text: 'The thin bar on a task is a slider: press right on it and drag along it to set how far along it is, with no need to open the task. Dragging anywhere else moves the task as usual.' },
+  { id: 'slide', text: 'The thin bar on a task is a slider: press right on it (on a phone, rest your finger until the bar swells) and drag along it to set how far along it is, with no need to open the task. Dragging anywhere else moves the task as usual.' },
   { id: 'tally', text: 'On a task that counts items, tap the round + to add one, without opening it. Add a count under Progress in the task.' },
   { id: 'garden', text: 'The Garden keeps your achievements. Some are secrets, and you will know when you stumble on one.' },
 ]
