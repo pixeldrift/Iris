@@ -1411,14 +1411,13 @@ describe('often used groups', () => {
   })
 })
 
-describe('the day names follow the day the week begins on', () => {
+describe('calendars always start on Sunday, whatever day the week begins on', () => {
   afterEach(() => setWeekBegins(0))
-  it('lists the weekdays from that day, in step with the month grid under them', () => {
-    for (const first of [0, 1, 6]) {
-      setWeekBegins(first)
-      expect(weekdayOrder()[0]).toBe(first)
-      const g = monthGrid(2026, 9)
-      weekdayOrder().forEach((day, i) => expect(fromISO(g[i]).getDay()).toBe(day))
-    }
+  it('draws the month grid from Sunday, while "this week" follows the setting', () => {
+    setWeekBegins(1)
+    const g = monthGrid(2026, 9)
+    expect(fromISO(g[0]).getDay()).toBe(0)
+    expect(startOfWeek('2026-10-07')).toBe('2026-10-05') // (a Monday start: the Monday on or before)
+    expect(weekdayOrder()[0]).toBe(1)
   })
 })

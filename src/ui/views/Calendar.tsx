@@ -2,7 +2,7 @@ import { useDialogKeys } from '../dialogs'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { tint } from '../../core/color'
-import { addDays, dayHint, fromISO, MONTHS, startOfWeek, toISO, today, WEEKDAYS } from '../../core/dates'
+import { addDays, dayHint, fromISO, MONTHS, startOfCalendarWeek, toISO, today, WEEKDAYS } from '../../core/dates'
 import type { Task } from '../../core/types'
 import { useStore } from '../../state/store'
 import { useDropTarget } from '../dnd'
@@ -508,7 +508,6 @@ function AnimatedTitle({ text, order, animate, small = false }: { text: string; 
 }
 
 export function CalendarView() {
-  useStore((s) => s.settings.weekStartsOn) // (the weeks and the day names below are drawn again when the week begins on another day)
   const visible = useVisibleTasks()
   const mobile = useIsMobile()
   const [mode, setMode] = useState<Mode>('month')
@@ -584,7 +583,7 @@ export function CalendarView() {
   const flushBottom = mode === 'month' && !(unscheduled.length > 0 && !land)
   // keep the anchor on a visible day when weekends are hidden
   const dayAnchor = show(anchor) ? anchor : addDays(anchor, fromISO(anchor).getDay() === 6 ? -1 : 1)
-  const cells = mode === 'week' ? Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(anchor), i)).filter(show) : [dayAnchor]
+  const cells = mode === 'week' ? Array.from({ length: 7 }, (_, i) => addDays(startOfCalendarWeek(anchor), i)).filter(show) : [dayAnchor]
   const cols = mode === 'day' ? 1 : weekends || dimWeekends ? 7 : 5
   const stacked = mode === 'week' && mobile // seven slim columns can't show anything on a phone: stack the days
   // the arrows still slide a whole month at a time
@@ -640,7 +639,7 @@ export function CalendarView() {
     return () => ro.disconnect()
   }, [titles.full, titles.abbr, titles.tiny, mode, mobile, land, weekends])
   const title = level === 0 ? titles.full : level === 1 ? titles.abbr : titles.tiny
-  const heads = (mode === 'month' ? Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(today()), i)).filter(show) : cells).slice(0, cols).map((d) => ({ name: WEEKDAYS[fromISO(d).getDay()], hint: dayHint(d), key: d, muted: muted(d) }))
+  const heads = (mode === 'month' ? Array.from({ length: 7 }, (_, i) => addDays(startOfCalendarWeek(today()), i)).filter(show) : cells).slice(0, cols).map((d) => ({ name: WEEKDAYS[fromISO(d).getDay()], hint: dayHint(d), key: d, muted: muted(d) }))
 
   // tapping a day in the month view opens it; its arrows step to the neighbouring days
   const popNav = (dir: number) =>

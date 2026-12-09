@@ -1,5 +1,5 @@
 import { Fragment, forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { addDays, diffDays, fromISO, MONTHS, startOfWeek, toISO } from '../../core/dates'
+import { addDays, diffDays, fromISO, MONTHS, startOfCalendarWeek, toISO } from '../../core/dates'
 import { useDnd, targetAt } from '../dnd'
 
 const WEEKS = 60
@@ -42,7 +42,7 @@ export const MonthScroller = forwardRef<MonthHandle, { base: string; cols: numbe
 ) {
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 600, h: 500 })
-  const origin = useMemo(() => startOfWeek(addDays(base, -BEFORE * 7)), [base])
+  const origin = useMemo(() => startOfCalendarWeek(addDays(base, -BEFORE * 7)), [base])
   const days = useMemo(() => Array.from({ length: WEEKS * 7 }, (_, i) => addDays(origin, i)), [origin])
   const colW = (size.w - GAP * (cols - 1)) / cols
   // five rows fit the box on a wide screen; on a phone the days are kept squarish rather than long and thin
@@ -51,7 +51,7 @@ export const MonthScroller = forwardRef<MonthHandle, { base: string; cols: numbe
   const off = FADE + (labelGap ? 16 : 4)
   const rowH = Math.max(62, Math.min(Math.floor((size.h - off - rowGap * 4) / 5), Math.round(colW * 1.38)))
   const pitch = rowH + rowGap
-  const weekOf = useCallback((d: string) => Math.round(diffDays(origin, startOfWeek(d)) / 7), [origin])
+  const weekOf = useCallback((d: string) => Math.round(diffDays(origin, startOfCalendarWeek(d)) / 7), [origin])
   // after the arrows (or Today) slide the grid, its title names one month; the first touch by hand frees it to name two
   const programmatic = useRef(false)
   const cells = useMemo(() => days.filter(show), [days, show]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -123,7 +123,7 @@ export const MonthScroller = forwardRef<MonthHandle, { base: string; cols: numbe
       el.scrollTop = live.current.tops[weekOf(keep.current.date)] + keep.current.offset
       keep.current = null
     } else if (!started.current) {
-      el.scrollTop = live.current.tops[weekOf(startOfWeek(base))] - off
+      el.scrollTop = live.current.tops[weekOf(startOfCalendarWeek(base))] - off
     }
     started.current = true
     report()

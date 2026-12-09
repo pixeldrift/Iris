@@ -76,17 +76,21 @@ let weekBegins = 0
 export const setWeekBegins = (d: number) => {
   weekBegins = ((Math.round(d) % 7) + 7) % 7
 }
+/** The first day of the person's week (their setting): for "this week" and a weekly goal. Calendars do not use it: see `startOfCalendarWeek`. */
 export function startOfWeek(s: string): string {
   const d = fromISO(s)
   return addDays(s, -((d.getDay() - weekBegins + 7) % 7))
 }
 
-/** The weekdays (0 = Sunday ... 6 = Saturday) in the order a week shows them, from the day the person's week begins on. */
+/** The weekdays (0 = Sunday ... 6 = Saturday) in the order the person's week runs (for weekly repeats): from the day their week begins on. */
 export const weekdayOrder = (): number[] => Array.from({ length: 7 }, (_, i) => (weekBegins + i) % 7)
 
-/** The 6x7 grid of dates shown for a month. */
+/** The Sunday on or before a date: the first column of every calendar grid, whatever day the person's week begins on. */
+export const startOfCalendarWeek = (s: string): string => addDays(s, -fromISO(s).getDay())
+
+/** The 6x7 grid of dates shown for a month: always Sunday first. */
 export function monthGrid(year: number, month: number): string[] {
   const first = toISO(new Date(year, month, 1))
-  const start = startOfWeek(first)
+  const start = startOfCalendarWeek(first)
   return Array.from({ length: 42 }, (_, i) => addDays(start, i))
 }
