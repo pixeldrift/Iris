@@ -45,7 +45,7 @@ function Card({ task }: { task: Task }) {
         <span className="absolute right-1 top-2 grid h-5 place-items-center">
           <GripHandle compact onPointerDown={onPointerDown} />
         </span>
-        <div className="mt-0.5 flex items-center gap-1 pl-7 empty:hidden">
+        <div className="mt-0.5 flex items-center gap-1 empty:hidden">
           <FitChips className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
             <DueChip task={task} />
             <ItemBadges task={task} max={2} />
@@ -55,7 +55,7 @@ function Card({ task }: { task: Task }) {
           {(task.images?.[0] || task.image) && <img src={task.images?.[0] || task.image} alt="" draggable={false} className="ml-auto h-8 w-8 shrink-0 rounded-lg border border-white/70 object-cover shadow-sm" />}
         </div>
         {hasProgress(task.kind) && task.status !== 'done' && (
-          <div className="mt-1 flex items-center gap-1.5 pl-7" title={`${progressOf(task)}% done`}>
+          <div className="mt-1 flex items-center gap-1.5" title={`${progressOf(task)}% done`}>
             <ItemProgress task={task} labelled className="min-w-0 flex-1" />
             {!countOf(task) && progressOf(task) > 0 && <span className="text-[0.65rem] tabular-nums text-ink-faint">{progressOf(task)}%</span>}
           </div>

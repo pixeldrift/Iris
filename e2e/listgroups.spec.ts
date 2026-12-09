@@ -59,7 +59,7 @@ test.describe('the list sorted by group', () => {
     const check = await mid(page.locator('[data-card-id] .well-circle').first())
     expect(Math.abs(twirl - check)).toBeLessThanOrEqual(1)
     const headFlower = await mid(page.locator('[data-group-head] span.grid').first())
-    const rowFlower = await mid(page.locator('[data-card-id] span.grid.h-5.w-5').first())
+    const rowFlower = await mid(page.locator('[data-card-id] span.grid.h-4.w-4').first())
     expect(Math.abs(headFlower - rowFlower)).toBeLessThanOrEqual(1)
   })
 

@@ -282,7 +282,7 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
   g.shadowBlur = 0
   // the bottom row reads as in the flat card, left to right: the date chip, then (at the right) the other groups' dots and, last, the
   // count with its round plus (an action, so it ends the row, just before the edge where the grab handle is in the flat views)
-  let rowX = tx
+  let rowX = cx - cr // (the details start under the check, at the card's left edge, as the bar does)
   let tallyLeft = x + w - 18
   if (counting) {
     const py = chipTop + chipH / 2
@@ -336,8 +336,8 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
   g.shadowBlur = 0
   if (c.progress != null && c.progress < 100 && !c.done) {
     // the bar runs the card's full width, close to the bottom edge, as in the flat card (an outlined track in a pale fill)
-    const bx = x + 21
-    const bw = w - 42
+    const bx = cx - cr
+    const bw = w - 2 * (cx - cr - x)
     roundRect(g, bx, y + h - 14, bw, 6, 3)
     g.fillStyle = 'rgba(255,255,255,0.8)'
     g.fill()

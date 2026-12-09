@@ -312,7 +312,7 @@ export function TaskFlower({ task }: { task: Task }) {
   // (the group being viewed, when the item is in it; otherwise the one it was given first)
   const group = useGroupLook(task).main
   return (
-    <span className="grid h-5 w-5 shrink-0 place-items-center" aria-hidden>
+    <span className="relative top-px grid h-4 w-4 shrink-0 place-items-center" aria-hidden>
       <Flower hue={group ? group.hue : bubbleHue(task, folders)} shape={group?.shape ?? 'blossom'} size={16} />
     </span>
   )
