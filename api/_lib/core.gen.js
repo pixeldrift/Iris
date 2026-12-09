@@ -19,11 +19,8 @@ function diffDays(a, b) {
   const ms = fromISO(b).getTime() - fromISO(a).getTime();
   return Math.round(ms / 864e5);
 }
-var weekBegins = 0;
-function startOfWeek(s) {
-  const d = fromISO(s);
-  return addDays(s, -((d.getDay() - weekBegins + 7) % 7));
-}
+var startOfCalendarWeek = (s) => addDays(s, -fromISO(s).getDay());
+var startOfWeek = startOfCalendarWeek;
 
 // src/core/goal.ts
 var goalOf = (t) => {

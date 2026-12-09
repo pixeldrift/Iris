@@ -71,22 +71,9 @@ export function relativeLabel(s: string, now = today()): string {
   return shortDate(s)
 }
 
-/** The weekday a week begins on (0 = Sunday, 1 = Monday ... 6 = Saturday): the person's setting, kept in step by `state/prefs`. */
-let weekBegins = 0
-export const setWeekBegins = (d: number) => {
-  weekBegins = ((Math.round(d) % 7) + 7) % 7
-}
-/** The first day of the person's week (their setting): for "this week" and a weekly goal. Calendars do not use it: see `startOfCalendarWeek`. */
-export function startOfWeek(s: string): string {
-  const d = fromISO(s)
-  return addDays(s, -((d.getDay() - weekBegins + 7) % 7))
-}
-
-/** The weekdays (0 = Sunday ... 6 = Saturday) in the order the person's week runs (for weekly repeats): from the day their week begins on. */
-export const weekdayOrder = (): number[] => Array.from({ length: 7 }, (_, i) => (weekBegins + i) % 7)
-
-/** The Sunday on or before a date: the first column of every calendar grid, whatever day the person's week begins on. */
+/** The Sunday on or before a date: a week always begins on Sunday, in every calendar grid, "this week" and a weekly goal. */
 export const startOfCalendarWeek = (s: string): string => addDays(s, -fromISO(s).getDay())
+export const startOfWeek = startOfCalendarWeek
 
 /** The 6x7 grid of dates shown for a month: always Sunday first. */
 export function monthGrid(year: number, month: number): string[] {

@@ -11,7 +11,7 @@ export const goalOf = (t: Pick<Task, 'repeat'>): { goal: number; freq: 'daily' |
 type Freq = 'daily' | 'weekly' | 'monthly'
 
 /**
- * The first and last day of the day, week or month that holds `now`. A week begins as the person's settings say, a month on the 1st,
+ * The first and last day of the day, week or month that holds `now`. A week begins on Sunday, a month on the 1st,
  * unless the task has its own `begins` (a weekday 0-6, or a day of the month 1-28).
  */
 export function periodOf(freq: Freq, now: string, begins?: number): { from: string; to: string } {

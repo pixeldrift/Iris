@@ -74,8 +74,6 @@ export interface Settings {
   autoCompleteEvents: boolean
   /** The hour (0–8) a day is over for someone still up: before it, yesterday is not late yet and nothing is finished for them. */
   dayEndsAt: number
-  /** The weekday a week begins on: 0 Sunday, 1 Monday ... 6 Saturday (calendars, "this week" and weekly goals follow it). */
-  weekStartsOn: number
   /** Where the play limit stands (kept on this device, so closing the page does not reset it). */
   playGate: PlayGate
   /** How dates are written (see core/locale). */

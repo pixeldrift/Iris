@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addDays, dayHint, dayLabel, diffDays, fromISO, MONTHS, monthGrid, ordinalSuffix, setWeekBegins, startOfWeek, today, WEEKDAYS, weekdayOrder } from './dates'
+import { addDays, dayHint, dayLabel, diffDays, fromISO, MONTHS, monthGrid, ordinalSuffix, startOfWeek, today, WEEKDAYS } from './dates'
 import { fuzzyRank, fuzzyScore, sameName } from './fuzzy'
 import { oftenUsed, usageBonus, usageOf } from './usage'
 import { canReparent, descendantIds, pathLabel, placeInTree } from './folders'
@@ -1411,13 +1411,9 @@ describe('often used groups', () => {
   })
 })
 
-describe('calendars always start on Sunday, whatever day the week begins on', () => {
-  afterEach(() => setWeekBegins(0))
-  it('draws the month grid from Sunday, while "this week" follows the setting', () => {
-    setWeekBegins(1)
-    const g = monthGrid(2026, 9)
-    expect(fromISO(g[0]).getDay()).toBe(0)
-    expect(startOfWeek('2026-10-07')).toBe('2026-10-05') // (a Monday start: the Monday on or before)
-    expect(weekdayOrder()[0]).toBe(1)
+describe('a week always begins on Sunday', () => {
+  it('draws the month grid and "this week" from Sunday', () => {
+    expect(fromISO(monthGrid(2026, 9)[0]).getDay()).toBe(0)
+    expect(startOfWeek('2026-10-07')).toBe('2026-10-04')
   })
 })

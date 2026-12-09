@@ -40,7 +40,6 @@ export const DEFAULT_SETTINGS: Settings = {
   autoRemind: true,
   autoCompleteEvents: false,
   dayEndsAt: 4,
-  weekStartsOn: 0,
   playGate: { usedMs: 0, lockUntil: 0, level: 0, lastLockAt: 0 },
   dateFormat: 'us',
   clockFormat: '12',

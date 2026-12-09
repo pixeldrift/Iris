@@ -1,5 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { setWeekBegins } from './dates'
+import { describe, expect, it } from 'vitest'
 import { describeGoal, goalProgress, goalStreak, goalText, goalUrgency, periodOf } from './goal'
 import { reminderMoot } from './reminders'
 import { describeRecurrence, isDoneNow, nextOccurrence, taskOnDate } from './recurrence'
@@ -8,8 +7,6 @@ import type { Task } from './types'
 
 const make = (freq: 'daily' | 'weekly' | 'monthly', goal: number, log: string[]): Task =>
   ({ id: 'g', title: 'Work out', kind: 'task', status: 'todo', log, repeat: { freq, interval: 1, goal, from: '2026-11-01' }, createdAt: 0, folderIds: [], personIds: [], items: [] }) as unknown as Task
-
-afterEach(() => setWeekBegins(0))
 
 describe('goals: so many times in a day, week or month', () => {
   it('counts the times in the current period, a date more than once if done twice', () => {
@@ -22,14 +19,10 @@ describe('goals: so many times in a day, week or month', () => {
     expect(isDoneNow(twice, '2026-12-09')).toBe(true)
     expect(isDoneNow(twice, '2026-12-10')).toBe(false)
   })
-  it('follows the day a week begins on', () => {
+  it('a week begins on Sunday', () => {
     expect(periodOf('weekly', '2026-12-09')).toEqual({ from: '2026-12-06', to: '2026-12-12' })
-    setWeekBegins(1)
-    expect(periodOf('weekly', '2026-12-09')).toEqual({ from: '2026-12-07', to: '2026-12-13' })
-    // Sunday the 6th belongs to the week before when weeks begin on Monday
-    expect(periodOf('weekly', '2026-12-06')).toEqual({ from: '2026-11-30', to: '2026-12-06' })
-    const t = make('weekly', 2, ['2026-12-06', '2026-12-07'])
-    expect(goalProgress(t, '2026-12-09')!.done).toBe(1)
+    expect(periodOf('weekly', '2026-12-06')).toEqual({ from: '2026-12-06', to: '2026-12-12' })
+    expect(periodOf('weekly', '2026-12-12')).toEqual({ from: '2026-12-06', to: '2026-12-12' })
   })
   it('monthly runs from the first to the last day', () => {
     expect(periodOf('monthly', '2026-12-09')).toEqual({ from: '2026-12-01', to: '2026-12-31' })
