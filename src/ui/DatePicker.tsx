@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { addDays, fromISO, monthGrid, MONTHS, relativeLabel, toISO, today, WEEKDAYS } from '../core/dates'
+import { useStore } from '../state/store'
+import { addDays, fromISO, monthGrid, MONTHS, relativeLabel, toISO, today, WEEKDAYS, weekdayOrder } from '../core/dates'
 import { IconChevron } from './icons'
 import { Popover } from './Popover'
 import { Wheel } from './TimePicker'
@@ -32,6 +33,7 @@ export function CalendarPopover({
 }) {
   const [jump, setJump] = useState(false)
   const [cursor, setCursor] = useState(() => fromISO(value ?? today()))
+  useStore((st) => st.settings.weekStartsOn) // (the dates and the names below both follow it, and are drawn again when it changes)
   const grid = monthGrid(cursor.getFullYear(), cursor.getMonth())
   const t0 = today()
   useEffect(() => {
@@ -71,8 +73,9 @@ export function CalendarPopover({
         </div>
       ) : (
       <div className="grid grid-cols-7 gap-0.5 text-center text-[0.65rem] text-ink-faint">
-        {WEEKDAYS.map((w) => (
-          <span key={w}>{w[0]}</span>
+        {/* (the names start on the day the person's week begins on, as the dates below do) */}
+        {weekdayOrder().map((i) => (
+          <span key={i}>{WEEKDAYS[i][0]}</span>
         ))}
         {grid.map((d) => {
           const dim = fromISO(d).getMonth() !== cursor.getMonth()

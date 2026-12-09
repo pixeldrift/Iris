@@ -347,7 +347,7 @@ export class SpatialScene {
     const detail = c.tasks.length <= 30 ? 2.5 : c.tasks.length <= 80 ? 1.75 : 1
     for (const t of c.tasks) {
       seen.add(t.id)
-      const key = `${detail}|${this.selectedReal === t.taskId ? 's' : ''}|${t.title}|${t.hue}|${(t.extras ?? []).join(",")}|${t.done}|${t.due ?? ''}|${t.progress ?? ''}|${t.imageUrl ?? ''}|${t.tally?.done ?? ''}/${t.tally?.total ?? ''}`
+      const key = `${detail}|${this.selectedReal === t.taskId ? 's' : ''}|${t.title}|${t.hue}|${(t.extras ?? []).join(",")}|${t.done}|${t.due ?? ''}|${t.progress ?? ''}|${t.imageUrl ?? ''}|${t.marks ?? ''}|${t.tally?.done ?? ''}/${t.tally?.total ?? ''}`
       let n = this.tasks.get(t.id)
       if (!n) {
         const cv = document.createElement('canvas')

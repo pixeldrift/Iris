@@ -81,6 +81,9 @@ export function startOfWeek(s: string): string {
   return addDays(s, -((d.getDay() - weekBegins + 7) % 7))
 }
 
+/** The weekdays (0 = Sunday ... 6 = Saturday) in the order a week shows them, from the day the person's week begins on. */
+export const weekdayOrder = (): number[] => Array.from({ length: 7 }, (_, i) => (weekBegins + i) % 7)
+
 /** The 6x7 grid of dates shown for a month. */
 export function monthGrid(year: number, month: number): string[] {
   const first = toISO(new Date(year, month, 1))

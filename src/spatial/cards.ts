@@ -25,6 +25,8 @@ export interface CardInfo {
   tally?: { done: number; total: number } | null
   /** Whether the count has the round + (an item count does; a checklist's entries and a goal's times are ticked elsewhere). */
   tallyPlus?: boolean
+  /** Which marks it carries, as letters: b a reminder, r repeats, p a place, u a person. Drawn as small icons after the date chip. */
+  marks?: string
   /** The hues of its other groups (at most four): the first two tint the card softly, all of them are drawn as little dots. */
   extras?: number[]
   /** The item is the one open in the details: it is lit wherever it shows. */
@@ -259,7 +261,8 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
   const bottom = y + h - PAD - (hasBar ? 8 : 0)
   const chipTop = bottom - chipH
   const counting = !!c.tally && !c.done
-  const limit = c.due || counting ? chipTop - 4 : bottom
+  const marks = c.marks ?? ''
+  const limit = c.due || counting || marks ? chipTop - 4 : bottom
   const top = y + PAD
   const room = Math.max(1, Math.floor((limit - top) / LH))
   // (a picture with no title is left without words: no "Untitled" laid over it)
@@ -351,8 +354,29 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
     // the words sit on the middle of the lowercase letters (not of the line), so they and the icon read as centred together
     g.fillStyle = tone.ink
     g.textBaseline = 'alphabetic'
-    g.fillText(c.due, ix + icon + gap, py + g.measureText('x').actualBoundingBoxAscent / 2)
+    g.fillText(c.due, ix + icon + gap, py + g.measureText('X').actualBoundingBoxAscent / 2)
     g.textBaseline = 'middle'
+    rowX += chipW + 8
+  }
+  // the marks (a reminder, a repeat, a place, a person): small icons in a fixed order, as many as there is room for (the person and the
+  // place go first when the row is short, as on the flat card)
+  if (marks) {
+    const ink = 'rgba(95,70,140,0.9)'
+    const size = 21
+    const room = tallyLeft - (c.extras?.length ? 8 + (c.extras.length - 1) * 17 + 24 : 0) - rowX
+    const fit = Math.max(0, Math.floor(room / (size + 7)))
+    const order = ['b', 'r', 'p', 'u'].filter((m) => marks.includes(m)).slice(0, fit)
+    order.forEach((m) => {
+      g.save()
+      g.translate(rowX + (order.indexOf(m) * (size + 7)), chipTop + chipH / 2 - size / 2)
+      g.scale(size / 24, size / 24)
+      g.strokeStyle = ink
+      g.lineWidth = 1.9
+      g.lineCap = 'round'
+      g.lineJoin = 'round'
+      for (const d of MARK_PATHS[m]) g.stroke(new Path2D(d))
+      g.restore()
+    })
   }
   g.shadowColor = 'transparent'
   g.shadowBlur = 0
@@ -395,6 +419,14 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
     })
   }
   g.restore()
+}
+
+/** The marks' outlines (the same drawings as the icons in the flat views, on a 24 by 24 square). */
+const MARK_PATHS: Record<string, string[]> = {
+  b: ['M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5Z', 'M10 20.5a2 2 0 0 0 4 0'],
+  r: ['M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8', 'M21 3v5h-5', 'M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16', 'M8 16H3v5'],
+  p: ['M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z', 'M14.3 10a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 0 1 4.6 0Z'],
+  u: ['M15.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z', 'M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5'],
 }
 
 export interface HubInfo {

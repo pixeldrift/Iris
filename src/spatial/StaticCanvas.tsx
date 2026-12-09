@@ -4,7 +4,7 @@ import { useStore } from '../state/store'
 import { popupWasOpen } from '../ui/popupGuard'
 import { colorVars, useExtraHues } from '../ui/taskColor'
 import { dueInfo } from '../core/rowModel'
-import { DoneButton, DueChip, GroupDots, ItemProgress, TallyIncrement } from '../ui/shared'
+import { DoneButton, DueChip, FitChips, GroupDots, ItemBadges, ItemProgress, PlaceChip, TallyIncrement } from '../ui/shared'
 import { countOf, hasProgress } from '../core/progress'
 import { isDoneNow } from '../core/recurrence'
 import { Flower } from '../ui/Flower'
@@ -54,7 +54,8 @@ function FlatRow({ t, extra }: { t: SceneTask; extra?: React.CSSProperties }) {
   if (!task) return null
   // every card is the same height. The check and the title are pinned at the top; the chips (a date, a +1) sit at the bottom, and a card with
   // none lets the title wrap onto the room that is left
-  const chips = !!dueInfo(task) || !!countOf(task) || extras.length > 0
+  const marked = (task.remindAt !== null && !task.reminded) || (task.dueRemindAt != null && !task.dueReminded) || (task.alerts?.length ?? 0) > 0 || !!task.repeat || !!task.place.trim() || task.personIds.length > 0
+  const chips = !!dueInfo(task) || !!countOf(task) || extras.length > 0 || marked
   const bar = hasProgress(task.kind) && !isDoneNow(task)
   return (
     <div data-task={t.id} style={{ ...colorVars(t.hue, t.urgency ?? 0.5, extras), ...(task.image ? { ['--photo' as string]: `url("${task.image}")` } : {}), ...extra, height: ROW, opacity: t.done ? 0.55 : (extra?.opacity ?? 1) }} className={`tint ${task.image ? `pad-photo ${task.imageTint === false ? 'untinted' : ''}` : 'tint-flat'} relative flex cursor-grab flex-col gap-0.5 rounded-2xl px-2.5 pb-2.5 pt-1.5 ${lit ? 'ring-2 ring-lilac-500 ring-offset-1' : ''}`}>
@@ -66,13 +67,15 @@ function FlatRow({ t, extra }: { t: SceneTask; extra?: React.CSSProperties }) {
       </div>
       {/* the details run the card's whole width, under the check as well, with the bar below them */}
       {(chips || extras.length > 0) && (
-        <div className="mt-auto flex shrink-0 min-w-0 items-center gap-1.5 overflow-x-clip">
+        <FitChips start={3} max={5} className="mt-auto flex shrink-0 min-w-0 items-center gap-1 overflow-x-clip">
           <DueChip task={task} compact />
-          <span className="ml-auto flex items-center gap-1.5">
-            <GroupDots task={task} />
+          <ItemBadges task={task} progress={false} marks />
+          <PlaceChip task={task} marks />
+          <span className="ml-auto flex shrink-0 items-center gap-1.5">
+            <GroupDots task={task} className="fit-dots" />
             <TallyIncrement task={task} compact />
           </span>
-        </div>
+        </FitChips>
       )}
       {bar && <ItemProgress task={task} className="absolute bottom-1 left-2.5 right-2.5 min-w-0" />}
     </div>

@@ -24,6 +24,12 @@ export interface SpatialContent {
 }
 
 /** `arrange`: lay the groups out again for a screen of this shape (width over height) instead of keeping where they are. */
+/** Which marks a card shows (see `CardInfo.marks`). */
+function marksOf(t: Task): string {
+  const bell = (t.remindAt !== null && !t.reminded) || (t.dueRemindAt != null && !t.dueReminded) || (t.alerts?.length ?? 0) > 0
+  return `${bell ? 'b' : ''}${t.repeat ? 'r' : ''}${t.place.trim() ? 'p' : ''}${t.personIds.length ? 'u' : ''}`
+}
+
 export function buildContent(visible: Task[], allTasks: Task[], folders: Folder[], stored: SpatialLayoutData, arrange?: number, scope?: Scope, showEmpty = false, people: Person[] = []): SpatialContent {
   const have = new Set(folders.map((f) => f.id))
   // an item in several groups shows in each of them: one card (an "instance") per place, the one in its first group keyed by its own id
@@ -105,6 +111,7 @@ export function buildContent(visible: Task[], allTasks: Task[], folders: Folder[
       progress: hasProgress(t.kind) ? progressOf(t) : undefined,
       tally: countOf(t),
       tallyPlus: !!t.tally && t.tally.done < t.tally.total,
+      marks: marksOf(t),
     }
   })
   return { clusters, tasks, layout }

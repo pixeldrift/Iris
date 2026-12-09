@@ -508,6 +508,7 @@ function AnimatedTitle({ text, order, animate, small = false }: { text: string; 
 }
 
 export function CalendarView() {
+  useStore((s) => s.settings.weekStartsOn) // (the weeks and the day names below are drawn again when the week begins on another day)
   const visible = useVisibleTasks()
   const mobile = useIsMobile()
   const [mode, setMode] = useState<Mode>('month')

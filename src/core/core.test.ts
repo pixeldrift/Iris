@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addDays, dayHint, dayLabel, diffDays, fromISO, MONTHS, monthGrid, ordinalSuffix, startOfWeek, today, WEEKDAYS } from './dates'
+import { addDays, dayHint, dayLabel, diffDays, fromISO, MONTHS, monthGrid, ordinalSuffix, setWeekBegins, startOfWeek, today, WEEKDAYS, weekdayOrder } from './dates'
 import { fuzzyRank, fuzzyScore, sameName } from './fuzzy'
 import { oftenUsed, usageBonus, usageOf } from './usage'
 import { canReparent, descendantIds, pathLabel, placeInTree } from './folders'
@@ -1408,5 +1408,17 @@ describe('often used groups', () => {
     expect(rank('work p')[0]).toBe('y')
     const equal = fuzzyRank('wo', [f('p', 'Work A'), f('q', 'Work B')], (g) => g.name, 0.4, (g) => usageBonus(usageOf([task(['q'])]).folders.get(g.id)))
     expect(equal.map((g) => g.id)).toEqual(['q', 'p']) // (equal matches: the used one first)
+  })
+})
+
+describe('the day names follow the day the week begins on', () => {
+  afterEach(() => setWeekBegins(0))
+  it('lists the weekdays from that day, in step with the month grid under them', () => {
+    for (const first of [0, 1, 6]) {
+      setWeekBegins(first)
+      expect(weekdayOrder()[0]).toBe(first)
+      const g = monthGrid(2026, 9)
+      weekdayOrder().forEach((day, i) => expect(fromISO(g[i]).getDay()).toBe(day))
+    }
   })
 })

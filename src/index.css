@@ -757,10 +757,12 @@ img { -webkit-user-drag: none; user-drag: none; }
 [data-fit='1'] .fit-icon, [data-fit='2'] .fit-icon, [data-fit='3'] .fit-icon { display: inline-flex; }
 [data-fit='2'] .fit-pname, [data-fit='3'] .fit-pname, [data-fit='3'] .fit-place { display: none; }
 /* a chip: one shape for every chip (a date, a place, a person, a group): a fixed height, the icon and the words centred on it. The words are
-   centred on the height of the lowercase letters (not the line box, which sits them a little low) where the browser can trim to that. */
+   centred on the height of a capital letter (the X), which is what the eye centres on, where the browser can trim to that (elsewhere the line box does it, which is within a pixel). */
 .chip { display: inline-flex; align-items: center; gap: 0.25rem; height: 1.25rem; padding: 0 0.5rem; border-radius: 9999px; font-size: 0.7rem; line-height: 1; white-space: nowrap; }
 .chip > svg { flex: none; }
-.chip-t { display: block; text-box: trim-both ex alphabetic; }
-@supports not (text-box: trim-both ex alphabetic) { .chip-t { position: relative; top: -0.07em; } }
+.chip-t { display: block; text-box: trim-both cap alphabetic; }
 /* words that may be cut short with an ellipsis: padded back out so the clip does not shave off the tails of g, p, y */
-.chip-clip { overflow: hidden; text-overflow: ellipsis; padding-block: 0.25em; margin-block: -0.25em; }
+.chip-clip { overflow: hidden; text-overflow: ellipsis; padding-block: 0.3em; margin-block: -0.3em; }
+/* narrow cards (the spatial ones) give up more, in this order: the other groups' dots, then the place and person marks */
+[data-fit='4'] .fit-dots, [data-fit='5'] .fit-dots { display: none; }
+[data-fit='5'] .fit-tag { display: none; }

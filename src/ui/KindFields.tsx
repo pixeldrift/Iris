@@ -1,4 +1,4 @@
-import { addDays, fromISO, ordinalSuffix, today, WEEKDAYS } from '../core/dates'
+import { addDays, fromISO, ordinalSuffix, today, WEEKDAYS, weekdayOrder } from '../core/dates'
 import { SegmentedToggle } from './SegmentedToggle'
 import { anchorOf, describeRecurrence, nextOccurrence, repeatOf, taskOnDate } from '../core/recurrence'
 import { formatDate } from '../core/locale'
@@ -239,7 +239,8 @@ export function RepeatField({ task }: { task: Task }) {
                 <SegmentedToggle label="Which" className="mb-2 w-full [&>span]:flex-1 [&_button]:w-full" value={String(r.nth ?? '')} options={NTHS.map((x) => ({ id: String(x.n), label: x.label }))} onChange={(v) => set({ ...r, nth: Number(v), byDay: [r.byDay?.[0] ?? anchorDow], custom: true })} />
               )}
               <div className="flex gap-1">
-                {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((l, i) => {
+                {weekdayOrder().map((i) => {
+                  const l = WEEKDAYS[i][0]
                   const on = (r.byDay?.length ? r.byDay : [anchorDow]).includes(i)
                   return (
                     <button

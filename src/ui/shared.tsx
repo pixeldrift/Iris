@@ -160,23 +160,23 @@ export function FolderChips({ task, max = 3 }: { task: Task; max?: number }) {
  * repeat with its streak, how far along it is, a checklist count, who it is given to. (A picture is its own thumbnail, not a chip.) Only what is set is shown, at most
  * `max` of them, the rest as "+N". Place and group have their own chips.
  */
-export function ItemBadges({ task, max = 3, progress = true }: { task: Task; max?: number; /** Show progress as a chip (a view that draws it as a bar leaves it out). */ progress?: boolean }) {
+export function ItemBadges({ task, max = 3, progress = true, marks = false }: { task: Task; max?: number; /** Show progress as a chip (a view that draws it as a bar leaves it out). */ progress?: boolean; /** Only marks, no words or numbers (a narrow card): the repeat has no streak, the person no name. */ marks?: boolean }) {
   const people = useStore((s) => s.people)
-  const out: { key: string; label: string; node: React.ReactNode }[] = []
+  const out: { key: string; label: string; node: React.ReactNode; tag?: boolean }[] = []
   if ((task.remindAt !== null && !task.reminded) || (task.dueRemindAt != null && !task.dueReminded) || (task.alerts?.length ?? 0) > 0) out.push({ key: 'bell', label: 'Reminder set', node: <IconBell size={11} /> })
   const streak = habitStreak(task)
   if (task.repeat)
-    out.push({ key: 'repeat', label: streak > 0 ? `Repeats, ${streak} in a row` : 'Repeats', node: <><IconRepeat size={11} />{streak > 0 && <span className="chip-t tabular-nums">{streak}</span>}</> })
+    out.push({ key: 'repeat', label: streak > 0 ? `Repeats, ${streak} in a row` : 'Repeats', node: <><IconRepeat size={11} />{!marks && streak > 0 && <span className="chip-t tabular-nums">{streak}</span>}</> })
   // (a count, of items or of a checklist's entries, is not a chip: it sits at the far end, see TallyIncrement)
   if (progress && hasProgress(task.kind) && task.status !== 'done' && progressOf(task) > 0 && !countOf(task)) out.push({ key: 'progress', label: `${progressOf(task)}% done`, node: <span className="chip-t tabular-nums">{progressOf(task)}%</span> })
   const who = people.find((p) => task.personIds.includes(p.id))
-  if (who) out.push({ key: 'person', label: `With ${who.name}`, node: <><IconPerson size={11} /><span className="fit-pname chip-t chip-clip max-w-[5rem]">{who.name.split(' ')[0]}</span></> })
+  if (who) out.push({ key: 'person', label: `With ${who.name}`, node: <><IconPerson size={11} />{!marks && <span className="fit-pname chip-t chip-clip max-w-[5rem]">{who.name.split(' ')[0]}</span>}</>, tag: true })
   if (!out.length) return null
   const shown = out.slice(0, max)
   return (
     <>
       {shown.map((b) => (
-        <span key={b.key} title={b.label} role="img" aria-label={b.label} className="chip border border-ink-faint/40 bg-white/55 text-ink-soft">
+        <span key={b.key} title={b.label} role="img" aria-label={b.label} className={`chip border border-ink-faint/40 bg-white/55 text-ink-soft ${b.tag ? 'fit-tag' : ''}`}>
           {b.node}
         </span>
       ))}
@@ -235,12 +235,12 @@ export function SlotLine({ at }: { at: 'top' | 'bottom' }) {
 }
 
 /** Where the item is, as a small chip with a pin (nothing when it has no place). */
-export function PlaceChip({ task }: { task: Task }) {
+export function PlaceChip({ task, marks = false }: { task: Task; /** Just the pin (a narrow card). */ marks?: boolean }) {
   if (!task.place.trim()) return null
   return (
-    <span title={task.place} className="chip max-w-[10rem] border border-ink-faint/40 bg-white/55 text-ink-soft">
-      <IconPin size={10} />
-      <span className="fit-place chip-t chip-clip">{task.place}</span>
+    <span title={task.place} className={`chip max-w-[10rem] border border-ink-faint/40 bg-white/55 text-ink-soft ${marks ? 'fit-tag' : ''}`}>
+      <IconPin size={11} />
+      {!marks && <span className="fit-place chip-t chip-clip">{task.place}</span>}
     </span>
   )
 }
@@ -250,13 +250,13 @@ export function PlaceChip({ task }: { task: Task }) {
  * their flower, then the person just their mark, then the place just its pin (see `.fit-*` in index.css). It measures itself, so it
  * follows the width of the card and what is on it.
  */
-export function FitChips({ children, className = '', lift = false }: { children: React.ReactNode; className?: string; /** Part of what a lifted row leaves behind (see `data-lift-extra`). */ lift?: boolean }) {
+export function FitChips({ children, className = '', lift = false, start = 0, max = 3 }: { children: React.ReactNode; className?: string; /** Part of what a lifted row leaves behind (see `data-lift-extra`). */ lift?: boolean; /** The least it gives up (a narrow card starts with names already gone). */ start?: number; /** The most it gives up: 3 keeps everything as marks, 5 also drops the group dots and then the place and person marks. */ max?: number }) {
   const el = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
     const box = el.current
     if (!box) return
     const fit = () => {
-      for (let level = 0; level <= 3; level++) {
+      for (let level = start; level <= max; level++) {
         box.dataset.fit = String(level)
         if (box.scrollWidth <= box.clientWidth + 1) break
       }
@@ -270,9 +270,9 @@ export function FitChips({ children, className = '', lift = false }: { children:
       ro.disconnect()
       mo.disconnect()
     }
-  }, [])
+  }, [start, max])
   return (
-    <span ref={el} data-fit="0" data-lift-extra={lift ? '' : undefined} className={className}>
+    <span ref={el} data-fit={start} data-lift-extra={lift ? '' : undefined} className={className}>
       {children}
     </span>
   )
