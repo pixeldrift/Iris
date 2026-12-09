@@ -144,3 +144,5 @@ We kept adding details (count, bell, repeat, pin, person, groups, date, photo, b
 - Sound: every effect distinct, and an ambient bed of layered, mixable sounds (a brook, wind, chimes, crickets, frogs).
 - Folder identity: petal fill (fill a number of a flower's petals to show progress or priority); folder-specific bubble icons.
 - Dates: a custom date picker with times; natural-language dates ("next Thursday").
+
+- **To think about: what does a lone person mark mean?** When a card or bubble shows only the person's mark (their name collapsed to save room), does it say the task is *shared* (other people can see it) or just *tagged with* a person whose name there was no room for? Decide whether those two need different looks.

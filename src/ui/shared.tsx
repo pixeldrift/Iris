@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { TagSuggestions, type TagSuggestion } from './TagSuggest'
 import { tint } from '../core/color'
 import { Flower } from './Flower'
@@ -137,12 +137,17 @@ export function FolderChips({ task, max = 3 }: { task: Task; max?: number }) {
   return (
     <>
       {mine.slice(0, max).map((f) => (
-        <span
-          key={f!.id}
-          className="inline-flex items-center rounded-full border px-2 py-0.5 text-[0.7rem] leading-none"
-          style={{ background: `${tint(f!.hue, 70, 88, .85)}`, color: `${tint(f!.hue, 35, 32)}`, borderColor: tint(f!.hue, 50, 66, 0.7) }}
-        >
-          {f!.name}
+        <span key={f!.id} title={f!.name} className="inline-flex items-center">
+          {/* the name while there is room (see FitChips), the group's own flower when there is not */}
+          <span
+            className="fit-full inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[0.7rem] leading-none"
+            style={{ background: `${tint(f!.hue, 70, 88, .85)}`, color: `${tint(f!.hue, 35, 32)}`, borderColor: tint(f!.hue, 50, 66, 0.7) }}
+          >
+            {f!.name}
+          </span>
+          <span className="fit-icon hidden items-center" aria-label={f!.name} role="img">
+            <Flower hue={f!.hue} shape={f!.shape} size={15} />
+          </span>
         </span>
       ))}
       {mine.length > max && <span className="text-[0.7rem] text-ink-faint">+{mine.length - max}</span>}
@@ -165,7 +170,7 @@ export function ItemBadges({ task, max = 3, progress = true }: { task: Task; max
   // (a count, of items or of a checklist's entries, is not a chip: it sits at the far end, see TallyIncrement)
   if (progress && hasProgress(task.kind) && task.status !== 'done' && progressOf(task) > 0 && !countOf(task)) out.push({ key: 'progress', label: `${progressOf(task)}% done`, node: <span className="tabular-nums">{progressOf(task)}%</span> })
   const who = people.find((p) => task.personIds.includes(p.id))
-  if (who) out.push({ key: 'person', label: `With ${who.name}`, node: <><IconPerson size={11} /><span className="max-w-[5rem] truncate">{who.name.split(' ')[0]}</span></> })
+  if (who) out.push({ key: 'person', label: `With ${who.name}`, node: <><IconPerson size={11} /><span className="fit-pname max-w-[5rem] truncate">{who.name.split(' ')[0]}</span></> })
   if (!out.length) return null
   const shown = out.slice(0, max)
   return (
@@ -235,7 +240,40 @@ export function PlaceChip({ task }: { task: Task }) {
   return (
     <span title={task.place} className="inline-flex max-w-[10rem] items-center gap-1 rounded-full border border-ink-faint/40 bg-white/55 px-2 py-0.5 text-[0.7rem] leading-none text-ink-soft">
       <IconPin size={10} />
-      <span className="truncate">{task.place}</span>
+      <span className="fit-place truncate">{task.place}</span>
+    </span>
+  )
+}
+
+/**
+ * A line of chips that gives up words before it gives up room: with space they carry their names; as it runs out the groups become just
+ * their flower, then the person just their mark, then the place just its pin (see `.fit-*` in index.css). It measures itself, so it
+ * follows the width of the card and what is on it.
+ */
+export function FitChips({ children, className = '', lift = false }: { children: React.ReactNode; className?: string; /** Part of what a lifted row leaves behind (see `data-lift-extra`). */ lift?: boolean }) {
+  const el = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const box = el.current
+    if (!box) return
+    const fit = () => {
+      for (let level = 0; level <= 3; level++) {
+        box.dataset.fit = String(level)
+        if (box.scrollWidth <= box.clientWidth + 1) break
+      }
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(box)
+    const mo = new MutationObserver(fit)
+    mo.observe(box, { childList: true, subtree: true, characterData: true })
+    return () => {
+      ro.disconnect()
+      mo.disconnect()
+    }
+  }, [])
+  return (
+    <span ref={el} data-fit="0" data-lift-extra={lift ? '' : undefined} className={className}>
+      {children}
     </span>
   )
 }

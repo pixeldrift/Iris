@@ -18,7 +18,7 @@ import { colorVars, useExtraHues, useTaskHue } from '../taskColor'
 import { rowKeys } from '../rowKeys'
 import { EmptyState } from '../EmptyState'
 import { useLeaveClass, useVisibleTasks } from '../useVisible'
-import { Dim, DoneButton, GripHandle, DueChip, FolderChips, GroupDots, PlaceChip, QuickAdd, SlotLine, TaskFlower, ItemBadges, ItemProgress, TallyIncrement, useTaskDrag } from '../shared'
+import { Dim, DoneButton, GripHandle, DueChip, FitChips, FolderChips, GroupDots, PlaceChip, QuickAdd, SlotLine, TaskFlower, ItemBadges, ItemProgress, TallyIncrement, useTaskDrag } from '../shared'
 import { useDropSlot } from '../dropSlot'
 
 const SORTS: { id: SortKey; label: string }[] = [
@@ -112,13 +112,13 @@ function Row({ task, selected, selecting, onToggle, fresh = false }: { task: Tas
           {/* the details: a line under the name on a phone (the bar below them), after the name when there is room; the count is always the last of them */}
           <div className="swipe-chips col-span-2 col-start-2 flex flex-col items-stretch gap-0.5 empty:hidden sm:order-none sm:col-span-1 sm:col-start-3 sm:flex-col sm:items-end sm:gap-0.5">
             <div className="flex min-w-0 items-center gap-1 sm:justify-end">
-              <span data-lift-extra className="flex min-w-0 items-center gap-1 overflow-hidden">
+              <FitChips lift className=" flex min-w-0 items-center gap-1 overflow-hidden">
                 <DueChip task={task} compact />
                 <ItemBadges task={task} progress={false} />
                 <PlaceChip task={task} />
                 <FolderChips task={task} max={2} />
                 <GroupDots task={task} />
-              </span>
+              </FitChips>
               {(task.images?.[0] || task.image) && <img data-lift-extra src={task.images?.[0] || task.image} alt="" draggable={false} className="h-6 w-6 shrink-0 rounded-md border border-white/70 object-cover shadow-sm sm:h-8 sm:w-8 sm:rounded-lg" />}
               <span className="ml-auto shrink-0 sm:ml-0"><TallyIncrement task={task} compact /></span>
             </div>
