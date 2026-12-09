@@ -536,6 +536,25 @@ export function nearestFreeSlot(taken: ReadonlySet<number>, cols: number, u: num
   return { slot: best.slot, ...slotAt(best.slot, cols) }
 }
 
+/**
+ * Where a card let go in a group's box goes, like dropping a row into a list: the slot it was let go over (any slot of the box, empty
+ * ones below the last card included, and one row more than the box has). If another card is in that slot it is pushed down a row to make
+ * room, and so is whatever is under it, until the push reaches an empty slot. `others` is every other card's slot, by id.
+ * Returns the slot and where it puts the card, and the new slot of each card that was pushed.
+ */
+export function dropIntoSlot(others: ReadonlyMap<string, number>, cols: number, rows: number, u: number, v: number): { slot: number; u: number; v: number; moves: Record<string, number> } {
+  const lowest = [...others.values()].reduce((m, s) => Math.max(m, Math.floor(s / cols) + 1), 0)
+  const maxRow = Math.max(rows, lowest + 1, Math.ceil((others.size + 1) / cols)) - 1
+  const col = Math.max(0, Math.min(cols - 1, Math.round(u / cellW + (cols - 1) / 2)))
+  const row = Math.max(0, Math.min(maxRow, Math.round(-v / cellH - 1)))
+  const slot = row * cols + col
+  const at = new Map<number, string>()
+  for (const [id, s] of others) at.set(s, id)
+  const moves: Record<string, number> = {}
+  for (let s = slot; at.has(s); s += cols) moves[at.get(s)!] = s + cols
+  return { slot, ...slotAt(slot, cols), moves }
+}
+
 /** A floating card snapped to the nearest spot of the free grid (angle in radians at the reference radius, height in world units). */
 export function snapFree(f: { a: number; y: number }): { a: number; y: number } {
   return { a: (Math.round((f.a * WORLD.ring) / FREE_GRID.x) * FREE_GRID.x) / WORLD.ring, y: Math.round(f.y / FREE_GRID.y) * FREE_GRID.y }

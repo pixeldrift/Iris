@@ -243,7 +243,7 @@ describe('connector ribbons', () => {
   })
 })
 
-import { FREE_GRID, GROUP_GRID, nearestFreeSlot, snapFree, tidyClusters, tidyEverything } from './layout'
+import { FREE_GRID, GROUP_GRID, dropIntoSlot, nearestFreeSlot, snapFree, tidyClusters, tidyEverything } from './layout'
 
 describe('keeping tidy', () => {
   it('snaps a group onto the grid and keeps it clear of the others (which are snapped too)', () => {
@@ -264,6 +264,21 @@ describe('keeping tidy', () => {
     expect([1, 2]).toContain(n.slot)
     expect(n.u).toBeCloseTo(slotAt(n.slot, cols).u, 9)
     expect(nearestFreeSlot(new Set(), cols, slotAt(3, cols).u + 0.2, slotAt(3, cols).v - 0.2).slot).toBe(3)
+  })
+  it('drops into any slot of an expanded box, empty ones below the last card included', () => {
+    const cols = 1
+    const others = new Map([['a', 0], ['b', 1]])
+    const p = slotAt(5, cols)
+    expect(dropIntoSlot(others, cols, 6, p.u, p.v).slot).toBe(5) // (a box six rows tall, two cards: row 5 is a valid place)
+  })
+  it('pushes the cards under the slot it lands on down to make room, until a gap', () => {
+    const cols = 1
+    const others = new Map([['a', 0], ['b', 1], ['c', 2], ['d', 4]])
+    const p = slotAt(1, cols)
+    const hit = dropIntoSlot(others, cols, 6, p.u, p.v)
+    expect(hit.slot).toBe(1)
+    expect(hit.moves).toEqual({ b: 2, c: 3 }) // (d is past the gap at 3: it stays)
+    expect(dropIntoSlot(others, cols, 6, slotAt(3, cols).u, slotAt(3, cols).v).moves).toEqual({})
   })
   it('snaps floating cards to the free grid', () => {
     const f = snapFree({ a: 0.1234, y: 3.3 })

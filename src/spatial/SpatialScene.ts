@@ -33,7 +33,7 @@ import { CARD_PLANE, HUB_PX, cardImage, drawCard, drawHub, drawPlate, type CardI
 import type { EnvironmentProvider } from './environment'
 import { descendantsOf } from '../core/tree'
 import { linkGeometry } from './links'
-import { FLAT_R, LOOSE, MAX_COLS, MAX_ROWS, cellH, cellW, detent, minSizeOf, resizeCluster, settled, springStep, type Edge, type Spring, isFlat, freePose, fromRadius, nearestFreeSlot, snapCluster, snapFree, tidyClusters, tidyEverything, lookAt, localIn, moveCluster, onCylinder, paneOf, planeBasis, repose, separate, slotAt, taskWorld, withRadius } from './layout'
+import { FLAT_R, LOOSE, MAX_COLS, MAX_ROWS, cellH, cellW, detent, minSizeOf, resizeCluster, settled, springStep, type Edge, type Spring, isFlat, freePose, fromRadius, dropIntoSlot, snapCluster, snapFree, tidyClusters, tidyEverything, lookAt, localIn, moveCluster, onCylinder, paneOf, planeBasis, repose, separate, slotAt, taskWorld, withRadius } from './layout'
 import type { SpatialTracking } from './tracking'
 import { WallRig, type WallTracking } from './wall'
 import { K, WORLD, type ClusterPlacement, type SpatialLayoutData } from './types'
@@ -1583,6 +1583,7 @@ export class SpatialScene {
         // it lands where it was let go (kept inside the pane); a different group means it joins that one
         let u = Math.min(pane.u1 - WORLD.cardW / 2, Math.max(pane.u0 + WORLD.cardW / 2, over.u))
         let v = Math.min(pane.v1 - WORLD.cardH / 2 - 0.1 * K, Math.max(pane.v0 + WORLD.cardH / 2, over.v))
+        let pushed: Record<string, number> = {}
         const used = new Set(Object.values(L.tasks).filter((t) => t.c === over.id && !t.free).map((t) => t.slot))
         let slot = tp.c === over.id && !tp.free ? tp.slot : 0
         if (tp.c !== over.id || tp.free) {
@@ -1591,14 +1592,18 @@ export class SpatialScene {
         }
         if (over.hub) ({ u, v } = slotAt(slot, cp.cols)) // (dropped on the name: it takes the next free place in the group)
         else if (this.tidy) {
-          // keep tidy: it settles into the nearest free slot of the group's grid (not one already taken by another card)
-          const taken = new Set(Object.entries(L.tasks).filter(([id, t]) => id !== c.id && t.c === over.id && !t.free).map(([, t]) => t.slot))
-          ;({ slot, u, v } = nearestFreeSlot(taken, cp.cols, over.u, over.v))
+          // keep tidy: it settles into the slot it was let go over (any slot of the box); a card already there is pushed down to make room
+          const others = new Map(Object.entries(L.tasks).filter(([id, t]) => id !== c.id && t.c === over.id && !t.free).map(([id, t]) => [id, t.slot] as const))
+          const hit = dropIntoSlot(others, cp.cols, cp.rows ?? 1, over.u, over.v)
+          ;({ slot, u, v } = hit)
+          pushed = hit.moves
         }
         // (it glides from where the finger let go to its place, rather than jumping)
         const from = localIn(cp, [c.pos.x, c.pos.y, c.pos.z])
         this.taskShown.set(c.id, { c: over.id, free: false, x: from.u, y: from.v })
-        this.layout = { ...L, tasks: { ...L.tasks, [c.id]: { ...tp, c: over.id, u, v, dz: 0, slot, free: undefined } } }
+        const moved: typeof L.tasks = {}
+        for (const [id, sl] of Object.entries(pushed)) if (L.tasks[id]) moved[id] = { ...L.tasks[id], slot: sl, ...slotAt(sl, cp.cols) }
+        this.layout = { ...L, tasks: { ...L.tasks, ...moved, [c.id]: { ...tp, c: over.id, u, v, dz: 0, slot, free: undefined } } }
         if (over.id !== (this.content.tasks.find((t) => t.id === c.id)?.cluster ?? tp.c)) this.events.onRetag?.(c.id, over.id)
       } else {
         // pulled out and let go in open space: it is left there, in no group (unsorted, anywhere on the wall)

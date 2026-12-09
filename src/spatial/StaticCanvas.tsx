@@ -14,7 +14,7 @@ import { addInGroup, addLoose, dropOutside, endCarry, reparentGroup, retagTask, 
 import { descendantsOf } from '../core/tree'
 import { createPortal } from 'react-dom'
 import { edgeDots } from '../core/edges'
-import { LOOSE, MAX_COLS, MAX_ROWS, cellH, cellW, detent, ensureLayout, minSizeOf, nearestFreeSlot, repose, resizeCluster, separate, settled, slotAt, snapCluster, snapFree, springStep, tidyClusters, tidyEverything, type Edge, type Spring } from './layout'
+import { LOOSE, MAX_COLS, MAX_ROWS, cellH, cellW, detent, ensureLayout, minSizeOf, dropIntoSlot, repose, resizeCluster, separate, settled, slotAt, snapCluster, snapFree, springStep, tidyClusters, tidyEverything, type Edge, type Spring } from './layout'
 import { useSpatial } from './store'
 import { parallax } from '../core/backdrop'
 import { Backdrop, useBackdrop } from '../ui/Backdrop'
@@ -327,6 +327,7 @@ export function StaticCanvas({ content, layout, fitTick = 0, edgeDots: dotsOn = 
     if (over) {
       const cl = L.clusters[over.id]
       const used = new Set(Object.values(L.tasks).filter((t) => t.c === over.id && !t.free && t !== tp).map((t) => t.slot))
+      const pushed: Record<string, typeof tp> = {}
       let slot = 0
       if (over.id === own && !tp.free && !tidy) slot = tp.slot
       else while (used.has(slot)) slot++
@@ -336,9 +337,12 @@ export function StaticCanvas({ content, layout, fitTick = 0, edgeDots: dotsOn = 
         // keep tidy: the nearest free slot to where it was let go in the box
         const col = (c.x - bx.x - PADX) / CELL - 0.5
         const row = (c.y - bx.y - HEAD - PAD_TOP) / (ROW + GAP) - 0.5
-        ;({ slot, u, v: vv } = nearestFreeSlot(used, cl.cols, (col - (cl.cols - 1) / 2) * cellW, -(row + 1) * cellH))
+        const others = new Map(Object.entries(L.tasks).filter(([id, t]) => id !== c.id && t.c === over.id && !t.free).map(([id, t]) => [id, t.slot] as const))
+        const hit = dropIntoSlot(others, cl.cols, cl.minRows ?? 1, (col - (cl.cols - 1) / 2) * cellW, -(row + 1) * cellH)
+        ;({ slot, u, v: vv } = hit)
+        for (const [id, sl] of Object.entries(hit.moves)) if (L.tasks[id]) pushed[id] = { ...L.tasks[id], slot: sl, ...slotAt(sl, cl.cols) }
       }
-      writeLayout({ ...L, tasks: { ...L.tasks, [c.id]: { ...tp, c: over.id, u, v: vv, dz: 0, slot, free: undefined } } })
+      writeLayout({ ...L, tasks: { ...L.tasks, ...pushed, [c.id]: { ...tp, c: over.id, u, v: vv, dz: 0, slot, free: undefined } } })
       if (over.id !== own) retagTask(c.id, over.id)
     } else {
       const free = { a: c.x / PX / r0, y: -c.y / PY }
