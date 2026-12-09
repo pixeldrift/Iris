@@ -124,7 +124,7 @@ export const Lily = memo(function Lily({ task: placed, r, api, start, match }: {
               {(task.title || !task.image) && <TitleFit text={task.title || 'Untitled'} font={`${font}px`} lineHeight={1.15} done={done} watch={r} />}
               {r >= 58 && dueInfo(task) && (
                 <span className="mt-1 scale-90">
-                  <DueChip task={task} compact icon={false} />
+                  <DueChip task={task} compact />
                 </span>
               )}
               <BubbleChrome task={task} r={r} hideImageOnlyCheckbox />
