@@ -12,7 +12,7 @@ import type { Task, TaskStatus } from '../core/types'
 import { useStore } from '../state/store'
 import { useBoardSlot } from './boardSlot'
 import { useDnd, usePointerDrag } from './dnd'
-import { IconBell, IconCheck, IconCheckHint, IconImage, IconLink, IconPerson, IconPin, IconRepeat } from './icons'
+import { IconBell, IconCheck, IconCheckHint, IconLink, IconPerson, IconPin, IconRepeat } from './icons'
 import { countOf, hasProgress, progressOf } from '../core/progress'
 import { habitStreak } from '../core/tasks'
 import { isLink, mapsUrl } from '../core/place'
@@ -152,7 +152,7 @@ export function FolderChips({ task, max = 3 }: { task: Task; max?: number }) {
 
 /**
  * The little extras an item can carry, as small chips in the same family as the date chip (a 1px border, a soft tint): a reminder, a
- * repeat with its streak, how far along it is, a checklist count, who it is given to, a picture. Only what is set is shown, at most
+ * repeat with its streak, how far along it is, a checklist count, who it is given to. (A picture is its own thumbnail, not a chip.) Only what is set is shown, at most
  * `max` of them, the rest as "+N". Place and group have their own chips.
  */
 export function ItemBadges({ task, max = 3, progress = true }: { task: Task; max?: number; /** Show progress as a chip (a view that draws it as a bar leaves it out). */ progress?: boolean }) {
@@ -166,7 +166,6 @@ export function ItemBadges({ task, max = 3, progress = true }: { task: Task; max
   if (progress && hasProgress(task.kind) && task.status !== 'done' && progressOf(task) > 0 && !countOf(task)) out.push({ key: 'progress', label: `${progressOf(task)}% done`, node: <span className="tabular-nums">{progressOf(task)}%</span> })
   const who = people.find((p) => task.personIds.includes(p.id))
   if (who) out.push({ key: 'person', label: `With ${who.name}`, node: <><IconPerson size={11} /><span className="max-w-[5rem] truncate">{who.name.split(' ')[0]}</span></> })
-  if (task.image) out.push({ key: 'image', label: 'Has a picture', node: <IconImage size={11} /> })
   if (!out.length) return null
   const shown = out.slice(0, max)
   return (

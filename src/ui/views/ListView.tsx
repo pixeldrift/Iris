@@ -63,7 +63,7 @@ function Row({ task, selected, selecting, onToggle, fresh = false }: { task: Tas
             swipe(e)
           }}
           style={{ touchAction: 'pan-y', ...colorVars(hue, effectiveUrgency(task), extras) }}
-          className={`swipe-row tint lift-on-press group rise-in relative grid cursor-pointer grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-1 outline-none sm:grid-cols-[auto_1fr_auto_auto_auto] ${fresh ? 'just-added' : ''} focus-visible:ring-2 focus-visible:ring-lilac-400 select-none rounded-2xl px-3 py-2.5 [-webkit-touch-callout:none] ${selected ? 'ring-2 ring-lilac-500' : ''} ${leave}`}
+          className={`swipe-row tint lift-on-press group rise-in relative grid cursor-pointer grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-0.5 outline-none sm:grid-cols-[auto_1fr_auto_auto_auto] ${fresh ? 'just-added' : ''} focus-visible:ring-2 focus-visible:ring-lilac-400 select-none rounded-2xl px-3 py-2 [-webkit-touch-callout:none] ${selected ? 'ring-2 ring-lilac-500' : ''} ${leave}`}
         >
           {/* the check, the flower and the name: the name has the whole line (on a phone the details go on a line of their own under it; with room, after it) */}
           <span className="flex items-center gap-2.5">
@@ -110,7 +110,7 @@ function Row({ task, selected, selecting, onToggle, fresh = false }: { task: Tas
             </svg>
           </button>
           {/* the details: a line under the name on a phone (the bar below them), after the name when there is room; the count is always the last of them */}
-          <div className="swipe-chips col-span-2 col-start-2 flex flex-col items-stretch gap-1 empty:hidden sm:order-none sm:col-span-1 sm:col-start-3 sm:flex-col sm:items-end sm:gap-0.5">
+          <div className="swipe-chips col-span-2 col-start-2 flex flex-col items-stretch gap-0.5 empty:hidden sm:order-none sm:col-span-1 sm:col-start-3 sm:flex-col sm:items-end sm:gap-0.5">
             <div className="flex min-w-0 items-center gap-1 sm:justify-end">
               <span data-lift-extra className="flex min-w-0 items-center gap-1 overflow-hidden">
                 <DueChip task={task} compact />

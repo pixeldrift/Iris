@@ -81,7 +81,7 @@ function ItemRow({ task, deadline = false, loggedOn, onOpen, drag = false }: { t
         }
       }}
       style={{ touchAction: 'pan-y', ...colorVars(hue, effectiveUrgency(task)) }}
-      className={`tint lift-on-press relative flex cursor-pointer select-none items-center gap-2.5 rounded-2xl px-3 py-2.5 ${missed ? 'opacity-60' : ''}`}
+      className={`tint lift-on-press relative flex cursor-pointer select-none items-center gap-2.5 rounded-2xl px-3 py-2 ${missed ? 'opacity-60' : ''}`}
       title={deadline ? `${task.title} (due)` : task.title}
     >
       <DoneButton task={task} />

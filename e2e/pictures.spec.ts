@@ -52,7 +52,7 @@ test.describe('pictures on bubbles', () => {
     expect(made).toBeTruthy()
   })
 
-  test('a task with a picture drops the type icon (its check box already says what it is); one without keeps it @smoke', async ({ page }) => {
+  test('a task with a picture keeps its type icon at the top like any other bubble @smoke', async ({ page }) => {
     await goto(page, 'List')
     await page.keyboard.press('n')
     await page.keyboard.type('Snapshot task')
@@ -65,10 +65,8 @@ test.describe('pictures on bubbles', () => {
     await goto(page, 'Pond')
     const withPicture = page.locator('[data-node]').filter({ has: page.locator('.pad-photo') }).first()
     await expect(withPicture).toBeVisible()
-    await expect(withPicture.locator('[title="task"]')).toHaveCount(0)
+    await expect(withPicture.locator('[title="task"]')).toBeVisible()
     await expect(withPicture.getByRole('button', { name: /Mark completed|Completed this one/ })).toBeVisible()
-    // a plain task bubble still shows its type icon
-    await expect(page.locator('[data-node]:not(:has(.pad-photo)) [title="task"]').first()).toBeVisible()
   })
 
   test('the sharp picture is kept apart from the small preview, and opening it full screen shows the sharp one', async ({ page }) => {
