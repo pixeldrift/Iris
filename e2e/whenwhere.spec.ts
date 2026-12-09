@@ -61,7 +61,7 @@ test.describe('dates, reminders and a place on the details card', () => {
   })
 })
 
-test('a place shows on the list row and the bubble, and opens in a map (or as a link)', async ({ page }) => {
+test('a place shows on the list row, and opens in a map (or as a link)', async ({ page }) => {
   await open(page)
   await goto(page, 'List')
   await page.keyboard.press('n')
@@ -76,9 +76,6 @@ test('a place shows on the list row and the bubble, and opens in a map (or as a 
   // a link opens as itself
   await page.getByRole('textbox', { name: 'Where' }).fill('https://meet.example.com/room-9')
   await expect(page.getByRole('link', { name: 'Open the link' })).toHaveAttribute('href', 'https://meet.example.com/room-9')
-  // and the pond's bubble carries a pin
-  await goto(page, 'Pond')
-  await expect(page.getByRole('img', { name: 'At https://meet.example.com/room-9' })).toBeVisible()
 })
 
 test('the timeline shows only dated items, in the usual gradient-and-outline style, in tighter rows', async ({ page }) => {

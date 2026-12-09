@@ -21,9 +21,21 @@ const MIN_W = 10
 const MAX_W = 1600
 const DAYS = 150
 const LABEL_W = 190
+const LABEL_KEY = 'lilac.timelineLegendW'
+let measurer: CanvasRenderingContext2D | null | undefined
+const textW = (text: string) => {
+  if (measurer === undefined) measurer = document.createElement('canvas').getContext('2d')
+  if (!measurer) return text.length * 7.5
+  measurer.font = '14px system-ui, sans-serif'
+  return measurer.measureText(text).width
+}
 const ROW_H = 32
 /** From this many pixels per day on, hours appear and bars can start and end between midnights. */
 const FINE_W = 240
+/** The narrowest a bar is drawn, so an hour-long item is still something to grab. */
+const MIN_BAR = 28
+/** The names column: as wide as the longest name needs, up to LABEL_W, unless the person has dragged it. */
+const LABEL_MIN = 64
 const DAY_MIN = 1440
 
 const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
@@ -35,12 +47,11 @@ const toMin = (s: string) => {
 const lineStep = (w: number) => (w >= 960 ? 60 : w >= 480 ? 180 : 360)
 const snapStep = (w: number) => (w >= 960 ? 15 : w >= 480 ? 30 : 60)
 
-/** Where a task's bar starts and ends, in minutes from the window's first midnight. Whole days until zoomed in. */
-function geometry(task: Task, winStart: string, fine: boolean): { s: number; e: number } {
+/** Where a task's bar starts and ends, in minutes from the window's first midnight (whole days when it has no times). */
+function geometry(task: Task, winStart: string): { s: number; e: number } {
   const span = spanOf(task)!
   const si = diffDays(winStart, span.start)
   const ei = diffDays(winStart, span.end)
-  if (!fine) return { s: si * DAY_MIN, e: (ei + 1) * DAY_MIN }
   const startMin = task.time ? toMin(task.time) : 0
   let endMin = task.endTime ? toMin(task.endTime) : task.time ? Math.min(startMin + 60, DAY_MIN) : DAY_MIN
   if (endMin >= DAY_MIN - 1) endMin = DAY_MIN
@@ -60,21 +71,25 @@ function Bar({ task, winStart, dayW, legend, onPreview, preview }: { task: Task;
   const select = useStore((s) => s.select)
   const hueRaw = useTaskHue(task)
   const leave = useLeaveClass(task)
-  const fine = dayW >= FINE_W
-  const base = geometry(task, winStart, fine)
+  const base = geometry(task, winStart)
   const g = preview && preview.id === task.id ? preview : base
   const left = (g.s / DAY_MIN) * dayW
-  const width = ((g.e - g.s) / DAY_MIN) * dayW
+  const width = Math.max(MIN_BAR, ((g.e - g.s) / DAY_MIN) * dayW)
 
   const begin = (mode: 'move' | 'left' | 'right') => (e: React.PointerEvent) => {
     e.stopPropagation()
     if (e.button !== 0) return
     const sx = e.clientX
-    const snap = fine ? snapStep(dayW) : DAY_MIN
+    const snap = snapStep(dayW)
+    // zoomed out an hour is a hair wide, so a drag near a whole number of days settles on it
+    const magnet = (raw: number) => {
+      const day = Math.round(raw / DAY_MIN) * DAY_MIN
+      return dayW < FINE_W && (Math.abs(raw - day) / DAY_MIN) * dayW < 6 ? day : Math.round(raw / snap) * snap
+    }
     let moved = false
     let cur: Preview = { id: task.id, ...base }
     const move = (ev: PointerEvent) => {
-      const d = Math.round((((ev.clientX - sx) / dayW) * DAY_MIN) / snap) * snap
+      const d = magnet(((ev.clientX - sx) / dayW) * DAY_MIN)
       if (d !== 0) moved = true
       let { s, e: end } = base
       if (mode === 'move') {
@@ -93,8 +108,7 @@ function Bar({ task, winStart, dayW, legend, onPreview, preview }: { task: Task;
       const sd = Math.floor(cur.s / DAY_MIN)
       const ed = Math.floor((cur.e - 1) / DAY_MIN)
       const dates = { start: addDays(winStart, sd), due: addDays(winStart, ed) }
-      if (!fine) return update(task.id, dates)
-      // zoomed in: the hours are part of the plan too (whole days need none)
+      // the hours are part of the plan too, at any zoom (whole days need none)
       const sm = cur.s - sd * DAY_MIN
       const em = cur.e - ed * DAY_MIN
       const whole = sm === 0 && em === DAY_MIN
@@ -124,7 +138,7 @@ function Bar({ task, winStart, dayW, legend, onPreview, preview }: { task: Task;
         </span>
       ) : (
         <>
-          <span className="min-w-0 flex-1 truncate px-1 text-ink">{task.title}</span>
+          <span className="pointer-events-none min-w-0 flex-1 select-none truncate px-1 text-ink">{task.title}</span>
           {width >= 104 && <span className="origin-center scale-[0.8]"><TallyIncrement task={task} compact /></span>}
         </>
       )}
@@ -150,7 +164,34 @@ export function Timeline() {
   const [dayW, setDayW] = useState(DAY_W)
   const [scrollX, setScrollX] = useState({ left: 0, width: 1000 })
   const scroller = useRef<HTMLDivElement>(null)
-  const labelW = legend ? LABEL_W : 0
+  const rows = useMemo(() => {
+    const vis = visible
+    // only what has dates: things with none are not on a timeline
+    return vis.filter((t) => spanOf(t)).sort((a, b) => spanOf(a)!.start.localeCompare(spanOf(b)!.start))
+  }, [visible])
+
+  const autoW = useMemo(() => {
+    const longest = rows.reduce((m, t) => Math.max(m, textW(t.title || 'Untitled')), 0)
+    return Math.round(Math.min(LABEL_W, Math.max(LABEL_MIN, longest + 28)))
+  }, [rows])
+  const [picked, setPicked] = useState<number | null>(() => {
+    try {
+      const v = Number(localStorage.getItem(LABEL_KEY))
+      return v >= LABEL_MIN ? v : null
+    } catch {
+      return null
+    }
+  })
+  const pickW = (w: number | null) => {
+    setPicked(w)
+    try {
+      if (w == null) localStorage.removeItem(LABEL_KEY)
+      else localStorage.setItem(LABEL_KEY, String(Math.round(w)))
+    } catch {
+      /* the width just is not remembered */
+    }
+  }
+  const labelW = legend ? picked ?? autoW : 0
   const fine = dayW >= FINE_W
   const headerH = fine ? 68 : 48
 
@@ -240,12 +281,6 @@ export function Timeline() {
     }
   }, [])
 
-  const rows = useMemo(() => {
-    const vis = visible
-    // only what has dates: things with none are not on a timeline
-    return vis.filter((t) => spanOf(t)).sort((a, b) => spanOf(a)!.start.localeCompare(spanOf(b)!.start))
-  }, [visible])
-
   const days = Array.from({ length: DAYS }, (_, i) => addDays(winStart, i))
   const todayX = diffDays(winStart, t0) * dayW + dayW / 2
   const gridW = DAYS * dayW
@@ -319,7 +354,33 @@ export function Timeline() {
         <div className="flex min-h-full flex-col" style={{ width: labelW + gridW }}>
           {/* the dates run along the top, over everything; the names column starts below them */}
           <div className="sticky top-0 z-30 flex bg-white/70 backdrop-blur-md" style={{ height: headerH }}>
-            {legend && <div className="shrink-0" style={{ width: labelW }} />}
+            {legend && (
+              <div className="sticky left-0 z-40 shrink-0 bg-white/70 backdrop-blur-md" style={{ width: labelW }}>
+                <span
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Names column width"
+                  title="Drag to resize the names (double-tap to fit)"
+                  className="absolute right-0 top-1/2 grid h-9 w-5 -translate-y-1/2 cursor-ew-resize touch-none place-items-center"
+                  onDoubleClick={() => pickW(null)}
+                  onPointerDown={(e) => {
+                    e.stopPropagation()
+                    const el = scroller.current
+                    if (!el) return
+                    const box = el.getBoundingClientRect()
+                    const move = (ev: PointerEvent) => pickW(Math.round(Math.min(Math.max(LABEL_MIN, ev.clientX - box.left), Math.min(box.width * 0.7, 360))))
+                    const up = () => {
+                      window.removeEventListener('pointermove', move)
+                      window.removeEventListener('pointerup', up)
+                    }
+                    window.addEventListener('pointermove', move)
+                    window.addEventListener('pointerup', up)
+                  }}
+                >
+                  <span className="h-6 w-1 rounded-full bg-lilac-400/70" />
+                </span>
+              </div>
+            )}
             <div className="relative shrink-0" style={{ width: gridW }}>
               <div className="relative h-6">
                 {months.map((m) => (

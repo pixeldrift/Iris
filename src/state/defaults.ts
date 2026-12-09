@@ -24,7 +24,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sortDesc: false,
   pondGroup: 'free',
   sidebarSpace: 0.5,
-  timelineLegend: false,
+  timelineLegend: true,
   themeHue: 271,
   priorityScale: 1,
   tooltips: true,
