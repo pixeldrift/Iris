@@ -78,17 +78,22 @@ export function BubbleChrome({ task, r: radius, minExtras = 0, floor = 44, hideI
     // laid out in a square of its own, 2r across (the size the positions below were worked out for), centred on the bubble and
     // scaled to the bubble's real radius: so everything keeps its place whatever size the bubble is (or is being dragged to)
     <span aria-hidden={false} className="pointer-events-none absolute left-1/2 top-1/2" style={{ width: r * 2, height: r * 2, marginLeft: -r, marginTop: -r, transform: `scale(calc(var(--r, ${radius}) / ${r}))` }}>
-      {/* the type icon is left off a picture that already says what it is: a thought that is only a photo, and a task (its check box says so) */}
-      {(bell || !(task.image && ((task.kind === 'idea' && !task.title.trim()) || task.kind === 'task'))) && (
-        <span className="absolute left-1/2 top-[5.5%] flex -translate-x-1/2 items-center gap-1 text-lilac-600/70">
-          {!(task.image && ((task.kind === 'idea' && !task.title.trim()) || task.kind === 'task')) && (
-            <span title={task.kind} aria-hidden>
-              <KindIcon kind={task.kind} size={Math.round(Math.max(12, Math.min(16, r * 0.19)))} />
+      {/* the type is always shown, top centre, a little bigger than the status marks (a reminder bell sits beside it, smaller) */}
+      {(() => {
+        const ti = Math.round(Math.max(14, Math.min(20, r * 0.24)))
+        return (
+          <>
+            <span title={task.kind} aria-hidden className="absolute left-1/2 top-[5%] -translate-x-1/2 text-lilac-600/75">
+              <KindIcon kind={task.kind} size={ti} />
             </span>
-          )}
-          {bell && <span title="Reminder set" role="img" aria-label="Reminder set" className="text-lilac-500"><IconBell size={Math.round(Math.max(11, Math.min(14, r * 0.17)))} /></span>}
-        </span>
-      )}
+            {bell && (
+              <span title="Reminder set" role="img" aria-label="Reminder set" className="absolute top-[5.5%] text-lilac-500" style={{ left: `calc(50% + ${ti / 2 + 5}px)` }}>
+                <IconBell size={Math.round(Math.max(10, Math.min(13, r * 0.15)))} />
+              </span>
+            )}
+          </>
+        )
+      })()}
       <ProgressArc task={task} r={r} />
       {countOf(task) && <span className="pointer-events-auto absolute bottom-[27%] right-[9%] flex"><TallyIncrement task={task} compact /></span>}
       {!(hideImageOnlyCheckbox && task.image && !task.title.trim()) && (
