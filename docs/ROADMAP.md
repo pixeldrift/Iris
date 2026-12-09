@@ -124,6 +124,7 @@ the synced items), but the shape of the work grows with users in four places:
 ## 3c. Visual fixes (from testers; first pass done, see SHIPPED)
 - **3D Spatial parity:** the 3D wall looks different from flat Spatial and Pond cards, and some elements are distorted (check circles are not round, text and edges blur). It should look the same as the flat card, only in perspective. (Seen on an iPhone, 5G screenshot: stretched check circles, soft blurred titles.)
 - **Title legibility over photos:** task titles are hard to read on photo backgrounds in one view (3D Spatial?) and maybe others. Check every view that shows a photo behind or inside bubbles and cards (Pond and flat Spatial backdrops, photo bubbles and cards); likely a soft backing or text shadow, and a contrast check on the tinted photo.
+- **Timeline on desktop shows no task names, only the grab arrow:** the bars are too narrow for a title, and the interaction (move by dragging the bar, resize by its two ends, tap to open) is tricky: the ends and the middle compete for small targets, and the count and plus need room too. Rethink it before patching: for example the name beside or above the bar instead of inside it, wider rows, a clear move handle apart from the resize ends, and the same card details as the other views at a size that fits.
 
 ## 4. Smaller things worth doing
 - Connections: email invitations to people not on Lilac yet (needs working email), phone matching (needs SMS), photos, push for new requests.

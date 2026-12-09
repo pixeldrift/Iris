@@ -116,9 +116,10 @@ export const progressOf = (t: Pick<Task, 'status' | 'progress'> & Partial<Pick<T
   return Math.max(0, Math.min(100, Math.round(t.progress ?? (t.status === 'doing' ? 50 : 0))))
 }
 
-/** "done of total" when the item counts something (items, or the times in a week); else null. */
-export const countOf = (t: Pick<Task, 'tally'> & Partial<Pick<Task, 'repeat' | 'log'>>): { done: number; total: number } | null => {
+/** "done of total" when the item counts something (items, the entries of a checklist, or the times in a week); else null. */
+export const countOf = (t: Pick<Task, 'tally'> & Partial<Pick<Task, 'repeat' | 'log' | 'kind' | 'listStyle' | 'items'>>): { done: number; total: number } | null => {
   if (t.tally) return t.tally
+  if (t.kind === 'list' && t.listStyle === 'check' && t.items && t.items.length > 0) return { done: t.items.filter((i) => i.done).length, total: t.items.length }
   const g = t.repeat && t.log ? goalProgress(t as Task) : null
   return g ? { done: Math.min(g.done, g.goal), total: g.goal } : null
 }

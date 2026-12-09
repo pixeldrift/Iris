@@ -2,7 +2,7 @@
 // Reads the task data; never writes to it.
 
 import { childrenOf, pathOf } from '../core/folders'
-import { hasProgress, progressOf } from '../core/progress'
+import { countOf, hasProgress, progressOf } from '../core/progress'
 import { isDoneNow } from '../core/recurrence'
 import { dueInfo, dueLine } from '../core/rowModel'
 import { effectiveUrgency } from '../core/tasks'
@@ -103,7 +103,8 @@ export function buildContent(visible: Task[], allTasks: Task[], folders: Folder[
       dueTone: due?.tone,
       urgency: effectiveUrgency(t),
       progress: hasProgress(t.kind) ? progressOf(t) : undefined,
-      tally: t.tally ?? null,
+      tally: countOf(t),
+      tallyPlus: !!t.tally && t.tally.done < t.tally.total,
     }
   })
   return { clusters, tasks, layout }

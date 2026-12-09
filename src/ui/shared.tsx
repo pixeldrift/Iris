@@ -56,39 +56,42 @@ export function KindHint({ kind, className = '' }: { kind: string; className?: s
 }
 
 
-/** "2/5" with what is done a little larger and bold. */
-export function TallyText({ tally }: { tally: { done: number; total: number } }) {
-  return <span className="tabular-nums"><b className="text-[1.15em] font-bold">{tally.done}</b>/{tally.total}</span>
-}
-
-/** A compact, unambiguous tally increment. Shared by bubbles and rows so +1 never looks like task completion or add-item. */
+/**
+ * The count on an item that counts something, always the last thing before the edge: "done/total" (the done number a little larger and
+ * bold), and for an item count a round + to add one (shown from the first, at 0). A checklist's entries and the times of a counted repeat
+ * show the same count without the plus: those are ticked off where they are. Shared by bubbles, rows and cards.
+ */
 export function TallyIncrement({ task, compact = false }: { task: Task; compact?: boolean }) {
   const setTally = useStore((s) => s.setTally)
   const countRef = useRef<HTMLSpanElement>(null)
-  if (!task.tally || task.status === 'done' || task.tally.done >= task.tally.total) return null
+  const count = countOf(task)
+  if (!count || task.status === 'done') return null
+  const plus = !!task.tally && task.tally.done < task.tally.total
   return (
     <span className="pointer-events-auto inline-flex shrink-0 items-center gap-1">
       <span
         ref={countRef}
-        aria-label={`${task.tally.done} of ${task.tally.total} completed`}
+        aria-label={`${count.done} of ${count.total} completed`}
         className={`relative top-px tabular-nums leading-none text-ink-soft ${compact ? 'text-[0.68rem]' : 'text-xs'}`}
-      ><b className="text-[1.15em] font-bold">{task.tally.done}</b>/{task.tally.total}</span>
-      <button
-        type="button"
-        aria-label={`Increment count: ${task.tally.done} of ${task.tally.total}`}
-        title={`Add one (${task.tally.done} of ${task.tally.total})`}
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => {
-          e.stopPropagation()
-          countRef.current?.animate(
-            [{ transform: 'translateY(0)' }, { transform: 'translateY(-5px)' }, { transform: 'translateY(0)' }],
-            { duration: 300, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
-          )
-          setTally(task.id, { ...task.tally!, done: task.tally!.done + 1 })
-          sound.tickDone()
-        }}
-        className={`pointer-events-auto grid shrink-0 place-items-center rounded-full border border-white/80 bg-lilac-600 p-0 font-semibold leading-none text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-700 active:scale-95 ${compact ? 'h-5 w-5' : 'h-7 w-7'}`}
-      ><svg aria-hidden viewBox="0 0 10 10" className={compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 1v8M1 5h8" /></svg></button>
+      ><b className="text-[1.15em] font-bold">{count.done}</b>/{count.total}</span>
+      {plus && (
+        <button
+          type="button"
+          aria-label={`Increment count: ${count.done} of ${count.total}`}
+          title={`Add one (${count.done} of ${count.total})`}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation()
+            countRef.current?.animate(
+              [{ transform: 'translateY(0)' }, { transform: 'translateY(-5px)' }, { transform: 'translateY(0)' }],
+              { duration: 300, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+            )
+            setTally(task.id, { ...task.tally!, done: task.tally!.done + 1 })
+            sound.tickDone()
+          }}
+          className={`pointer-events-auto grid shrink-0 place-items-center rounded-full border border-white/80 bg-lilac-600 p-0 font-semibold leading-none text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-700 active:scale-95 ${compact ? 'h-5 w-5' : 'h-7 w-7'}`}
+        ><svg aria-hidden viewBox="0 0 10 10" className={compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 1v8M1 5h8" /></svg></button>
+      )}
     </span>
   )
 }
@@ -159,8 +162,8 @@ export function ItemBadges({ task, max = 3, progress = true }: { task: Task; max
   const streak = habitStreak(task)
   if (task.repeat)
     out.push({ key: 'repeat', label: streak > 0 ? `Repeats, ${streak} in a row` : 'Repeats', node: <><IconRepeat size={11} />{streak > 0 && <span className="tabular-nums">{streak}</span>}</> })
-  if (task.kind === 'list' && task.listStyle === 'check' && task.items.length > 0) out.push({ key: 'list', label: 'Checklist', node: <span className="tabular-nums">{task.items.filter((i) => i.done).length}/{task.items.length}</span> })
-  else if (progress && hasProgress(task.kind) && task.status !== 'done' && (progressOf(task) > 0 || countOf(task))) out.push({ key: 'progress', label: `${progressOf(task)}% done`, node: countOf(task) ? <TallyText tally={countOf(task)!} /> : <span className="tabular-nums">{progressOf(task)}%</span> })
+  // (a count, of items or of a checklist's entries, is not a chip: it sits at the far end, see TallyIncrement)
+  if (progress && hasProgress(task.kind) && task.status !== 'done' && progressOf(task) > 0 && !countOf(task)) out.push({ key: 'progress', label: `${progressOf(task)}% done`, node: <span className="tabular-nums">{progressOf(task)}%</span> })
   const who = people.find((p) => task.personIds.includes(p.id))
   if (who) out.push({ key: 'person', label: `With ${who.name}`, node: <><IconPerson size={11} /><span className="max-w-[5rem] truncate">{who.name.split(' ')[0]}</span></> })
   if (task.image) out.push({ key: 'image', label: 'Has a picture', node: <IconImage size={11} /> })

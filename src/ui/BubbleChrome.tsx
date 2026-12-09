@@ -5,7 +5,7 @@ import { habitStreak } from '../core/tasks'
 import type { Task } from '../core/types'
 import { useStore } from '../state/store'
 import { IconBell, IconChat, IconMail, IconPhone, IconPin, KindIcon } from './icons'
-import { hasProgress, progressOf } from '../core/progress'
+import { countOf, hasProgress, progressOf } from '../core/progress'
 import { isDoneNow } from '../core/recurrence'
 import { DoneButton, TallyIncrement } from './shared'
 
@@ -45,19 +45,19 @@ export function BubbleChrome({ task, r: radius, minExtras = 0, floor = 44, hideI
         </a>
       ),
     })
-  if ((task.remindAt !== null && !task.reminded) || (task.dueRemindAt != null && !task.dueReminded) || (task.alerts?.length ?? 0) > 0)
-    extras.push({ key: 'bell', w: 13, node: <span title="Reminder set" role="img" aria-label="Reminder set" className="text-lilac-500"><IconBell size={13} /></span> })
+  // (a reminder or alarm rides at the top, beside the type icon, above the title: it is about when, not a thing to tap)
+  const bell = (task.remindAt !== null && !task.reminded) || (task.dueRemindAt != null && !task.dueReminded) || (task.alerts?.length ?? 0) > 0
   if (task.place.trim())
     extras.push({ key: 'pin', w: 13, node: <span title={task.place} role="img" aria-label={`At ${task.place}`} className="text-lilac-500"><IconPin size={13} /></span> })
   if (!!task.repeat && habitStreak(task) > 0)
     extras.push({ key: 'streak', w: 24, node: <span title={`${habitStreak(task)}-day streak`} className="flex items-center gap-0.5 text-[0.6rem] tabular-nums text-lilac-600">↻ {habitStreak(task)}</span> })
-  if (task.kind === 'list')
+  if (task.kind === 'list' && !countOf(task))
     extras.push({
       key: 'list',
       w: 28,
       node: (
         <span title="List" className="flex items-center gap-0.5 text-[0.6rem] tabular-nums text-lilac-600">
-          {task.listStyle === 'check' && task.items.length > 0 ? `${task.items.filter((i) => i.done).length}/${task.items.length}` : task.items.length || ''}
+          {task.items.length || ''}
         </span>
       ),
     })
@@ -79,13 +79,18 @@ export function BubbleChrome({ task, r: radius, minExtras = 0, floor = 44, hideI
     // scaled to the bubble's real radius: so everything keeps its place whatever size the bubble is (or is being dragged to)
     <span aria-hidden={false} className="pointer-events-none absolute left-1/2 top-1/2" style={{ width: r * 2, height: r * 2, marginLeft: -r, marginTop: -r, transform: `scale(calc(var(--r, ${radius}) / ${r}))` }}>
       {/* the type icon is left off a picture that already says what it is: a thought that is only a photo, and a task (its check box says so) */}
-      {!(task.image && ((task.kind === 'idea' && !task.title.trim()) || task.kind === 'task')) && (
-        <span title={task.kind} className="absolute left-1/2 top-[5.5%] -translate-x-1/2 text-lilac-600/70" aria-hidden>
-          <KindIcon kind={task.kind} size={Math.round(Math.max(12, Math.min(16, r * 0.19)))} />
+      {(bell || !(task.image && ((task.kind === 'idea' && !task.title.trim()) || task.kind === 'task'))) && (
+        <span className="absolute left-1/2 top-[5.5%] flex -translate-x-1/2 items-center gap-1 text-lilac-600/70">
+          {!(task.image && ((task.kind === 'idea' && !task.title.trim()) || task.kind === 'task')) && (
+            <span title={task.kind} aria-hidden>
+              <KindIcon kind={task.kind} size={Math.round(Math.max(12, Math.min(16, r * 0.19)))} />
+            </span>
+          )}
+          {bell && <span title="Reminder set" role="img" aria-label="Reminder set" className="text-lilac-500"><IconBell size={Math.round(Math.max(11, Math.min(14, r * 0.17)))} /></span>}
         </span>
       )}
       <ProgressArc task={task} r={r} />
-      {task.tally && <span className="pointer-events-auto absolute bottom-[22%] right-[8%] flex"><TallyIncrement task={task} compact /></span>}
+      {countOf(task) && <span className="pointer-events-auto absolute bottom-[27%] right-[9%] flex"><TallyIncrement task={task} compact /></span>}
       {!(hideImageOnlyCheckbox && task.image && !task.title.trim()) && (
         <span className="pointer-events-auto absolute bottom-[7%] left-1/2 -translate-x-1/2">
           <DoneButton task={task} size={cb} />

@@ -23,6 +23,8 @@ export interface CardInfo {
   image?: HTMLImageElement | null
   imageUrl?: string | null
   tally?: { done: number; total: number } | null
+  /** Whether the count has the round + (an item count does; a checklist's entries and a goal's times are ticked elsewhere). */
+  tallyPlus?: boolean
   /** The hues of its other groups (at most four): the first two tint the card softly, all of them are drawn as little dots. */
   extras?: number[]
   /** The item is the one open in the details: it is lit wherever it shows. */
@@ -256,7 +258,7 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
   const hasBar = c.progress != null && c.progress < 100 && !c.done
   const bottom = y + h - PAD - (hasBar ? 8 : 0)
   const chipTop = bottom - chipH
-  const counting = !!c.tally && c.tally.done < c.tally.total && !c.done
+  const counting = !!c.tally && !c.done
   const limit = c.due || counting ? chipTop - 4 : bottom
   const top = y + PAD
   const room = Math.max(1, Math.floor((limit - top) / LH))
@@ -292,26 +294,29 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
     const dw = g.measureText(String(c.tally!.done)).width
     g.font = "400 19px ui-rounded,'SF Pro Rounded',system-ui,sans-serif"
     const tw = g.measureText(tot).width
+    const plus = !!c.tallyPlus && c.tally!.done < c.tally!.total
     const bx = x + w - 18 - bw
-    const textX = bx - 8 - tw - dw
+    const textX = (plus ? bx - 8 : x + w - 18) - tw - dw
     g.font = "700 22px ui-rounded,'SF Pro Rounded',system-ui,sans-serif"
     g.fillText(String(c.tally!.done), textX, py + 1)
     g.font = "400 19px ui-rounded,'SF Pro Rounded',system-ui,sans-serif"
     g.fillText(tot, textX + dw, py + 1)
-    roundRect(g, bx, py - bw / 2, bw, bw, bw / 2)
+    if (plus) roundRect(g, bx, py - bw / 2, bw, bw, bw / 2)
     g.fillStyle = 'rgba(139,105,190,0.94)'
-    g.fill()
+    if (plus) g.fill()
     // a plus drawn from two strokes, so it is centred exactly (a glyph sits high or low in its box)
     const px = bx + bw / 2
-    g.beginPath()
-    g.moveTo(px - 8, py)
-    g.lineTo(px + 8, py)
-    g.moveTo(px, py - 8)
-    g.lineTo(px, py + 8)
-    g.lineWidth = 3.5
-    g.lineCap = 'round'
-    g.strokeStyle = '#fff'
-    g.stroke()
+    if (plus) {
+      g.beginPath()
+      g.moveTo(px - 8, py)
+      g.lineTo(px + 8, py)
+      g.moveTo(px, py - 8)
+      g.lineTo(px, py + 8)
+      g.lineWidth = 3.5
+      g.lineCap = 'round'
+      g.strokeStyle = '#fff'
+      g.stroke()
+    }
     tallyLeft = textX - 10
   }
   if (c.due) {

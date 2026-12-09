@@ -11,7 +11,7 @@ import { sortTasks, effectiveUrgency } from '../../core/tasks'
 import type { SortKey, Task } from '../../core/types'
 import { useStore } from '../../state/store'
 import { Popover } from '../Popover'
-import { IconCheck, IconTrash } from '../icons'
+import { IconCheck } from '../icons'
 import { Flower } from '../Flower'
 import { BatchEditor } from '../BatchEditor'
 import { colorVars, useExtraHues, useTaskHue } from '../taskColor'
@@ -19,7 +19,6 @@ import { rowKeys } from '../rowKeys'
 import { EmptyState } from '../EmptyState'
 import { useLeaveClass, useVisibleTasks } from '../useVisible'
 import { Dim, DoneButton, GripHandle, DueChip, FolderChips, GroupDots, PlaceChip, QuickAdd, SlotLine, TaskFlower, ItemBadges, ItemProgress, TallyIncrement, useTaskDrag } from '../shared'
-import { countOf } from '../../core/progress'
 import { useDropSlot } from '../dropSlot'
 
 const SORTS: { id: SortKey; label: string }[] = [
@@ -64,41 +63,37 @@ function Row({ task, selected, selecting, onToggle, fresh = false }: { task: Tas
             swipe(e)
           }}
           style={{ touchAction: 'pan-y', ...colorVars(hue, effectiveUrgency(task), extras) }}
-          className={`swipe-row tint lift-on-press group rise-in relative flex cursor-pointer outline-none ${fresh ? 'just-added' : ''} focus-visible:ring-2 focus-visible:ring-lilac-400 items-center gap-2.5 select-none rounded-2xl px-3 py-2.5 [-webkit-touch-callout:none] ${selected ? 'ring-2 ring-lilac-500' : ''} ${leave}`}
+          className={`swipe-row tint lift-on-press group rise-in relative grid cursor-pointer grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-1 outline-none sm:grid-cols-[auto_1fr_auto_auto_auto] ${fresh ? 'just-added' : ''} focus-visible:ring-2 focus-visible:ring-lilac-400 select-none rounded-2xl px-3 py-2.5 [-webkit-touch-callout:none] ${selected ? 'ring-2 ring-lilac-500' : ''} ${leave}`}
         >
-          {(selecting || selected) && (
-            <span aria-hidden className={`well-circle grid h-5 w-5 shrink-0 place-items-center rounded-full text-[0.65rem] leading-none text-white ${selected ? 'is-on' : ''}`}>
-              {selected ? '✓' : ''}
-            </span>
-          )}
-          <DoneButton task={task} />
-          <TaskFlower task={task} />
-          <span className="swipe-name min-w-0 flex-1">
+          {/* the check, the flower and the name: the name has the whole line (on a phone the details go on a line of their own under it; with room, after it) */}
+          <span className="flex items-center gap-2.5">
+            {(selecting || selected) && (
+              <span aria-hidden className={`well-circle grid h-5 w-5 shrink-0 place-items-center rounded-full text-[0.65rem] leading-none text-white ${selected ? 'is-on' : ''}`}>
+                {selected ? '✓' : ''}
+              </span>
+            )}
+            <DoneButton task={task} />
+            <TaskFlower task={task} />
+          </span>
+          <span className="swipe-name min-w-0">
             <span className="relative inline-block max-w-full align-top">
               <span className={`block truncate ${done ? 'text-ink-faint line-through' : ''}`}>{task.title || 'Untitled'}</span>
               <span aria-hidden className="swipe-strike pointer-events-none absolute inset-x-0 top-1/2 -mt-px h-[2px] rounded-full" />
             </span>
           </span>
-          <GroupDots task={task} />
-          {/* the chips, with how far along it is as a thin bar underneath them */}
-          <div className="swipe-chips flex shrink-0 flex-col items-stretch gap-0.5">
-            <div className="flex items-center justify-end gap-1">
-              <span data-lift-extra className="hidden items-center gap-1 sm:flex">
-                <ItemBadges task={task} progress={!!countOf(task) && !task.tally} />
-                <PlaceChip task={task} />
-                <FolderChips task={task} max={2} />
-              </span>
-              <span data-lift-extra className="flex items-center">
-                <DueChip task={task} compact />
-              </span>
-              {(task.images?.[0] || task.image) && <img data-lift-extra src={task.images?.[0] || task.image} alt="" draggable={false} className="h-8 w-8 shrink-0 rounded-lg border border-white/70 object-cover shadow-sm" />}
-              <TallyIncrement task={task} compact />
-            </div>
-            <span data-lift-extra className="block empty:hidden">
-              <ItemProgress task={task} />
+          {/* the handle to pick the row up by, always there. With a finger a trash can takes its place while the row is swiped left. */}
+          <span className="relative grid h-8 w-7 place-items-center sm:order-[11]">
+            <span className="grip-slot grid place-items-center transition-opacity">
+              <GripHandle always label="Drag to move" onPointerDown={(e, handle) => onPointerDown(e, handle)} />
             </span>
-          </div>
-          {/* with a mouse: a trash can that appears on hover (swiping is for touch) */}
+            <span aria-hidden className="trash-slot pointer-events-none absolute inset-0 grid place-items-center text-danger-ink opacity-0">
+              <svg viewBox="-4 -5 32 34" width="20" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ overflow: 'visible' }}>
+                <path className="swipe-lid" d="M4 7h16 M9 7V4h6v3" />
+                <path d="M10 11v6 M14 11v6 M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" />
+              </svg>
+            </span>
+          </span>
+          {/* with a mouse: a trash can that fades in beside the handle while the pointer is over the row (its room is always kept, so nothing slides over anything) */}
           <button
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
@@ -107,20 +102,31 @@ function Row({ task, selected, selecting, onToggle, fresh = false }: { task: Tas
             }}
             aria-label="Delete"
             title="Delete"
-            className="relative z-10 grid h-7 w-0 shrink-0 place-items-center overflow-hidden rounded-full bg-white/85 text-ink-faint opacity-0 shadow-sm transition-[width,opacity,margin] duration-200 hover:text-danger-deep md:group-hover:ml-1 md:group-hover:w-7 md:group-hover:opacity-100"
+            className="hidden h-8 w-7 place-items-center rounded-full text-ink-faint opacity-0 transition hover:text-danger-deep group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:hover)]:sm:order-10 [@media(hover:hover)]:sm:grid"
           >
-            <IconTrash size={14} />
+            <svg aria-hidden viewBox="-4 -5 32 34" width="18" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ overflow: 'visible' }}>
+              <path d="M4 7h16 M9 7V4h6v3" />
+              <path d="M10 11v6 M14 11v6 M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" />
+            </svg>
           </button>
-          {/* the handle to pick the row up by: always there, so dragging is never a secret (a finger can start from it at once; elsewhere on the row it takes a short hold) */}
-          <GripHandle always label="Drag to move" onPointerDown={(e, handle) => onPointerDown(e, handle)} />
+          {/* the details: a line under the name on a phone (the bar below them), after the name when there is room; the count is always the last of them */}
+          <div className="swipe-chips col-span-2 col-start-2 flex flex-col items-stretch gap-1 empty:hidden sm:order-none sm:col-span-1 sm:col-start-3 sm:flex-col sm:items-end sm:gap-0.5">
+            <div className="flex min-w-0 items-center gap-1 sm:justify-end">
+              <span data-lift-extra className="flex min-w-0 items-center gap-1 overflow-hidden">
+                <DueChip task={task} compact />
+                <ItemBadges task={task} progress={false} />
+                <PlaceChip task={task} />
+                <FolderChips task={task} max={2} />
+                <GroupDots task={task} />
+              </span>
+              {(task.images?.[0] || task.image) && <img data-lift-extra src={task.images?.[0] || task.image} alt="" draggable={false} className="h-6 w-6 shrink-0 rounded-md border border-white/70 object-cover shadow-sm sm:h-8 sm:w-8 sm:rounded-lg" />}
+              <span className="ml-auto shrink-0 sm:ml-0"><TallyIncrement task={task} compact /></span>
+            </div>
+            <span data-lift-extra className="block empty:hidden">
+              <ItemProgress task={task} />
+            </span>
+          </div>
         </div>
-        {/* the trash can the swipe uncovers, with a lid that lifts as the row is pulled and shuts when it goes */}
-        <span aria-hidden className="swipe-trash pointer-events-none absolute right-5 top-1/2 z-20 grid h-9 w-9 -translate-y-1/2 place-items-center">
-          <svg viewBox="-4 -5 32 34" width="32" height="34" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ overflow: 'visible' }}>
-            <path className="swipe-lid" d="M4 7h16 M9 7V4h6v3" />
-            <path d="M10 11v6 M14 11v6 M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" />
-          </svg>
-        </span>
       </div>
     </Dim>
   )

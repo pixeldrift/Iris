@@ -15,7 +15,7 @@ import { ScrollFade } from '../ScrollFade'
 import { colorVars, useExtraHues, useTaskHue } from '../taskColor'
 import { useIsMobile } from '../useMedia'
 import { useLeaveClass, useVisibleTasks } from '../useVisible'
-import { CountBubble, Dim, DoneButton, DueChip, FolderChips, GroupDots, ItemBadges, GripDots, GripHandle, ItemProgress, PlaceChip, SlotLine, TallyIncrement, TallyText, useTaskDrag } from '../shared'
+import { CountBubble, Dim, DoneButton, DueChip, FolderChips, GroupDots, ItemBadges, GripDots, GripHandle, ItemProgress, PlaceChip, SlotLine, TallyIncrement, useTaskDrag } from '../shared'
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`)
 
@@ -48,7 +48,7 @@ function Card({ task }: { task: Task }) {
         {hasProgress(task.kind) && task.status !== 'done' && (
           <div className="mt-1 flex items-center gap-1.5 pl-7" title={`${progressOf(task)}% done`}>
             <ItemProgress task={task} labelled className="min-w-0 flex-1" />
-            {(countOf(task) || progressOf(task) > 0) && <span className="text-[0.65rem] tabular-nums text-ink-faint">{countOf(task) ? <TallyText tally={countOf(task)!} /> : `${progressOf(task)}%`}</span>}
+            {!countOf(task) && progressOf(task) > 0 && <span className="text-[0.65rem] tabular-nums text-ink-faint">{progressOf(task)}%</span>}
           </div>
         )}
         <div className="mt-0.5 flex flex-wrap items-center gap-1 pl-7 empty:hidden">
