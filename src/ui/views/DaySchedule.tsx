@@ -90,7 +90,6 @@ function Block({ task, s, e, col, cols, date, preview, onPreview }: { task: Task
       <DoneButton task={task} size={Math.min(16, Math.max(12, height * 0.42))} />
       <span className="min-w-0 flex-1">
         <span className={`block truncate text-[0.8rem] leading-tight ${done ? 'line-through' : ''}`}>{task.title || 'Untitled'}</span>
-        {roomy && <TallyIncrement task={task} compact />}
         {roomy ? (
           <span className="block truncate text-[0.68rem] text-ink-faint">
             {range}
@@ -101,6 +100,7 @@ function Block({ task, s, e, col, cols, date, preview, onPreview }: { task: Task
           <span className="block truncate text-[0.68rem] text-ink-faint">{formatTime(hhmm(drag.s))}</span>
         ) : null}
       </span>
+      {roomy && <span className="self-start"><TallyIncrement task={task} compact /></span>}
       <span onPointerDown={begin('resize')} aria-label="Change length" className="absolute inset-x-0 bottom-0 grid h-3 cursor-ns-resize touch-none place-items-center" role="separator">
         <span className="emboss-dot !h-[3px] !w-6" />
       </span>

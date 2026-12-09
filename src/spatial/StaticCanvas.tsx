@@ -65,9 +65,11 @@ function FlatRow({ t, extra }: { t: SceneTask; extra?: React.CSSProperties }) {
         </button>
         {(chips || extras.length > 0) && (
           <div className="mt-auto flex min-w-0 items-center gap-1.5 overflow-hidden">
-            {task.tally && <TallyIncrement task={task} compact />}
             <DueChip task={task} compact />
-            <GroupDots task={task} className="ml-auto" />
+            <span className="ml-auto flex items-center gap-1.5">
+              <GroupDots task={task} />
+              {task.tally && <TallyIncrement task={task} compact />}
+            </span>
           </div>
         )}
       </div>

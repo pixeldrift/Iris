@@ -278,8 +278,10 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
   })
   g.shadowColor = 'transparent'
   g.shadowBlur = 0
-  // the bottom row reads as in the flat card, left to right: the count and its plus, the date chip, and (at the right) the other groups' dots
+  // the bottom row reads as in the flat card, left to right: the date chip, then (at the right) the other groups' dots and, last, the
+  // count with its round plus (an action, so it ends the row, just before the edge where the grab handle is in the flat views)
   let rowX = tx
+  let tallyLeft = x + w - 18
   if (counting) {
     const py = chipTop + chipH / 2
     const bw = 34 // (the flat card's 20px button, at this card's scale)
@@ -288,10 +290,14 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
     g.fillStyle = TOKENS['--color-ink']
     g.font = "700 22px ui-rounded,'SF Pro Rounded',system-ui,sans-serif"
     const dw = g.measureText(String(c.tally!.done)).width
-    g.fillText(String(c.tally!.done), rowX, py + 1)
     g.font = "400 19px ui-rounded,'SF Pro Rounded',system-ui,sans-serif"
-    g.fillText(tot, rowX + dw, py + 1)
-    const bx = rowX + dw + g.measureText(tot).width + 8
+    const tw = g.measureText(tot).width
+    const bx = x + w - 18 - bw
+    const textX = bx - 8 - tw - dw
+    g.font = "700 22px ui-rounded,'SF Pro Rounded',system-ui,sans-serif"
+    g.fillText(String(c.tally!.done), textX, py + 1)
+    g.font = "400 19px ui-rounded,'SF Pro Rounded',system-ui,sans-serif"
+    g.fillText(tot, textX + dw, py + 1)
     roundRect(g, bx, py - bw / 2, bw, bw, bw / 2)
     g.fillStyle = 'rgba(139,105,190,0.94)'
     g.fill()
@@ -306,12 +312,12 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
     g.lineCap = 'round'
     g.strokeStyle = '#fff'
     g.stroke()
-    rowX = bx + bw + 10
+    tallyLeft = textX - 10
   }
   if (c.due) {
     g.font = `600 19px ui-rounded,'SF Pro Rounded',system-ui,sans-serif`
     g.textBaseline = 'middle'
-    const chipW = Math.min(g.measureText(c.due).width + 20, x + w - 18 - rowX)
+    const chipW = Math.min(g.measureText(c.due).width + 20, tallyLeft - rowX)
     const py = chipTop + chipH / 2
     roundRect(g, rowX, chipTop, chipW, chipH, chipH / 2)
     // the same three tones as the chip everywhere else: today, late, a later day
@@ -342,7 +348,7 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
   // a little dot for each of its other groups (up to four), bottom right
   const extra = (c.extras ?? []).slice(0, 4)
   if (extra.length) {
-    const right = x + w - 26
+    const right = tallyLeft - 8
     extra.forEach((eh, i) => {
       const cx2 = right - i * 17
       const cy2 = y + h - 21

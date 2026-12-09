@@ -90,9 +90,9 @@ function Row({ task, selected, selecting, onToggle, fresh = false }: { task: Tas
               </span>
               <span data-lift-extra className="flex items-center">
                 <DueChip task={task} compact />
-                <TallyIncrement task={task} compact />
               </span>
               {(task.images?.[0] || task.image) && <img data-lift-extra src={task.images?.[0] || task.image} alt="" draggable={false} className="h-8 w-8 shrink-0 rounded-lg border border-white/70 object-cover shadow-sm" />}
+              <TallyIncrement task={task} compact />
             </div>
             <span data-lift-extra className="block empty:hidden">
               <ItemProgress task={task} />
