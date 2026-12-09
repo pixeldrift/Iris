@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isDoneNow } from '../../core/recurrence'
 import { satOf, tint } from '../../core/color'
 import { stepSim, WATER_FEEL, type SimNode } from '../../core/flock'
+import { fitPriorityScale, PRIORITY_MAX_SCALE, PRIORITY_MIN_SCALE } from '../../core/priorityFit'
 import { clamp01, weightOf, effectiveUrgency } from '../../core/tasks'
 import type { Task } from '../../core/types'
 import { useStore } from '../../state/store'
@@ -170,6 +171,16 @@ export function Priority() {
   const radius = (t: Task) => radiusFor(weightOf(t))
   const scaleRef = useRef(scale)
   scaleRef.current = scale
+  // fit the bubbles to the grid whenever the view is opened or what it shows changes (a filter, an item added or removed)
+  const shown = visible.map((t) => t.id).sort().join(',')
+  const fitKey = size.w && size.h ? `${shown}|${Math.round(size.w / 40)}x${Math.round(size.h / 40)}` : ''
+  const fitted = useRef('')
+  useEffect(() => {
+    if (!fitKey || fitted.current === fitKey) return
+    fitted.current = fitKey
+    const best = fitPriorityScale(visible.map((t) => ({ fx: t.urgency, fy: 1 - t.importance, weight: weightOf(t) })), size.w, size.h)
+    setSetting('priorityScale', Math.min(PRIORITY_MAX_SCALE, Math.max(PRIORITY_MIN_SCALE, best)))
+  }, [fitKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const scope = useStore((s) => s.scope)
   const hueOf = useCallback((t: Task) => groupLook(t, folders, scope).main?.hue ?? 285, [folders, scope])
   hueRef.current = hueOf
@@ -333,7 +344,7 @@ export function Priority() {
           ))}
           {/* the bubble zoom sits in the frame's bottom edge, between the two lower corner names */}
           <div data-ui className="absolute bottom-[5px] left-1/2 z-10 -translate-x-1/2 [&_button]:!h-8 [&_button]:!w-8">
-            <ZoomControl onZoom={zoomBubbles} onFit={() => setSetting('priorityScale', 1)} fitLabel="Reset bubble size" />
+            <ZoomControl onZoom={zoomBubbles} onFit={() => setSetting('priorityScale', fitPriorityScale(visible.map((t) => ({ fx: t.urgency, fy: 1 - t.importance, weight: weightOf(t) })), size.w, size.h))} fitLabel="Fit bubbles to the grid" />
           </div>
           <div ref={field} className="absolute inset-x-2.5 bottom-[42px] top-[42px] md:inset-x-3.5">
             <div className="pointer-events-none absolute inset-0 rounded-3xl bg-white/20 shadow-[inset_0_0_30px_rgb(var(--lr-300)/0.35)]" />

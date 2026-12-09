@@ -22,12 +22,15 @@ test.describe('the fit button between the magnifiers', () => {
     await expect(page.locator('.edge-dot:not(.leaving)')).toHaveCount(0, { timeout: 5000 })
   })
 
-  test('Priority: it puts the bubbles back to their usual size', async ({ page }) => {
+  test('Priority: the bubbles fit the grid on opening, and the fit button brings that back', async ({ page }) => {
     await goto(page, 'Priority')
-    await page.getByRole('button', { name: 'Zoom out' }).click()
-    await expect.poll(async () => (await saved(page))!.settings.priorityScale).toBeLessThan(1)
-    await page.getByRole('button', { name: 'Reset bubble size' }).click()
-    await expect.poll(async () => (await saved(page))!.settings.priorityScale).toBe(1)
+    await page.waitForTimeout(800)
+    const fitted = (await saved(page))!.settings.priorityScale
+    expect(fitted).toBeLessThanOrEqual(1)
+    await page.getByRole('button', { name: 'Zoom in' }).click({ clickCount: 3 })
+    await expect.poll(async () => (await saved(page))!.settings.priorityScale).toBeGreaterThan(fitted)
+    await page.getByRole('button', { name: 'Fit bubbles to the grid' }).click()
+    await expect.poll(async () => (await saved(page))!.settings.priorityScale).toBe(fitted)
   })
 
   test('Timeline and flat Spatial have it too', async ({ page }) => {
