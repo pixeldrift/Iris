@@ -321,16 +321,38 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardInfo, scale = 1) {
   }
   if (c.due) {
     g.font = `600 19px ui-rounded,'SF Pro Rounded',system-ui,sans-serif`
-    g.textBaseline = 'middle'
-    const chipW = Math.min(g.measureText(c.due).width + 20, tallyLeft - rowX)
+    const icon = 15 // (the little calendar, as on the flat card's chip)
+    const gap = 6
+    const chipW = Math.min(g.measureText(c.due).width + icon + gap + 22, tallyLeft - rowX)
     const py = chipTop + chipH / 2
     roundRect(g, rowX, chipTop, chipW, chipH, chipH / 2)
     // the same three tones as the chip everywhere else: today, late, a later day
     const tone = CHIP[c.dueTone ?? 'later']
     g.fillStyle = tone.fill
     g.fill()
+    // the calendar: a rounded page, a bar across its top and two rings, in the chip's ink
+    const ix = rowX + 11
+    const iy = py - icon / 2
+    g.save()
+    g.strokeStyle = tone.ink
+    g.lineWidth = 1.8
+    g.lineCap = 'round'
+    roundRect(g, ix, iy + 2, icon, icon - 2, 3)
+    g.stroke()
+    g.beginPath()
+    g.moveTo(ix, iy + 6.5)
+    g.lineTo(ix + icon, iy + 6.5)
+    g.moveTo(ix + 4, iy)
+    g.lineTo(ix + 4, iy + 3.5)
+    g.moveTo(ix + icon - 4, iy)
+    g.lineTo(ix + icon - 4, iy + 3.5)
+    g.stroke()
+    g.restore()
+    // the words sit on the middle of the lowercase letters (not of the line), so they and the icon read as centred together
     g.fillStyle = tone.ink
-    g.fillText(c.due, rowX + 10, py + 1)
+    g.textBaseline = 'alphabetic'
+    g.fillText(c.due, ix + icon + gap, py + g.measureText('x').actualBoundingBoxAscent / 2)
+    g.textBaseline = 'middle'
   }
   g.shadowColor = 'transparent'
   g.shadowBlur = 0

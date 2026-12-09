@@ -12,7 +12,7 @@ import type { Task, TaskStatus } from '../core/types'
 import { useStore } from '../state/store'
 import { useBoardSlot } from './boardSlot'
 import { useDnd, usePointerDrag } from './dnd'
-import { IconBell, IconCheck, IconCheckHint, IconLink, IconPerson, IconPin, IconRepeat } from './icons'
+import { IconBell, IconCalendar, IconCheck, IconCheckHint, IconLink, IconPerson, IconPin, IconRepeat } from './icons'
 import { countOf, hasProgress, progressOf } from '../core/progress'
 import { habitStreak } from '../core/tasks'
 import { isLink, mapsUrl } from '../core/place'
@@ -140,10 +140,10 @@ export function FolderChips({ task, max = 3 }: { task: Task; max?: number }) {
         <span key={f!.id} title={f!.name} className="inline-flex items-center">
           {/* the name while there is room (see FitChips), the group's own flower when there is not */}
           <span
-            className="fit-full inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[0.7rem] leading-none"
+            className="fit-full chip border"
             style={{ background: `${tint(f!.hue, 70, 88, .85)}`, color: `${tint(f!.hue, 35, 32)}`, borderColor: tint(f!.hue, 50, 66, 0.7) }}
           >
-            {f!.name}
+            <span className="chip-t">{f!.name}</span>
           </span>
           <span className="fit-icon hidden items-center" aria-label={f!.name} role="img">
             <Flower hue={f!.hue} shape={f!.shape} size={15} />
@@ -166,17 +166,17 @@ export function ItemBadges({ task, max = 3, progress = true }: { task: Task; max
   if ((task.remindAt !== null && !task.reminded) || (task.dueRemindAt != null && !task.dueReminded) || (task.alerts?.length ?? 0) > 0) out.push({ key: 'bell', label: 'Reminder set', node: <IconBell size={11} /> })
   const streak = habitStreak(task)
   if (task.repeat)
-    out.push({ key: 'repeat', label: streak > 0 ? `Repeats, ${streak} in a row` : 'Repeats', node: <><IconRepeat size={11} />{streak > 0 && <span className="tabular-nums">{streak}</span>}</> })
+    out.push({ key: 'repeat', label: streak > 0 ? `Repeats, ${streak} in a row` : 'Repeats', node: <><IconRepeat size={11} />{streak > 0 && <span className="chip-t tabular-nums">{streak}</span>}</> })
   // (a count, of items or of a checklist's entries, is not a chip: it sits at the far end, see TallyIncrement)
-  if (progress && hasProgress(task.kind) && task.status !== 'done' && progressOf(task) > 0 && !countOf(task)) out.push({ key: 'progress', label: `${progressOf(task)}% done`, node: <span className="tabular-nums">{progressOf(task)}%</span> })
+  if (progress && hasProgress(task.kind) && task.status !== 'done' && progressOf(task) > 0 && !countOf(task)) out.push({ key: 'progress', label: `${progressOf(task)}% done`, node: <span className="chip-t tabular-nums">{progressOf(task)}%</span> })
   const who = people.find((p) => task.personIds.includes(p.id))
-  if (who) out.push({ key: 'person', label: `With ${who.name}`, node: <><IconPerson size={11} /><span className="fit-pname max-w-[5rem] truncate">{who.name.split(' ')[0]}</span></> })
+  if (who) out.push({ key: 'person', label: `With ${who.name}`, node: <><IconPerson size={11} /><span className="fit-pname chip-t chip-clip max-w-[5rem]">{who.name.split(' ')[0]}</span></> })
   if (!out.length) return null
   const shown = out.slice(0, max)
   return (
     <>
       {shown.map((b) => (
-        <span key={b.key} title={b.label} role="img" aria-label={b.label} className="inline-flex items-center gap-1 rounded-full border border-ink-faint/40 bg-white/55 px-1.5 py-0.5 text-[0.7rem] leading-none text-ink-soft">
+        <span key={b.key} title={b.label} role="img" aria-label={b.label} className="chip border border-ink-faint/40 bg-white/55 text-ink-soft">
           {b.node}
         </span>
       ))}
@@ -238,9 +238,9 @@ export function SlotLine({ at }: { at: 'top' | 'bottom' }) {
 export function PlaceChip({ task }: { task: Task }) {
   if (!task.place.trim()) return null
   return (
-    <span title={task.place} className="inline-flex max-w-[10rem] items-center gap-1 rounded-full border border-ink-faint/40 bg-white/55 px-2 py-0.5 text-[0.7rem] leading-none text-ink-soft">
+    <span title={task.place} className="chip max-w-[10rem] border border-ink-faint/40 bg-white/55 text-ink-soft">
       <IconPin size={10} />
-      <span className="fit-place truncate">{task.place}</span>
+      <span className="fit-place chip-t chip-clip">{task.place}</span>
     </span>
   )
 }
@@ -278,17 +278,20 @@ export function FitChips({ children, className = '', lift = false }: { children:
   )
 }
 
-export function DueChip({ task, compact = false }: { task: Task; compact?: boolean }) {
+export function DueChip({ task, compact = false, icon = true }: { task: Task; compact?: boolean; /** The little calendar (a bubble, short of room, leaves it off). */ icon?: boolean }) {
   const d = dueInfo(task)
   const autoCompleteEvents = useStore((s) => s.settings.autoCompleteEvents)
   const past = !(autoCompleteEvents && task.kind === 'event') && !isDoneNow(task) && (isOverdue(task) || isPastEvent(task))
   if (!d) return null
   return (
-    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[0.7rem] leading-none ${DUE_TONE_CLASS[d.tone]}`}>
-      {d.text}
-      {d.time && <i className="ml-1 font-normal not-italic">· {d.time}</i>}
-      {!compact && d.deadline && <i className="ml-1 font-normal opacity-70">· due {d.deadline}</i>}
-      {past && <b className="ml-1 font-bold" title="Past date">!</b>}
+    <span className={`chip ${DUE_TONE_CLASS[d.tone]}`}>
+      {icon && <IconCalendar size={11} />}
+      <span className="chip-t">
+        {d.text}
+        {d.time && <i className="ml-1 font-normal not-italic">· {d.time}</i>}
+        {!compact && d.deadline && <i className="ml-1 font-normal opacity-70">· due {d.deadline}</i>}
+        {past && <b className="ml-1 font-bold" title="Past date">!</b>}
+      </span>
     </span>
   )
 }

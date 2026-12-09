@@ -23,7 +23,7 @@ import { K, type SpatialLayoutData } from './types'
 // layout units to pixels: across (a group is as wide as its columns) and down (rows are tighter than in 3D)
 const PX = 11.8
 const PY = 5.9 // (with the taller cards: the same room between groups as before)
-const ROW = 56
+const ROW = 62
 const HEAD = 40
 // a group's box, in canvas pixels: the cards sit in columns CELL apart with GAP between them, and the box has the same room round them as in 3D
 // (a good margin at the sides, less above and a little more below), so the corner dots are clear of the cards
@@ -66,7 +66,7 @@ function FlatRow({ t, extra }: { t: SceneTask; extra?: React.CSSProperties }) {
       </div>
       {/* the details run the card's whole width, under the check as well, with the bar below them */}
       {(chips || extras.length > 0) && (
-        <div className="mt-auto flex min-w-0 items-center gap-1.5 overflow-hidden">
+        <div className="mt-auto flex shrink-0 min-w-0 items-center gap-1.5 overflow-x-clip">
           <DueChip task={task} compact />
           <span className="ml-auto flex items-center gap-1.5">
             <GroupDots task={task} />

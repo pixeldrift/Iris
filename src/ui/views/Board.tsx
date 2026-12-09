@@ -48,7 +48,7 @@ function Card({ task }: { task: Task }) {
         <div className="mt-0.5 flex items-center gap-1 empty:hidden">
           <FitChips className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
             <DueChip task={task} />
-            <ItemBadges task={task} max={2} />
+            <ItemBadges task={task} max={2} progress={false} />
             <PlaceChip task={task} />
             <FolderChips task={task} max={2} />
           </FitChips>
