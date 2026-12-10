@@ -16,7 +16,7 @@ that keeps that data in a Neon Postgres database so every device shows the same 
   `updated_at`, a `deleted` tombstone flag and a server `seq`. See `db/schema.sql`.
 - **Sync: `POST /api/sync`** (`api/sync.ts`, logic in `api/_lib/sync.ts`). A device sends the entities it changed
   since it last synced plus the last `seq` it saw; the server applies them (last write wins per entity, by the
-  device's clock) and returns everything newer. The client side is `src/sync/` (`diff.ts` is pure and tested;
+  device's clock, corrected by the server's) and returns everything newer. An edit is stamped with when it was *made* on the device (noted as it happens, kept in `lilac-sync-edits` until sent), not when it was sent, so an offline edit never beats something done later elsewhere; and a write that loses to a newer stored one is answered with the winner, so the sender takes it instead of keeping its own copy. The client side is `src/sync/` (`diff.ts` is pure and tested;
   `engine.ts` talks to the store and the network).
 - **When it runs:** a moment after any edit, when the app comes back into view, when the device comes back online,
   and on a timer. Offline edits are kept and sent later.

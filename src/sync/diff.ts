@@ -65,9 +65,10 @@ export interface Entity {
 
 /**
  * Compare this device's entities with what the server last had. Returns the changes to push
- * (new or edited ones, and tombstones for ones that are gone) stamped with `now`.
+ * (new or edited ones, and tombstones for ones that are gone). Each is stamped with the moment it was edited (`edits`, noted as it happened),
+ * and only with `now` when that is not known: an edit made offline, or one that waited for a send, must not look newer than what was done meanwhile elsewhere.
  */
-export function localChanges(entities: Entity[], memory: SyncMemory, now: number, hold: ReadonlySet<string> = new Set()): { changes: Change[]; stamps: Record<string, number> } {
+export function localChanges(entities: Entity[], memory: SyncMemory, now: number, hold: ReadonlySet<string> = new Set(), edits: Readonly<Record<string, number>> = {}): { changes: Change[]; stamps: Record<string, number> } {
   const changes: Change[] = []
   const stamps = { ...memory.stamps }
   const seen = new Set<string>()
@@ -76,18 +77,20 @@ export function localChanges(entities: Entity[], memory: SyncMemory, now: number
     seen.add(key)
     if (hold.has(key)) continue // (still being edited: it goes out when the panel is closed)
     if (memory.known[key] === hashOf(e.data)) continue
-    stamps[key] = now
+    const at = Math.min(edits[key] ?? now, now)
+    stamps[key] = at
     // moved between workspaces (a group being shared, or taken back): it is gone from the old one and new in the other
     const was = memory.wsOf[key]
-    if (memory.known[key] !== undefined && was !== e.workspaceId) changes.push({ kind: e.kind, id: e.id, data: null, updatedAt: now, ...(was ? { workspaceId: was } : {}) })
-    changes.push({ kind: e.kind, id: e.id, data: e.data, updatedAt: now, ...(e.workspaceId ? { workspaceId: e.workspaceId } : {}) })
+    if (memory.known[key] !== undefined && was !== e.workspaceId) changes.push({ kind: e.kind, id: e.id, data: null, updatedAt: at, ...(was ? { workspaceId: was } : {}) })
+    changes.push({ kind: e.kind, id: e.id, data: e.data, updatedAt: at, ...(e.workspaceId ? { workspaceId: e.workspaceId } : {}) })
   }
   for (const key of Object.keys(memory.known)) {
     if (seen.has(key)) continue
     const [kind, ...rest] = key.split(':')
-    stamps[key] = now
+    const at = Math.min(edits[key] ?? now, now)
+    stamps[key] = at
     const workspaceId = memory.wsOf[key]
-    changes.push({ kind: kind as Kind, id: rest.join(':'), data: null, updatedAt: now, ...(workspaceId ? { workspaceId } : {}) })
+    changes.push({ kind: kind as Kind, id: rest.join(':'), data: null, updatedAt: at, ...(workspaceId ? { workspaceId } : {}) })
   }
   return { changes, stamps }
 }

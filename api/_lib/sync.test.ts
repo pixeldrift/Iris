@@ -35,6 +35,13 @@ describe('sync', () => {
     expect(r?.updatedBy).toBe('ann')
   })
 
+  it('a write that loses is answered with the winning version, so the sender is not left with its own', async () => {
+    await sync('ann', { changes: [task('t9', 'Winner', 500)] })
+    const cursor = seq(await sync('ann', {}), 'ann')
+    const r = await sync('ann', { cursor, changes: [task('t9', 'Loser', 400)] })
+    expect(r.changes.find((c) => c.id === 't9')?.data).toMatchObject({ title: 'Winner' })
+  })
+
   it('deletions travel as tombstones', async () => {
     const before = seq(await sync('ann', {}), 'ann')
     await sync('ann', { changes: [{ kind: 'task', id: 't1', data: null, updatedAt: 99 }] })

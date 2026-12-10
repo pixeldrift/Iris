@@ -29,6 +29,55 @@ interface SyncState {
 export const useSync = create<SyncState>(() => ({ status: 'off', lastAt: null, error: null, peers: 0, build: null, tooLarge: 0 }))
 
 const MEMORY_KEY = 'lilac-sync-v1'
+const EDITS_KEY = 'lilac-sync-edits'
+
+/** When each item was last edited on this device and not yet sent (key -> the clock, corrected for skew). It is what an edit is stamped with, so
+ *  one made offline, or one that waited for a send, still ranks by when it was made, not when it got there. */
+const loadEdits = (): Record<string, number> => {
+  try {
+    return JSON.parse(localStorage.getItem(EDITS_KEY) ?? '{}') as Record<string, number>
+  } catch {
+    return {}
+  }
+}
+const saveEdits = (e: Record<string, number>) => {
+  try {
+    if (Object.keys(e).length) localStorage.setItem(EDITS_KEY, JSON.stringify(e))
+    else localStorage.removeItem(EDITS_KEY)
+  } catch {
+    /* blocked: edits are stamped when they are sent */
+  }
+}
+/** True while a pulled change is being put into the store (that is not an edit made here). */
+let applying = false
+function noteEdits(s: ReturnType<typeof useStore.getState>, prev: ReturnType<typeof useStore.getState>) {
+  const at = stampNow()
+  const edits = loadEdits()
+  let changed = false
+  const note = (kind: Kind, now: { id: string }[], before: { id: string }[]) => {
+    if (now === before) return
+    const was = new Map(before.map((x) => [x.id, x]))
+    for (const x of now) {
+      if (was.get(x.id) === x) continue
+      edits[keyOf(kind, x.id)] = at
+      changed = true
+    }
+    const is = new Set(now.map((x) => x.id))
+    for (const id of was.keys()) {
+      if (is.has(id)) continue
+      edits[keyOf(kind, id)] = at
+      changed = true
+    }
+  }
+  note('task', s.tasks, prev.tasks)
+  note('folder', s.folders, prev.folders)
+  note('person', s.people, prev.people)
+  if (s.settings.backdrops !== prev.settings.backdrops) {
+    edits[keyOf('pref', BACKDROP_PREF)] = at
+    changed = true
+  }
+  if (changed) saveEdits(edits)
+}
 
 const loadMemory = (): SyncMemory => {
   try {
@@ -114,7 +163,9 @@ function applyRemote(changes: Change[]): Map<string, unknown> {
     const before = useStore.getState().settings.backdrops
     const next = normalizeBackdrops(pref.data, DEFAULT_SETTINGS.backdrops)
     stored.set(keyOf('pref', BACKDROP_PREF), backdropWire(next))
+    applying = true
     useStore.setState((s) => ({ settings: { ...s.settings, backdrops: next } }))
+    applying = false
     // a picture this device kept for a choice that has been replaced elsewhere is no longer wanted here
     for (const id of orphans(before, next)) void dropFull(id)
   }
@@ -138,6 +189,7 @@ function applyRemote(changes: Change[]): Map<string, unknown> {
     for (const c of cs) if (!have.has(c.id)) take(c) // new ones go on the end
     return out
   }
+  applying = true
   suppressHistory(() => useStore.setState((s) => {
     const tasks = merge(s.tasks, by('task'))
     const folders = merge(s.folders, by('folder'))
@@ -151,6 +203,7 @@ function applyRemote(changes: Change[]): Map<string, unknown> {
       selectedId: s.selectedId && !tasks.some((t) => t.id === s.selectedId) ? null : s.selectedId,
     }
   }))
+  applying = false
   return stored
 }
 
@@ -249,7 +302,8 @@ async function syncOnce(userId: string) {
       const ents = entities()
       // a task whose reminders are still being set in the details panel is not sent until the panel is closed (so the server never buzzes for a half-chosen time)
       const hold = heldKeys()
-      const local = localChanges(ents, mem, stampNow(), hold)
+      const prepared = stampNow()
+      const local = localChanges(ents, mem, prepared, hold, loadEdits())
       const stamps = local.stamps
       // an item the server would refuse is kept back (it would make every sync fail, and nothing after it would ever arrive)
       const big = local.changes.filter((c) => tooLargeToSync(c.data))
@@ -259,6 +313,10 @@ async function syncOnce(userId: string) {
       const wasKnown = new Set(Object.keys(mem.known))
       const pushed = hashes()
       const resp = await post({ cursors: mem.cursors, changes, device, active: isPresent() })
+      // what was sent no longer needs its edit time kept (one edited again meanwhile, or still held, keeps it)
+      const left = loadEdits()
+      for (const key of Object.keys(left)) if (left[key] <= prepared && !hold.has(key)) delete left[key]
+      saveEdits(left)
       const rejected = new Set((resp.rejected ?? []).map((r) => keyOf(r.kind as Kind, r.id)))
       for (const c of changes) {
         const key = keyOf(c.kind, c.id)
@@ -418,7 +476,10 @@ export function startSync(userId: string): () => void {
   }
   const unsub = useStore.subscribe((s, prev) => {
     const photo = s.settings.backdrops !== prev.settings.backdrops // (the background photo choice is the one setting that travels)
-    if (s.tasks !== prev.tasks || s.folders !== prev.folders || s.people !== prev.people || photo) dirty = true
+    if (!applying && (s.tasks !== prev.tasks || s.folders !== prev.folders || s.people !== prev.people || photo)) {
+      dirty = true
+      noteEdits(s, prev)
+    }
     if (s.tasks !== prev.tasks || s.folders !== prev.folders || s.people !== prev.people || s.selectedId !== prev.selectedId || photo) soon()
   })
   // a tab left in the background does not keep asking forever (it would keep the database awake all day for nobody): after a while it rests,
@@ -455,7 +516,7 @@ export function startSync(userId: string): () => void {
     if (!dirty) return
     const mem = loadMemory()
     if (mem.userId !== userId) return
-    const { changes } = localChanges(entities(), mem, stampNow(), heldKeys())
+    const { changes } = localChanges(entities(), mem, stampNow(), heldKeys(), loadEdits())
     const safe = changes.filter((c) => !tooLargeToSync(c.data))
     if (!safe.length) return
     // (a request that outlives the page may carry only so much)
@@ -494,6 +555,7 @@ export function startSync(userId: string): () => void {
 export function forgetAccountData() {
   try {
     localStorage.removeItem(MEMORY_KEY)
+    localStorage.removeItem(EDITS_KEY)
   } catch {
     /* ignore */
   }

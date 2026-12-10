@@ -22,6 +22,15 @@ describe('localChanges', () => {
     expect(stamps[keyOf('task', 'a')]).toBeUndefined()
   })
 
+  it('stamps an edit with when it was made, not when it was sent', () => {
+    const mem = { ...emptyMemory(), known: { [keyOf('task', 'a')]: hashOf({ id: 'a', title: 'A' }), [keyOf('task', 'gone')]: 'x' } }
+    const edits = { [keyOf('task', 'a')]: 120, [keyOf('task', 'gone')]: 130 }
+    const { changes } = localChanges([task('a', 'A edited'), task('new', 'N')], mem, 500, new Set(), edits)
+    expect(changes.map((c) => [c.id, c.updatedAt])).toEqual([['a', 120], ['new', 500], ['gone', 130]])
+    // (an edit time from the future is never used)
+    expect(localChanges([task('a', 'A edited')], mem, 100, new Set(), edits).changes[0].updatedAt).toBe(100)
+  })
+
   it('holds back a task that is still being edited (and does not mistake it for a deletion)', () => {
     const mem = { ...emptyMemory(), known: { [keyOf('task', 'a')]: hashOf({ id: 'a', title: 'A' }), [keyOf('task', 'b')]: hashOf({ id: 'b', title: 'B' }) } }
     const { changes } = localChanges([task('a', 'A edited'), task('b', 'B edited')], mem, 5, new Set([keyOf('task', 'a')]))

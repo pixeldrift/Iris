@@ -169,6 +169,8 @@ export async function applySync(db: Db, userId: string, req: SyncRequest): Promi
   const peers = await checkIn(db, userId, req)
 
   const rejected: SyncResponse['rejected'] = []
+  // writes that lost to a newer one already stored: the sender is sent the winner, since its own copy is out of date
+  const lost: { ws: string; kind: Kind; id: string }[] = []
   for (const c of req.changes) {
     const ws = c.workspaceId ?? personalId(userId)
     const role = roles.get(ws)
@@ -178,16 +180,18 @@ export async function applySync(db: Db, userId: string, req: SyncRequest): Promi
     }
     // (a clock set far ahead must not win every later edit: a stamp more than a few minutes in the future counts as now)
     const stamp = Math.min(c.updatedAt, Date.now() + FUTURE_SLACK_MS)
-    await db.query(
+    const written = await db.query(
       `with bump as (update workspaces set head_seq = head_seq + 1 where id = $1 returning head_seq)
        insert into entities (workspace_id, kind, id, data, updated_at, updated_by, deleted, seq)
        select $1, $2, $3, $4::jsonb, $5, $6, $7, bump.head_seq from bump
        on conflict (workspace_id, kind, id) do update
          set data = excluded.data, updated_at = excluded.updated_at, updated_by = excluded.updated_by, deleted = excluded.deleted,
              rev = entities.rev + 1, seq = excluded.seq
-         where entities.updated_at <= excluded.updated_at`,
+         where entities.updated_at <= excluded.updated_at
+       returning id`,
       [ws, c.kind, c.id, c.data === null ? null : JSON.stringify(c.data), stamp, userId, c.data === null],
     )
+    if (!written.rows.length) lost.push({ ws, kind: c.kind, id: c.id })
   }
 
   // heads are read after the writes, and before the rows: everything at or below a head is already committed
@@ -202,6 +206,12 @@ export async function applySync(db: Db, userId: string, req: SyncRequest): Promi
     [ids, ids.map((id) => cursors[id]), PAGE + 1],
   )
   const page = rows.slice(0, PAGE)
+  const sentAlready = new Set(page.map((r) => `${r.workspace_id}/${r.kind}/${r.id}`))
+  for (const l of lost) {
+    if (sentAlready.has(`${l.ws}/${l.kind}/${l.id}`)) continue
+    const { rows: win } = await db.query<(typeof rows)[number]>(`select workspace_id, kind, id, data, updated_at, updated_by, rev, seq from entities where workspace_id = $1 and kind = $2 and id = $3`, [l.ws, l.kind, l.id])
+    page.push(...win)
+  }
   const more = rows.length > PAGE
   for (const r of page) cursors[r.workspace_id] = Math.max(cursors[r.workspace_id], Number(r.seq))
   // caught up: the cursor can go straight to the head (a bump with no row, from a refused older write, leaves a gap)
