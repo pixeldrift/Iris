@@ -208,3 +208,30 @@ export function wantsLetters(people: { name: string }[]): boolean {
   }
   return [...counts.values()].some((n) => n >= 3)
 }
+
+/** The category a person is listed under in the sidebar: the one chosen, else the first they have; none means "Others". */
+export function primaryOf(p: Pick<Person, 'categories' | 'primaryCategory'>): string | null {
+  const cats = p.categories ?? []
+  const chosen = p.primaryCategory && cats.find((c) => c.toLowerCase() === p.primaryCategory!.toLowerCase())
+  return chosen || cats[0] || null
+}
+
+/** The label of the sidebar group for people with no category. */
+export const OTHERS = 'Others'
+
+/**
+ * The address book as the sidebar lists it: each person once, under their primary category (those with none under "Others", last).
+ * Categories in use only, presets first. Yourself and the favorites (which have their own place above) are left out.
+ */
+export function sidebarGroups<T extends Pick<Person, 'categories' | 'primaryCategory' | 'name' | 'isMe' | 'favorite'>>(people: T[]): { name: string; members: T[] }[] {
+  const by = new Map<string, T[]>()
+  for (const p of people) {
+    if (p.isMe || p.favorite) continue
+    const key = primaryOf(p) ?? OTHERS
+    const canon = [...by.keys()].find((k) => k.toLowerCase() === key.toLowerCase()) ?? key
+    by.set(canon, [...(by.get(canon) ?? []), p])
+  }
+  const order = allCategories(people)
+  const rank = (n: string) => (n === OTHERS ? 1e6 : (order.findIndex((c) => c.toLowerCase() === n.toLowerCase()) + 1 || 1e5))
+  return [...by.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0])).map(([name, members]) => ({ name, members: members.sort((a, b) => a.name.localeCompare(b.name)) }))
+}

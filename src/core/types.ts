@@ -179,6 +179,8 @@ export interface Person {
   isMe?: boolean
   /** Labels like Family or Friend, for grouping the address book. */
   categories?: string[]
+  /** The one of `categories` this person is listed under in the sidebar (they appear under every one in the address book). Absent = the first. */
+  primaryCategory?: string
   phone: string
   email: string
   /** The address as one line (always kept in step with the parts below). */

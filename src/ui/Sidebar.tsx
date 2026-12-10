@@ -14,7 +14,7 @@ import { useFlip } from './flip'
 import { SPRING } from './lift'
 import { AccountRow } from './Account'
 import { Tip } from './Tip'
-import { IconAll, IconInbox, IconBook, IconPlus, IconClock } from './icons'
+import { IconAll, IconInbox, IconPlus, IconClock } from './icons'
 import { isLate } from '../core/tasks'
 
 import { orderedViews, VIEWS } from './viewList'
@@ -23,6 +23,7 @@ import { askName } from './NameDialog'
 import { ScopeRow, Section, weekMonths } from './sidebar/Section'
 import { CompletedSection } from './sidebar/CompletedSection'
 import { FavoritePeople } from './sidebar/PersonRow'
+import { ContactTree } from './sidebar/ContactTree'
 import { useFolderSlot } from './sidebar/folderSlot'
 import { FolderNode } from './sidebar/FolderNode'
 
@@ -191,7 +192,7 @@ export function Sidebar() {
       >
         <FavoritePeople people={favoritesOf(people).slice(0, MAX_FAVORITES)} counts={(id) => live.filter((t) => t.personIds.includes(id)).length} />
         {people.some((p) => p.favorite && !p.isMe) ? null : <p className="px-3 py-1.5 text-sm text-ink-faint">Heart people in your address book to keep them here.</p>}
-        <ScopeRow active={scope.type === 'contacts'} onClick={() => setScope({ type: 'contacts' })} icon={<IconBook />} label="Address book" count={people.length} />
+        <ContactTree people={people} counts={(id) => live.filter((t) => t.personIds.includes(id)).length} />
       </Section>
     ),
     week: (
