@@ -11,6 +11,7 @@ import { useSearchMatcher, useVisibleTasks } from './useVisible'
 import { VIEWS } from './Sidebar'
 import { SegmentedToggle } from './SegmentedToggle'
 import { Tip } from './Tip'
+import { scopeOf, SearchSuggestions, useSearchSuggestions } from './SearchSuggest'
 import { useUnread } from './useUnread'
 import { useLandscapePhone } from './useMedia'
 
@@ -145,6 +146,14 @@ export function TopBar({ onNew }: { onNew: () => void }) {
   const searchShown = scope.type !== 'contacts' && (searchOpen || !!query)
   const inScope = useVisibleTasks(false, 'keep')
   const matcher = useSearchMatcher()
+  const suggestions = useSearchSuggestions(query)
+  const [cursor, setCursor] = useState(0)
+  useEffect(() => setCursor(0), [query])
+  const takeSuggestion = (r: (typeof suggestions)[number]) => {
+    setScope(scopeOf(r))
+    setSearch('')
+    setSearchOpen(false)
+  }
   const matchCount = matcher ? inScope.filter(matcher).length : inScope.length
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus()
@@ -193,6 +202,15 @@ export function TopBar({ onNew }: { onNew: () => void }) {
               setSearchOpen(false)
             }
             // the keyboard's Search key: results are already live, so keep what was typed and put the keyboard away
+            if (suggestions.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+              e.preventDefault()
+              setCursor((c) => (c + (e.key === 'ArrowDown' ? 1 : suggestions.length - 1)) % suggestions.length)
+            }
+            // Tab takes the first (or the one arrowed to) as the filter
+            if (e.key === 'Tab' && !e.shiftKey && suggestions.length) {
+              e.preventDefault()
+              takeSuggestion(suggestions[cursor] ?? suggestions[0])
+            }
             if (e.key === 'Enter') {
               e.preventDefault()
               e.currentTarget.blur()
@@ -221,6 +239,7 @@ export function TopBar({ onNew }: { onNew: () => void }) {
             </button>
           )}
         </span>
+        <SearchSuggestions rows={suggestions} cursor={cursor} onTake={takeSuggestion} onHover={setCursor} />
         </div>
         {/* closes the search (and clears it); outside the box, so it is not mistaken for clearing the words */}
         <button
