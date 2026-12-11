@@ -55,11 +55,11 @@ test.describe('the address book', () => {
     await expect(page.getByText(/Acme · .*Birthday Mar 4/)).toBeVisible()
   })
 
-  test('the categories are tabs along the top, above the search', async ({ page }) => {
+  test('the categories are tabs, below the search that looks through everyone', async ({ page }) => {
     await page.getByRole('button', { name: /Address book/ }).first().click()
     const s = (await page.getByLabel('Search people').boundingBox())!
     const c = (await page.getByRole('tablist', { name: 'Category' }).boundingBox())!
-    expect(c.y).toBeLessThan(s.y)
+    expect(s.y).toBeLessThan(c.y)
     expect(s.width).toBeLessThan(300)
     await page.getByRole('tab', { name: /^Favorites/ }).click()
     await expect(page.getByRole('tab', { name: /^Favorites/ })).toHaveAttribute('aria-selected', 'true')

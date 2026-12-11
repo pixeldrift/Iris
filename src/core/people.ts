@@ -185,7 +185,7 @@ export function composeAddress(a: AddressParts): string {
 }
 
 /** Starting categories for the address book; people can also get any custom ones. */
-export const PRESET_CATEGORIES = ['Family', 'Friend', 'Coworker']
+export const PRESET_CATEGORIES = ['Family', 'Friend', 'Coworker', 'Business']
 
 /** Presets first, then every custom category in use (alphabetical). */
 export function allCategories(people: Pick<Person, 'categories'>[]): string[] {

@@ -1,4 +1,5 @@
 import { primaryOf } from '../core/people'
+import { categoryChip } from './CategoryChips'
 import { useStore } from '../state/store'
 import { formatBirthday } from '../core/locale'
 import type { Person } from '../core/types'
@@ -65,28 +66,30 @@ export function ContactCard({ person, status }: { person: Person; status?: React
       {(person.categories ?? []).length > 0 && (
         <div>
           <div className="flex flex-wrap gap-1.5">
-            {person.categories!.map((c) => {
-              const primary = primaryOf(person)?.toLowerCase() === c.toLowerCase()
-              const several = person.categories!.length > 1
-              return several ? (
-                <button
-                  key={c}
-                  type="button"
-                  aria-pressed={primary}
-                  title={primary ? 'Listed under this in the sidebar' : 'List them under this in the sidebar'}
-                  onClick={() => !primary && savePerson({ ...person, primaryCategory: c })}
-                  className={`rounded-full px-2.5 py-0.5 text-xs transition ${primary ? 'bg-lilac-500 text-white' : 'bg-lilac-100 text-lilac-700 hover:bg-lilac-200'}`}
-                >
-                  {c}
-                </button>
-              ) : (
-                <span key={c} className="rounded-full bg-lilac-100 px-2.5 py-0.5 text-xs text-lilac-700">
-                  {c}
-                </span>
-              )
-            })}
+            {[...person.categories!]
+              .sort((x, y) => Number(primaryOf(person)?.toLowerCase() === y.toLowerCase()) - Number(primaryOf(person)?.toLowerCase() === x.toLowerCase()))
+              .map((c) => {
+                const primary = primaryOf(person)?.toLowerCase() === c.toLowerCase()
+                return person.categories!.length > 1 ? (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={primary}
+                    title={primary ? 'Listed under this in the sidebar' : 'List them under this in the sidebar'}
+                    // the one tapped goes first, which is the one the sidebar lists them under
+                    onClick={() => !primary && savePerson({ ...person, categories: [c, ...person.categories!.filter((x) => x !== c)], primaryCategory: undefined })}
+                    className={`${categoryChip(primary)} transition hover:bg-lilac-200`}
+                  >
+                    {c}
+                  </button>
+                ) : (
+                  <span key={c} className={categoryChip(true)}>
+                    {c}
+                  </span>
+                )
+              })}
           </div>
-          {person.categories!.length > 1 && <p className="mt-1 text-[0.68rem] text-ink-faint">Listed in the sidebar under {primaryOf(person)}. Tap another to change it.</p>}
+          {person.categories!.length > 1 && <p className="mt-1 text-[0.68rem] text-ink-faint">Listed in the sidebar under {primaryOf(person)} (the thicker border). Tap another to change it.</p>}
         </div>
       )}
       <ul className="space-y-2.5">

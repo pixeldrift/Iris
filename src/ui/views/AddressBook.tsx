@@ -10,7 +10,7 @@ import { Avatar, CountBubble } from '../shared'
 import { Tip } from '../Tip'
 
 // the toggle names groups of people, so the presets read as plurals (a category itself stays as it was typed)
-const PLURAL: Record<string, string> = { friend: 'Friends', coworker: 'Coworkers', colleague: 'Colleagues', neighbor: 'Neighbors', classmate: 'Classmates', relative: 'Relatives' }
+const PLURAL: Record<string, string> = { friend: 'Friends', coworker: 'Coworkers', colleague: 'Colleagues', neighbor: 'Neighbors', business: 'Businesses', classmate: 'Classmates', relative: 'Relatives' }
 
 const FAV = '__fav'
 const NONE = '__none'
@@ -45,16 +45,17 @@ export function AddressBook() {
   }
   const cats = [...allCategories(people), ...added.filter((a) => !allCategories(people).some((c) => c.toLowerCase() === a.toLowerCase()))]
   const inCategory = (p: (typeof people)[number], c: string) => (p.categories ?? []).some((x) => x.toLowerCase() === c.toLowerCase())
-  const countOf = (c: string | null) => (c === null ? people.length : c === FAV ? people.filter((p) => p.favorite && !p.isMe).length : c === NONE ? people.filter((p) => !(p.categories ?? []).length).length : people.filter((p) => inCategory(p, c)).length)
+  const countOf = (c: string | null) => found.filter((p) => inTab(p, c)).length
   // judged on the whole book, so the headings don't come and go as you search or filter
   const letters = wantsLetters(people)
 
-  const rows = useMemo(() => {
+  // the search looks through everyone; the tabs then narrow what it found (and their counts say where the matches are)
+  const found = useMemo(() => {
     const t = q.trim()
-    const inCat = cat === null ? people : cat === FAV ? people.filter((p) => p.favorite && !p.isMe) : cat === NONE ? people.filter((p) => !(p.categories ?? []).length) : people.filter((p) => inCategory(p, cat))
-    const list = t ? inCat.filter((p) => `${p.name} ${p.company ?? ''} ${p.email} ${p.phone} ${(p.extras ?? []).map((x) => x.value).join(' ')}`.toLowerCase().includes(t.toLowerCase()) || fuzzyScore(t, p.name) >= 0.6) : inCat
-    return [...list].sort((a, b) => sortName(a, by).localeCompare(sortName(b, by)))
-  }, [people, q, cat, by]) // eslint-disable-line react-hooks/exhaustive-deps
+    return t ? people.filter((p) => `${p.name} ${p.company ?? ''} ${p.email} ${p.phone} ${(p.extras ?? []).map((x) => x.value).join(' ')}`.toLowerCase().includes(t.toLowerCase()) || fuzzyScore(t, p.name) >= 0.6) : people
+  }, [people, q])
+  const inTab = (p: (typeof people)[number], c: string | null) => (c === null ? true : c === FAV ? p.favorite && !p.isMe : c === NONE ? !(p.categories ?? []).length : inCategory(p, c))
+  const rows = useMemo(() => [...found.filter((p) => inTab(p, cat))].sort((a, b) => sortName(a, by).localeCompare(sortName(b, by))), [found, cat, by]) // eslint-disable-line react-hooks/exhaustive-deps
   // how many open tasks each person has, counted once rather than for every row
   const open = useMemo(() => {
     const m = new Map<string, number>()
@@ -72,8 +73,22 @@ export function AddressBook() {
 
   return (
     <div className="glass flex h-full min-h-0 flex-col rounded-[2rem] p-4 md:p-5">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2.5">
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search people…"
+          aria-label="Search people"
+          className="well min-w-0 flex-1 rounded-xl px-3.5 py-2 text-sm placeholder:text-ink-faint md:max-w-64 md:flex-none md:basis-64"
+        />
+        <Tip label="Add a person">
+          <button onClick={() => openPerson()} aria-label="Add a person" className="grid h-9 w-9 place-items-center rounded-full bg-lilac-500 text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-600 md:ml-auto">
+            <IconPlus size={16} />
+          </button>
+        </Tip>
+      </div>
       {/* the categories are the tabs of a card index along the top: everyone, the favorites, then each category (a person is under every one they have) */}
-      <div role="tablist" aria-label="Category" className="scroll-soft -mx-1 mb-3 flex items-end gap-1 overflow-x-auto px-1">
+      <div role="tablist" aria-label="Category" className="scroll-soft -mx-1 mt-3 flex items-end gap-1 overflow-x-auto px-1">
         {[{ id: null as string | null, label: 'All' }, { id: FAV, label: 'Favorites' }, ...cats.map((c) => ({ id: c as string | null, label: PLURAL[c.toLowerCase()] ?? c })), ...(countOf(NONE) ? [{ id: NONE, label: 'Others' }] : [])].map((t) => {
           const on = cat === t.id
           return (
@@ -115,20 +130,6 @@ export function AddressBook() {
             </button>
           </Tip>
         )}
-      </div>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2.5">
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search people…"
-          aria-label="Search people"
-          className="well min-w-0 flex-1 rounded-xl px-3.5 py-2 text-sm placeholder:text-ink-faint md:max-w-64 md:flex-none md:basis-64"
-        />
-        <Tip label="Add a person">
-          <button onClick={() => openPerson()} aria-label="Add a person" className="grid h-9 w-9 place-items-center rounded-full bg-lilac-500 text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-600 md:ml-auto">
-            <IconPlus size={16} />
-          </button>
-        </Tip>
       </div>
       <div className="mt-2 flex items-center gap-2 text-xs text-ink-soft">
         <span>Sort by</span>
@@ -175,7 +176,15 @@ export function AddressBook() {
             })}
           </section>
         ))}
-        {rows.length === 0 && <p className="px-3 py-8 text-center font-display text-lg italic text-ink-faint">{people.length ? (cat !== null && !q.trim() ? 'No one here yet. Open someone’s details to put them in this category.' : 'No one by that name.') : 'No one yet. Add the people you keep in touch with.'}</p>}
+        {rows.length === 0 && cat !== null && q.trim() && found.length > 0 && (
+          <p className="px-3 pt-6 text-center text-sm text-ink-soft">
+            Nobody here, but {found.length} {found.length === 1 ? 'match is' : 'matches are'} in other tabs.{' '}
+            <button onClick={() => setCat(null)} className="text-lilac-700 underline-offset-2 hover:underline">
+              Show all
+            </button>
+          </p>
+        )}
+        {rows.length === 0 && !(cat !== null && q.trim() && found.length > 0) && <p className="px-3 py-8 text-center font-display text-lg italic text-ink-faint">{people.length ? (cat !== null && !q.trim() ? 'No one here yet. Open someone’s details to put them in this category.' : 'No one by that name.') : 'No one yet. Add the people you keep in touch with.'}</p>}
       </div>
     </div>
   )

@@ -37,3 +37,28 @@ test('a person in two categories is listed once in the sidebar, under the one ch
   await page.getByRole('tab', { name: /^Coworkers/ }).click()
   await expect(page.getByRole('button', { name: /^Cleo/ })).toBeVisible()
 })
+
+test('categories on a person are reordered like tags: the first has the thicker border and is the sidebar one', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: /Address book/ }).first().click()
+  await page.getByRole('button', { name: 'Add a person' }).last().click()
+  await page.getByPlaceholder('First name').fill('Dana')
+  await page.getByRole('button', { name: 'Friend', exact: true }).click()
+  await page.getByRole('button', { name: 'Business', exact: true }).click()
+  const chip = page.getByRole('button', { name: /^Business: tap/ })
+  await chip.focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: /^Dana/ }).first().click()
+  await expect(page.getByText(/Listed in the sidebar under Business/)).toBeVisible()
+})
+
+test('searching the address book looks through everyone, and a tab that hides the matches says so', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: /Address book/ }).first().click()
+  await page.getByRole('tab', { name: /^Favorites/ }).click()
+  await page.getByLabel('Search people').fill('zzzz')
+  await expect(page.getByText('No one by that name.')).toBeVisible()
+  await page.getByLabel('Search people').fill('Patel')
+  await expect(page.getByRole('tab', { name: /^All/ })).toContainText('1')
+})

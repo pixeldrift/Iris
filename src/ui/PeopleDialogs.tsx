@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { CategoryChips } from './CategoryChips'
 import { formatPhone } from '../core/locale'
 import { create } from 'zustand'
 import type { ParsedContact } from '../core/people'
@@ -261,7 +262,7 @@ export function PersonDialog() {
         onSubmit={(e) => {
           e.preventDefault()
           if (!name) return
-          const pid = save({ ...f, extras: f.extras.filter((x) => x.value.trim()), name, ...parts, address: composeAddress(parts), ...(existing ? { id: existing.id } : {}) })
+          const pid = save({ ...f, primaryCategory: undefined, extras: f.extras.filter((x) => x.value.trim()), name, ...parts, address: composeAddress(parts), ...(existing ? { id: existing.id } : {}) })
           // a new contact closes the box; an edited one goes back to its card (unless the box was tapped away, which saves and closes)
           if (existing && !closeAfterSave.current) setEditing(false)
           else closePerson()
@@ -440,21 +441,12 @@ export function PersonDialog() {
         {!existing?.isMe && (
           <div>
             <span className="mb-1 block text-xs font-medium text-ink-soft">Category</span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {categories.map((c) => {
-                const on = f.categories.some((x) => x.toLowerCase() === c.toLowerCase())
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setF((p) => ({ ...p, categories: on ? p.categories.filter((x) => x.toLowerCase() !== c.toLowerCase()) : [...p.categories, c] }))}
-                    className={`rounded-full px-2.5 py-1 text-xs transition ${on ? 'bg-lilac-500 text-white shadow shadow-lilac-500/30' : 'bg-white/50 text-ink-soft hover:bg-white/80'}`}
-                  >
-                    {c}
-                  </button>
-                )
-              })}
+            <CategoryChips
+              value={f.categories}
+              options={categories}
+              onChange={(next) => setF((p) => ({ ...p, categories: next }))}
+              extra={
+                <>
               {addingCat ? (
                 <input
                   autoFocus
@@ -487,7 +479,9 @@ export function PersonDialog() {
                   + New
                 </button>
               )}
-            </div>
+                </>
+              }
+            />
           </div>
         )}
         <textarea className={`${field} resize-none`} rows={2} placeholder="Notes" aria-label="Notes" value={f.notes} onChange={set('notes')} />
