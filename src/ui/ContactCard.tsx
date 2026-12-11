@@ -67,7 +67,6 @@ export function ContactCard({ person, status }: { person: Person; status?: React
       {!person.isMe && (
         <div>
           <CategoryBox value={person.categories ?? []} options={allCategories(everyone)} onChange={(next) => savePerson({ ...person, categories: next, primaryCategory: undefined })} />
-          {(person.categories ?? []).length > 1 && <p className="mt-1 text-[0.68rem] text-ink-faint">The sidebar lists them under the first (the thicker border). Drag to reorder.</p>}
         </div>
       )}
       <ul className="space-y-2.5">

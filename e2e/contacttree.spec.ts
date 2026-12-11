@@ -23,18 +23,16 @@ test('a person in two categories is listed once in the sidebar, under the one ch
   await page.getByRole('button', { name: /Address book/ }).first().click()
   await page.getByRole('button', { name: 'Add a person' }).last().click()
   await page.getByPlaceholder('First name').fill('Cleo')
-  for (const c of ['Friend', 'Coworker']) {
-    await page.getByLabel('Add category').fill(c)
-    await page.keyboard.press('Enter')
-  }
+  for (const c of ['Friend', 'Coworker']) await page.getByRole('button', { name: c, exact: true }).click()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByRole('button', { name: /^Cleo/ }).first().click()
   // on the card they come off with their x, like tags
-  await expect(page.getByText(/^Friend/).first()).toBeVisible()
-  await page.getByRole('button', { name: 'Remove Friend' }).click()
-  await expect(page.getByRole('button', { name: 'Remove Friend' })).toHaveCount(0)
-  await page.getByLabel('Add category').fill('Friend')
-  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Friend', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Friend', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Friend', exact: true })).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('button', { name: 'Friend', exact: true }).click()
+  await page.getByLabel('Sidebar category').selectOption('Coworker')
+  await expect(page.getByRole('button', { name: 'Coworker', exact: true })).toHaveAttribute('title', /sidebar lists them/)
   // both tabs of the address book have her
   await page.keyboard.press('Escape')
   await page.getByRole('tab', { name: /^Friends/ }).click()
@@ -43,21 +41,16 @@ test('a person in two categories is listed once in the sidebar, under the one ch
   await expect(page.getByRole('button', { name: /^Cleo/ })).toBeVisible()
 })
 
-test('categories on a person are reordered like tags: the first has the thicker border and is the sidebar one', async ({ page }) => {
+test('categories on a person are toggles; the solid one is the sidebar one, chosen below', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: /Address book/ }).first().click()
   await page.getByRole('button', { name: 'Add a person' }).last().click()
   await page.getByPlaceholder('First name').fill('Dana')
-  for (const c of ['Friend', 'Business']) {
-    await page.getByLabel('Add category').fill(c)
-    await page.keyboard.press('Enter')
-  }
-  await page.locator('[data-cat-chip]', { hasText: 'Business' }).focus()
-  await page.keyboard.press('ArrowLeft')
-  await expect(page.locator('[data-cat-chip]').first()).toContainText('Business')
+  for (const c of ['Friend', 'Business']) await page.getByRole('button', { name: c, exact: true }).click()
+  await page.getByLabel('Sidebar category').selectOption('Business')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByRole('button', { name: /^Dana/ }).first().click()
-  await expect(page.locator('[data-cat-chip]').first()).toContainText('Business')
+  await expect(page.getByLabel('Sidebar category')).toHaveValue('Business')
 })
 
 test('searching the address book looks through everyone, and a tab that hides the matches says so', async ({ page }) => {
