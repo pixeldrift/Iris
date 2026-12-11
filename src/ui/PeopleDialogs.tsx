@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CategoryChips } from './CategoryChips'
+import { CategoryBox } from './CategoryBox'
 import { formatPhone } from '../core/locale'
 import { create } from 'zustand'
 import type { ParsedContact } from '../core/people'
@@ -53,8 +53,6 @@ export function PersonDialog() {
   const del = useStore((s) => s.deletePerson)
   const showToast = useStore((s) => s.showToast)
   const photoInput = useRef<HTMLInputElement>(null)
-  const [newCat, setNewCat] = useState('')
-  const [addingCat, setAddingCat] = useState(false)
   const existing = id ? people.find((p) => p.id === id) : undefined
   const [f, setF] = useState(blank)
   const closeAfterSave = useRef(false)
@@ -441,47 +439,7 @@ export function PersonDialog() {
         {!existing?.isMe && (
           <div>
             <span className="mb-1 block text-xs font-medium text-ink-soft">Category</span>
-            <CategoryChips
-              value={f.categories}
-              options={categories}
-              onChange={(next) => setF((p) => ({ ...p, categories: next }))}
-              extra={
-                <>
-              {addingCat ? (
-                <input
-                  autoFocus
-                  value={newCat}
-                  onChange={(e) => setNewCat(e.target.value)}
-                  onBlur={() => {
-                    setAddingCat(false)
-                    setNewCat('')
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') {
-                      e.stopPropagation()
-                      setAddingCat(false)
-                      setNewCat('')
-                    }
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
-                      const c = newCat.trim()
-                      if (c && !f.categories.some((x) => x.toLowerCase() === c.toLowerCase())) setF((p) => ({ ...p, categories: [...p.categories, c] }))
-                      setAddingCat(false)
-                      setNewCat('')
-                    }
-                  }}
-                  placeholder="New category"
-                  aria-label="New category"
-                  className="well w-32 rounded-full px-3 py-1 text-xs"
-                />
-              ) : (
-                <button type="button" onClick={() => setAddingCat(true)} className="rounded-full border border-lilac-300 bg-lilac-100/70 text-lilac-700 shadow-sm transition hover:border-lilac-400 hover:bg-lilac-100 px-3 py-1 text-xs font-medium">
-                  + New
-                </button>
-              )}
-                </>
-              }
-            />
+            <CategoryBox value={f.categories} options={categories} onChange={(next) => setF((p) => ({ ...p, categories: next }))} />
           </div>
         )}
         <textarea className={`${field} resize-none`} rows={2} placeholder="Notes" aria-label="Notes" value={f.notes} onChange={set('notes')} />
