@@ -31,7 +31,8 @@ test('a person in two categories is listed once in the sidebar, under the one ch
   await page.getByRole('button', { name: 'Friend', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Friend', exact: true })).toHaveAttribute('aria-pressed', 'false')
   await page.getByRole('button', { name: 'Friend', exact: true }).click()
-  await page.getByLabel('Sidebar category').selectOption('Coworker')
+  await page.waitForTimeout(500)
+  await page.getByRole('button', { name: 'Coworker', exact: true }).dblclick()
   await expect(page.getByRole('button', { name: 'Coworker', exact: true })).toHaveAttribute('title', /sidebar lists them/)
   // both tabs of the address book have her
   await page.keyboard.press('Escape')
@@ -41,16 +42,17 @@ test('a person in two categories is listed once in the sidebar, under the one ch
   await expect(page.getByRole('button', { name: /^Cleo/ })).toBeVisible()
 })
 
-test('categories on a person are toggles; the solid one is the sidebar one, chosen below', async ({ page }) => {
+test('categories on a person are toggles; the solid one is the sidebar one, chosen by double-tap or hold', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: /Address book/ }).first().click()
   await page.getByRole('button', { name: 'Add a person' }).last().click()
   await page.getByPlaceholder('First name').fill('Dana')
   for (const c of ['Friend', 'Business']) await page.getByRole('button', { name: c, exact: true }).click()
-  await page.getByLabel('Sidebar category').selectOption('Business')
+  await page.waitForTimeout(500)
+  await page.getByRole('button', { name: 'Business', exact: true }).dblclick()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByRole('button', { name: /^Dana/ }).first().click()
-  await expect(page.getByLabel('Sidebar category')).toHaveValue('Business')
+  await expect(page.getByRole('button', { name: 'Business', exact: true })).toHaveAttribute('title', /sidebar lists them/)
 })
 
 test('searching the address book looks through everyone, and a tab that hides the matches says so', async ({ page }) => {
@@ -61,4 +63,20 @@ test('searching the address book looks through everyone, and a tab that hides th
   await expect(page.getByText('No one by that name.')).toBeVisible()
   await page.getByLabel('Search people').fill('Patel')
   await expect(page.getByRole('tab', { name: /^All/ })).toContainText('1')
+})
+
+test('holding a category makes it the primary', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: /Address book/ }).first().click()
+  await page.getByRole('button', { name: 'Add a person' }).last().click()
+  await page.getByPlaceholder('First name').fill('Eli')
+  for (const c of ['Family', 'Friend']) await page.getByRole('button', { name: c, exact: true }).click()
+  const friend = page.getByRole('button', { name: 'Friend', exact: true })
+  const box = (await friend.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.waitForTimeout(600)
+  await page.mouse.up()
+  await expect(friend).toHaveAttribute('title', /sidebar lists them/)
+  await expect(friend).toHaveAttribute('aria-pressed', 'true')
 })

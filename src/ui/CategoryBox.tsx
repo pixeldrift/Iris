@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 /** A steady colour for a category, from its name (so Family is always the same one). */
 const hueOf = (name: string) => {
@@ -9,15 +9,48 @@ const hueOf = (name: string) => {
 
 /**
  * A person's categories as toggles: every category there is, tapped on and off. One with a coloured outline is on; the solid one is the primary,
- * where the sidebar lists the person (the first of `value`; with several on, a line below changes which). New ones are made with + New.
+ * where the sidebar lists the person (the first of `value`): double-tap or press and hold a chip to make it the primary. New ones are made with + New.
  */
 export function CategoryBox({ value, options, onChange }: { value: string[]; options: string[]; onChange: (next: string[]) => void }) {
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const lc = (s: string) => s.toLowerCase()
+  const lastTap = useRef<{ c: string; t: number } | null>(null)
+  const held = useRef(false)
+  const timer = useRef(0)
+  const makePrimary = (c: string) => onChange([c, ...value.filter((v) => lc(v) !== lc(c))])
   const at = (c: string) => value.findIndex((v) => lc(v) === lc(c))
   const all = [...options, ...value.filter((v) => !options.some((o) => lc(o) === lc(v)))]
-  const toggle = (c: string) => onChange(at(c) >= 0 ? value.filter((v) => lc(v) !== lc(c)) : [...value, c])
+  const tap = (c: string) => {
+    if (held.current) return void (held.current = false) // (the press that made it primary is not also a tap)
+    const now = Date.now()
+    const again = lastTap.current && lastTap.current.c === c && now - lastTap.current.t < 400
+    lastTap.current = again ? null : { c, t: now }
+    if (again) return makePrimary(c) // a second quick tap: on, and first
+    onChange(at(c) >= 0 ? value.filter((v) => lc(v) !== lc(c)) : [...value, c])
+  }
+  const press = (e: React.PointerEvent, c: string) => {
+    if (e.button !== 0) return
+    const sx = e.clientX
+    const sy = e.clientY
+    held.current = false
+    window.clearTimeout(timer.current)
+    const cancel = () => {
+      window.clearTimeout(timer.current)
+      window.removeEventListener('pointerup', cancel)
+      window.removeEventListener('pointercancel', cancel)
+      window.removeEventListener('pointermove', slip)
+    }
+    const slip = (ev: PointerEvent) => Math.hypot(ev.clientX - sx, ev.clientY - sy) > 10 && cancel()
+    timer.current = window.setTimeout(() => {
+      held.current = true
+      makePrimary(c)
+      cancel()
+    }, 450)
+    window.addEventListener('pointerup', cancel)
+    window.addEventListener('pointercancel', cancel)
+    window.addEventListener('pointermove', slip)
+  }
   const done = () => {
     const c = name.trim()
     if (c && at(c) < 0) onChange([...value, all.find((o) => lc(o) === lc(c)) ?? c])
@@ -37,9 +70,10 @@ export function CategoryBox({ value, options, onChange }: { value: string[]; opt
               key={c}
               type="button"
               aria-pressed={on}
-              title={primary ? 'The sidebar lists them under this' : undefined}
-              onClick={() => toggle(c)}
-              className={`rounded-full px-2.5 py-1 text-xs transition ${on ? '' : 'bg-white/50 text-ink-soft hover:bg-white/80'}`}
+              title={primary ? 'The sidebar lists them under this' : on ? 'Double-tap or hold to list them under this in the sidebar' : undefined}
+              onPointerDown={(e) => press(e, c)}
+              onClick={() => tap(c)}
+              className={`touch-manipulation select-none rounded-full px-2.5 py-1 text-xs transition ${on ? '' : 'bg-white/50 text-ink-soft hover:bg-white/80'}`}
               style={
                 primary
                   ? { background: `hsl(${h} 58% 56%)`, color: '#fff', boxShadow: `inset 0 0 0 2px hsl(${h} 58% 56%)` }
@@ -80,16 +114,8 @@ export function CategoryBox({ value, options, onChange }: { value: string[]; opt
           </button>
         )}
       </div>
-      {value.length > 1 && (
-        <label className="mt-1.5 flex items-center gap-2 text-[0.7rem] text-ink-faint">
-          Sidebar lists them under
-          <select value={value[0]} onChange={(e) => onChange([e.target.value, ...value.filter((v) => v !== e.target.value)])} aria-label="Sidebar category" className="well rounded-lg px-1.5 py-0.5 text-xs text-ink">
-            {value.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
-      )}
+      {/* always there, so the form does not shift under a finger that is tapping twice */}
+      <p className="mt-1.5 text-[0.7rem] text-ink-faint">Tap to turn on or off. The solid one is where the sidebar lists them: double-tap or hold a chip to change it.</p>
     </div>
   )
 }
