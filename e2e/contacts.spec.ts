@@ -55,12 +55,25 @@ test.describe('the address book', () => {
     await expect(page.getByText(/Acme · .*Birthday Mar 4/)).toBeVisible()
   })
 
-  test('on a desktop the search and the categories share a line', async ({ page }) => {
+  test('the categories are tabs along the top, above the search', async ({ page }) => {
     await page.getByRole('button', { name: /Address book/ }).first().click()
     const s = (await page.getByLabel('Search people').boundingBox())!
-    const c = (await page.getByRole('radiogroup', { name: 'Category' }).boundingBox())!
-    expect(Math.abs(s.y - c.y)).toBeLessThan(12)
+    const c = (await page.getByRole('tablist', { name: 'Category' }).boundingBox())!
+    expect(c.y).toBeLessThan(s.y)
     expect(s.width).toBeLessThan(300)
+    await page.getByRole('tab', { name: /^Favorites/ }).click()
+    await expect(page.getByRole('tab', { name: /^Favorites/ })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  test('a new category can be made from the tabs, and starts empty', async ({ page }) => {
+    await page.getByRole('button', { name: /Address book/ }).first().click()
+    await page.getByRole('button', { name: 'Add a category' }).click()
+    await page.getByLabel('New category name').fill('Climbing')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('tab', { name: /^Climbing/ })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByText(/No one here yet/)).toBeVisible()
+    await page.getByRole('tab', { name: /^All/ }).click()
+    await expect(page.getByText(/No one here yet/)).toHaveCount(0)
   })
 
   test('a contact card shows phone and email as links, with company and birthday as plain text', async ({ page }) => {

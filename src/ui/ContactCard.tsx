@@ -1,3 +1,4 @@
+import { primaryOf } from '../core/people'
 import { useStore } from '../state/store'
 import { formatBirthday } from '../core/locale'
 import type { Person } from '../core/types'
@@ -29,6 +30,7 @@ function Row({ icon, label, href, children }: { icon: React.ReactNode; label?: s
 /** A contact as plain text: phone numbers, emails, addresses and sites are links that do something. */
 export function ContactCard({ person, status }: { person: Person; status?: React.ReactNode }) {
   const toggle = useStore((s) => s.togglePersonFavorite)
+  const savePerson = useStore((s) => s.savePerson)
   const extras = (person.extras ?? []).filter((x) => x.value.trim())
   const iconFor = (k: string) => (k === 'phone' ? <IconPhone size={15} /> : k === 'email' ? <IconMail size={15} /> : k === 'address' ? <IconPin size={15} /> : <IconGlobe size={15} />)
   const hrefFor = (k: string, v: string) => (k === 'phone' ? tel(v) : k === 'email' ? `mailto:${v}` : k === 'address' ? map(v) : k === 'link' ? web(v) : undefined)
@@ -61,12 +63,30 @@ export function ContactCard({ person, status }: { person: Person; status?: React
       </div>
       {status}
       {(person.categories ?? []).length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {person.categories!.map((c) => (
-            <span key={c} className="rounded-full bg-lilac-100 px-2.5 py-0.5 text-xs text-lilac-700">
-              {c}
-            </span>
-          ))}
+        <div>
+          <div className="flex flex-wrap gap-1.5">
+            {person.categories!.map((c) => {
+              const primary = primaryOf(person)?.toLowerCase() === c.toLowerCase()
+              const several = person.categories!.length > 1
+              return several ? (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={primary}
+                  title={primary ? 'Listed under this in the sidebar' : 'List them under this in the sidebar'}
+                  onClick={() => !primary && savePerson({ ...person, primaryCategory: c })}
+                  className={`rounded-full px-2.5 py-0.5 text-xs transition ${primary ? 'bg-lilac-500 text-white' : 'bg-lilac-100 text-lilac-700 hover:bg-lilac-200'}`}
+                >
+                  {c}
+                </button>
+              ) : (
+                <span key={c} className="rounded-full bg-lilac-100 px-2.5 py-0.5 text-xs text-lilac-700">
+                  {c}
+                </span>
+              )
+            })}
+          </div>
+          {person.categories!.length > 1 && <p className="mt-1 text-[0.68rem] text-ink-faint">Listed in the sidebar under {primaryOf(person)}. Tap another to change it.</p>}
         </div>
       )}
       <ul className="space-y-2.5">

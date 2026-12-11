@@ -17,3 +17,23 @@ test('the address book opens in the sidebar, listing everyone under their catego
   await page.getByRole('button', { name: /^Address book/ }).click()
   await expect(page.getByText(/in your sidebar/)).toBeVisible()
 })
+
+test('a person in two categories is listed once in the sidebar, under the one chosen on their card, and under both in the address book', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: /Address book/ }).first().click()
+  await page.getByRole('button', { name: 'Add a person' }).last().click()
+  await page.getByPlaceholder('First name').fill('Cleo')
+  await page.getByRole('button', { name: 'Friend', exact: true }).click()
+  await page.getByRole('button', { name: 'Coworker', exact: true }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: /^Cleo/ }).first().click()
+  await expect(page.getByText('Listed in the sidebar under Friend')).toBeVisible()
+  await page.getByRole('button', { name: 'Coworker', exact: true }).click()
+  await expect(page.getByText('Listed in the sidebar under Coworker')).toBeVisible()
+  // both tabs of the address book have her
+  await page.keyboard.press('Escape')
+  await page.getByRole('tab', { name: /^Friends/ }).click()
+  await expect(page.getByRole('button', { name: /^Cleo/ })).toBeVisible()
+  await page.getByRole('tab', { name: /^Coworkers/ }).click()
+  await expect(page.getByRole('button', { name: /^Cleo/ })).toBeVisible()
+})

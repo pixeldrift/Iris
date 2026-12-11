@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { formatBirthday } from '../../core/locale'
 import { fuzzyScore } from '../../core/fuzzy'
 import { useStore } from '../../state/store'
-import { IconHeart, IconLink, IconPlus } from '../icons'
+import { IconClose, IconHeart, IconLink, IconPlus } from '../icons'
 import { openPerson } from '../PeopleDialogs'
 import { allCategories, sortName, wantsLetters, type NameSort } from '../../core/people'
 import { SegmentedToggle } from '../SegmentedToggle'
@@ -12,6 +12,9 @@ import { Tip } from '../Tip'
 // the toggle names groups of people, so the presets read as plurals (a category itself stays as it was typed)
 const PLURAL: Record<string, string> = { friend: 'Friends', coworker: 'Coworkers', colleague: 'Colleagues', neighbor: 'Neighbors', classmate: 'Classmates', relative: 'Relatives' }
 
+const FAV = '__fav'
+const NONE = '__none'
+
 /** Everyone you know. Heart the ones who should be one tap away in the sidebar. */
 export function AddressBook() {
   const people = useStore((s) => s.people)
@@ -20,7 +23,11 @@ export function AddressBook() {
   const toggle = useStore((s) => s.togglePersonFavorite)
   const setScope = useStore((s) => s.setScope)
   const [q, setQ] = useState('')
+  // the tab: everyone (null), the favorites, those in no category, or one category by name
   const [cat, setCat] = useState<string | null>(null)
+  const [added, setAdded] = useState<string[]>([]) // (categories made here and still empty: they last until someone is put in one)
+  const [naming, setNaming] = useState(false)
+  const [draft, setDraft] = useState('')
   const [by, setBy] = useState<NameSort>(() => {
     try {
       return localStorage.getItem('lilac-book-sort') === 'last' ? 'last' : 'first'
@@ -36,16 +43,18 @@ export function AddressBook() {
       /* not remembered */
     }
   }
-  const cats = allCategories(people)
+  const cats = [...allCategories(people), ...added.filter((a) => !allCategories(people).some((c) => c.toLowerCase() === a.toLowerCase()))]
+  const inCategory = (p: (typeof people)[number], c: string) => (p.categories ?? []).some((x) => x.toLowerCase() === c.toLowerCase())
+  const countOf = (c: string | null) => (c === null ? people.length : c === FAV ? people.filter((p) => p.favorite && !p.isMe).length : c === NONE ? people.filter((p) => !(p.categories ?? []).length).length : people.filter((p) => inCategory(p, c)).length)
   // judged on the whole book, so the headings don't come and go as you search or filter
   const letters = wantsLetters(people)
 
   const rows = useMemo(() => {
     const t = q.trim()
-    const inCat = cat ? people.filter((p) => (p.categories ?? []).some((c) => c.toLowerCase() === cat.toLowerCase())) : people
+    const inCat = cat === null ? people : cat === FAV ? people.filter((p) => p.favorite && !p.isMe) : cat === NONE ? people.filter((p) => !(p.categories ?? []).length) : people.filter((p) => inCategory(p, cat))
     const list = t ? inCat.filter((p) => `${p.name} ${p.company ?? ''} ${p.email} ${p.phone} ${(p.extras ?? []).map((x) => x.value).join(' ')}`.toLowerCase().includes(t.toLowerCase()) || fuzzyScore(t, p.name) >= 0.6) : inCat
     return [...list].sort((a, b) => sortName(a, by).localeCompare(sortName(b, by)))
-  }, [people, q, cat, by])
+  }, [people, q, cat, by]) // eslint-disable-line react-hooks/exhaustive-deps
   // how many open tasks each person has, counted once rather than for every row
   const open = useMemo(() => {
     const m = new Map<string, number>()
@@ -63,25 +72,60 @@ export function AddressBook() {
 
   return (
     <div className="glass flex h-full min-h-0 flex-col rounded-[2rem] p-4 md:p-5">
-      {/* desktop: search, categories and add on one line; a phone puts the categories on a line of their own */}
+      {/* the categories are the tabs of a card index along the top: everyone, the favorites, then each category (a person is under every one they have) */}
+      <div role="tablist" aria-label="Category" className="scroll-soft -mx-1 mb-3 flex items-end gap-1 overflow-x-auto px-1">
+        {[{ id: null as string | null, label: 'All' }, { id: FAV, label: 'Favorites' }, ...cats.map((c) => ({ id: c as string | null, label: PLURAL[c.toLowerCase()] ?? c })), ...(countOf(NONE) ? [{ id: NONE, label: 'Others' }] : [])].map((t) => {
+          const on = cat === t.id
+          return (
+            <button
+              key={t.id ?? '__all'}
+              role="tab"
+              aria-selected={on}
+              onClick={() => setCat(t.id)}
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-xl border-b-2 px-3 py-1.5 text-sm transition ${on ? 'border-lilac-500 bg-white/70 font-medium text-lilac-700' : 'border-transparent text-ink-soft hover:bg-white/40'}`}
+            >
+              {t.label}
+              <span className="text-[0.7rem] tabular-nums text-ink-faint">{countOf(t.id)}</span>
+            </button>
+          )
+        })}
+        {naming ? (
+          <form
+            className="flex shrink-0 items-center gap-1 pb-1"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const n = draft.trim()
+              if (n) {
+                if (!cats.some((c) => c.toLowerCase() === n.toLowerCase())) setAdded((a) => [...a, n])
+                setCat(cats.find((c) => c.toLowerCase() === n.toLowerCase()) ?? n)
+              }
+              setDraft('')
+              setNaming(false)
+            }}
+          >
+            <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="New category name" placeholder="Category" className="well w-28 rounded-lg px-2 py-1 text-sm" />
+            <button type="button" aria-label="Cancel" onClick={() => { setDraft(''); setNaming(false) }} className="text-ink-faint hover:text-ink">
+              <IconClose size={12} />
+            </button>
+          </form>
+        ) : (
+          <Tip label="Add a category">
+            <button onClick={() => setNaming(true)} aria-label="Add a category" className="mb-1 grid h-7 w-7 shrink-0 place-items-center rounded-full text-ink-faint transition hover:bg-white/60 hover:text-lilac-600">
+              <IconPlus size={14} />
+            </button>
+          </Tip>
+        )}
+      </div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2.5">
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search people…"
           aria-label="Search people"
-          className="well order-1 min-w-0 flex-1 rounded-xl px-3.5 py-2 text-sm placeholder:text-ink-faint md:max-w-64 md:flex-none md:basis-64"
+          className="well min-w-0 flex-1 rounded-xl px-3.5 py-2 text-sm placeholder:text-ink-faint md:max-w-64 md:flex-none md:basis-64"
         />
-        <div className="order-3 min-w-0 basis-full md:order-2 md:basis-auto">
-          <SegmentedToggle
-            label="Category"
-            value={cat ?? '__all'}
-            options={[{ id: '__all', label: 'All' }, ...cats.map((c) => ({ id: c, label: PLURAL[c.toLowerCase()] ?? c }))]}
-            onChange={(v) => setCat(v === '__all' ? null : v)}
-          />
-        </div>
         <Tip label="Add a person">
-          <button onClick={() => openPerson()} aria-label="Add a person" className="order-2 grid h-9 w-9 place-items-center rounded-full bg-lilac-500 text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-600 md:order-3 md:ml-auto">
+          <button onClick={() => openPerson()} aria-label="Add a person" className="grid h-9 w-9 place-items-center rounded-full bg-lilac-500 text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-600 md:ml-auto">
             <IconPlus size={16} />
           </button>
         </Tip>
@@ -131,7 +175,7 @@ export function AddressBook() {
             })}
           </section>
         ))}
-        {rows.length === 0 && <p className="px-3 py-8 text-center font-display text-lg italic text-ink-faint">{people.length ? 'No one by that name.' : 'No one yet. Add the people you keep in touch with.'}</p>}
+        {rows.length === 0 && <p className="px-3 py-8 text-center font-display text-lg italic text-ink-faint">{people.length ? (cat !== null && !q.trim() ? 'No one here yet. Open someone’s details to put them in this category.' : 'No one by that name.') : 'No one yet. Add the people you keep in touch with.'}</p>}
       </div>
     </div>
   )
