@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   timelineLegend: true,
   themeHue: 271,
   priorityScale: 1,
+  categoryOrder: [],
   tooltips: true,
   viewsClearFilters: false,
   hiddenViews: [],

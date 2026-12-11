@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { formatBirthday } from '../../core/locale'
 import { fuzzyScore } from '../../core/fuzzy'
 import { useStore } from '../../state/store'
 import { IconClose, IconHeart, IconLink, IconPlus } from '../icons'
 import { openPerson } from '../PeopleDialogs'
-import { allCategories, sortName, wantsLetters, type NameSort } from '../../core/people'
+import { allCategories, orderCategories, sortName, wantsLetters, type NameSort } from '../../core/people'
 import { SegmentedToggle } from '../SegmentedToggle'
+import { HScrollStrip } from '../HScrollStrip'
+import { HOLD_MS, HOLD_SLOP } from '../holdRule'
 import { Avatar, CountBubble } from '../shared'
 import { Tip } from '../Tip'
 
@@ -43,7 +45,54 @@ export function AddressBook() {
       /* not remembered */
     }
   }
-  const cats = [...allCategories(people), ...added.filter((a) => !allCategories(people).some((c) => c.toLowerCase() === a.toLowerCase()))]
+  const order = useStore((s) => s.settings.categoryOrder)
+  const setSetting = useStore((s) => s.setSetting)
+  const cats = orderCategories([...allCategories(people), ...added.filter((a) => !allCategories(people).some((c) => c.toLowerCase() === a.toLowerCase()))], order)
+  const strip = useRef<HTMLDivElement>(null)
+  const dragged = useRef(false)
+  // a category tab is picked up with a press and carried along the row (a finger must rest on it first, so scrolling the row is not a drag)
+  const carryTab = (e: React.PointerEvent, c: string) => {
+    if (e.button !== 0) return
+    const touch = e.pointerType === 'touch'
+    const sx = e.clientX
+    const sy = e.clientY
+    let armed = !touch
+    let list = cats
+    dragged.current = false
+    const block = (ev: TouchEvent) => armed && ev.cancelable && ev.preventDefault()
+    const timer = touch ? window.setTimeout(() => (armed = true), HOLD_MS) : 0
+    const end = () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', end)
+      window.removeEventListener('touchmove', block)
+    }
+    const move = (ev: PointerEvent) => {
+      const far = Math.hypot(ev.clientX - sx, ev.clientY - sy)
+      if (!armed) return far > HOLD_SLOP ? end() : undefined
+      if (!dragged.current && far < 6) return
+      dragged.current = true
+      const tabs = [...(strip.current?.querySelectorAll<HTMLElement>('[data-cat-tab]') ?? [])]
+      let best = -1
+      let bestD = Infinity
+      tabs.forEach((t, i) => {
+        const r = t.getBoundingClientRect()
+        const d = Math.abs(ev.clientX - (r.left + r.width / 2))
+        if (d < bestD) (bestD = d), (best = i)
+      })
+      const from = list.indexOf(c)
+      if (best < 0 || best === from) return
+      const next = [...list]
+      next.splice(best, 0, ...next.splice(from, 1))
+      list = next
+      setSetting('categoryOrder', next)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', end)
+    window.addEventListener('touchmove', block, { passive: false })
+  }
   const inCategory = (p: (typeof people)[number], c: string) => (p.categories ?? []).some((x) => x.toLowerCase() === c.toLowerCase())
   const countOf = (c: string | null) => found.filter((p) => inTab(p, c)).length
   // judged on the whole book, so the headings don't come and go as you search or filter
@@ -88,15 +137,18 @@ export function AddressBook() {
         </Tip>
       </div>
       {/* the categories are the tabs of a card index along the top: everyone, the favorites, then each category (a person is under every one they have) */}
-      <div role="tablist" aria-label="Category" className="scroll-soft -mx-1 mt-3 flex items-end gap-1 overflow-x-auto px-1">
-        {[{ id: null as string | null, label: 'All' }, { id: FAV, label: 'Favorites' }, ...cats.map((c) => ({ id: c as string | null, label: PLURAL[c.toLowerCase()] ?? c })), ...(countOf(NONE) ? [{ id: NONE, label: 'Others' }] : [])].map((t) => {
+      <div className="mt-3">
+      <HScrollStrip>
+      <div ref={strip} role="tablist" aria-label="Category" className="flex items-end gap-1 px-1">
+        {[{ id: null as string | null, label: 'All', cat: false }, { id: FAV, label: 'Favorites', cat: false }, ...cats.map((c) => ({ id: c as string | null, label: PLURAL[c.toLowerCase()] ?? c, cat: true })), ...(countOf(NONE) ? [{ id: NONE, label: 'Others', cat: false }] : [])].map((t) => {
           const on = cat === t.id
           return (
             <button
               key={t.id ?? '__all'}
               role="tab"
               aria-selected={on}
-              onClick={() => setCat(t.id)}
+              {...(t.cat ? { 'data-cat-tab': '', title: 'Drag to put the categories in your own order', onPointerDown: (e: React.PointerEvent) => carryTab(e, t.id as string) } : {})}
+              onClick={() => (dragged.current ? (dragged.current = false) : setCat(t.id))}
               className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-t-xl border-b-2 px-3 py-1.5 text-sm transition ${on ? 'border-lilac-500 bg-white/70 font-medium text-lilac-700' : 'border-transparent text-ink-soft hover:bg-white/40'}`}
             >
               {t.label}
@@ -130,6 +182,8 @@ export function AddressBook() {
             </button>
           </Tip>
         )}
+      </div>
+      </HScrollStrip>
       </div>
       <div className="mt-2 flex items-center gap-2 text-xs text-ink-soft">
         <span>Sort by</span>

@@ -47,6 +47,8 @@ export interface Settings {
   themeHue: number
   /** Priority grid: how big the bubbles are drawn (1 = normal). The grid itself never changes. */
   priorityScale: number
+  /** The order the person has put the address book's categories in (tabs and sidebar); ones not listed follow in the usual order. */
+  categoryOrder: string[]
   /** Labels that appear when you hover (or tap) an icon. */
   tooltips: boolean
   /** Quick add: apply what it understands (dates, people, groups) as you type, only suggest it (you tap to use it), or not try at all. */

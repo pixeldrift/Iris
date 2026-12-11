@@ -1,12 +1,5 @@
 import { useRef, useState } from 'react'
 
-/** A steady colour for a category, from its name (so Family is always the same one). */
-const hueOf = (name: string) => {
-  let h = 0
-  for (const ch of name.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) % 360
-  return h
-}
-
 /**
  * A person's categories as toggles: every category there is, tapped on and off. One with a coloured outline is on; the solid one is the primary,
  * where the sidebar lists the person (the first of `value`): double-tap or press and hold a chip to make it the primary. New ones are made with + New.
@@ -64,7 +57,6 @@ export function CategoryBox({ value, options, onChange }: { value: string[]; opt
           const i = at(c)
           const on = i >= 0
           const primary = i === 0
-          const h = hueOf(c)
           return (
             <button
               key={c}
@@ -73,14 +65,7 @@ export function CategoryBox({ value, options, onChange }: { value: string[]; opt
               title={primary ? 'The sidebar lists them under this' : on ? 'Double-tap or hold to list them under this in the sidebar' : undefined}
               onPointerDown={(e) => press(e, c)}
               onClick={() => tap(c)}
-              className={`touch-manipulation select-none rounded-full px-2.5 py-1 text-xs transition ${on ? '' : 'bg-white/50 text-ink-soft hover:bg-white/80'}`}
-              style={
-                primary
-                  ? { background: `hsl(${h} 58% 56%)`, color: '#fff', boxShadow: `inset 0 0 0 2px hsl(${h} 58% 56%)` }
-                  : on
-                    ? { color: `hsl(${h} 45% 34%)`, background: `hsl(${h} 70% 96% / .7)`, boxShadow: `inset 0 0 0 2px hsl(${h} 58% 62%)` }
-                    : undefined
-              }
+              className={`touch-manipulation select-none rounded-full px-2.5 py-1 text-xs transition ${primary ? 'bg-lilac-500 text-white shadow shadow-lilac-500/30' : on ? 'bg-lilac-100/70 text-lilac-700 shadow-[inset_0_0_0_2px_rgb(var(--lr-400))]' : 'bg-white/50 text-ink-soft hover:bg-white/80'}`}
             >
               {c}
             </button>

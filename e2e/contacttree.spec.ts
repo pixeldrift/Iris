@@ -80,3 +80,28 @@ test('holding a category makes it the primary', async ({ page }) => {
   await expect(friend).toHaveAttribute('title', /sidebar lists them/)
   await expect(friend).toHaveAttribute('aria-pressed', 'true')
 })
+
+test('the category tabs can be put in your own order, and a strip too long for the screen shows an arrow', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 800 })
+  await open(page)
+  await page.getByRole('button', { name: /Address book/ }).first().click()
+  await expect(page.getByRole('button', { name: 'Scroll right' })).toBeVisible()
+  await page.setViewportSize({ width: 1400, height: 900 })
+  const tabs = () => page.locator('[data-cat-tab]').evaluateAll((els) => els.map((e) => (e.textContent ?? '').replace(/\d+$/, '')))
+  const before = await tabs()
+  expect(before.length).toBeGreaterThan(2)
+  const first = (await page.locator('[data-cat-tab]').first().boundingBox())!
+  const last = (await page.locator('[data-cat-tab]').last().boundingBox())!
+  await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(first.x + 4, first.y + first.height / 2, { steps: 10 })
+  await page.mouse.up()
+  const after = await tabs()
+  expect(after[0]).toBe(before.at(-1))
+})
+
+test('everyone is in the sidebar tree, favorites too', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'Open the address book here' }).click()
+  await expect(page.getByRole('button', { name: /Remove .* from favorites/ }).first()).toBeVisible()
+})

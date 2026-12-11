@@ -221,17 +221,26 @@ export const OTHERS = 'Others'
 
 /**
  * The address book as the sidebar lists it: each person once, under their primary category (those with none under "Others", last).
- * Categories in use only, presets first. Yourself and the favorites (which have their own place above) are left out.
+ * Categories in use only, in the person's own order. Yourself is left out (favorites are here too, as well as in their own place above).
  */
-export function sidebarGroups<T extends Pick<Person, 'categories' | 'primaryCategory' | 'name' | 'isMe' | 'favorite'>>(people: T[]): { name: string; members: T[] }[] {
+export function sidebarGroups<T extends Pick<Person, 'categories' | 'primaryCategory' | 'name' | 'isMe'>>(people: T[], order: string[] = []): { name: string; members: T[] }[] {
   const by = new Map<string, T[]>()
   for (const p of people) {
-    if (p.isMe || p.favorite) continue
+    if (p.isMe) continue
     const key = primaryOf(p) ?? OTHERS
     const canon = [...by.keys()].find((k) => k.toLowerCase() === key.toLowerCase()) ?? key
     by.set(canon, [...(by.get(canon) ?? []), p])
   }
-  const order = allCategories(people)
-  const rank = (n: string) => (n === OTHERS ? 1e6 : (order.findIndex((c) => c.toLowerCase() === n.toLowerCase()) + 1 || 1e5))
+  const ranked = orderCategories(allCategories(people), order)
+  const rank = (n: string) => (n === OTHERS ? 1e6 : (ranked.findIndex((c) => c.toLowerCase() === n.toLowerCase()) + 1 || 1e5))
   return [...by.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0])).map(([name, members]) => ({ name, members: members.sort((a, b) => a.name.localeCompare(b.name)) }))
+}
+
+/** Categories in the order the person has put them in (`order`); any not in it follow in their usual order. */
+export function orderCategories(cats: string[], order: string[] = []): string[] {
+  const idx = (c: string) => {
+    const i = order.findIndex((o) => o.toLowerCase() === c.toLowerCase())
+    return i < 0 ? 1e6 : i
+  }
+  return cats.map((c, n) => [c, n] as const).sort((a, b) => idx(a[0]) - idx(b[0]) || a[1] - b[1]).map((x) => x[0])
 }

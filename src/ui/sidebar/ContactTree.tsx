@@ -45,16 +45,16 @@ function ContactRow({ person, count }: { person: Person; count: number }) {
       <Count n={count} />
       <span aria-hidden className="w-6 shrink-0" />
       <span className="flex w-5 shrink-0 justify-center">
-        <Tip label="Keep in the sidebar's favorites">
+        <Tip label={person.favorite ? 'Remove from favorites' : 'Add to favorites'}>
           <button
             onClick={(e) => {
               e.stopPropagation()
               toggleFavorite(person.id)
             }}
-            aria-label={`Add ${person.name} to favorites`}
-            className="rounded-md p-0.5 text-ink-faint transition hover:text-lilac-600 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+            aria-label={person.favorite ? `Remove ${person.name} from favorites` : `Add ${person.name} to favorites`}
+            className={`rounded-md p-0.5 transition hover:text-lilac-600 ${person.favorite ? 'text-lilac-500' : 'text-ink-faint [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100'}`}
           >
-            <IconHeart size={13} />
+            <IconHeart size={13} filled={person.favorite} />
           </button>
         </Tip>
       </span>
@@ -70,7 +70,8 @@ export function ContactTree({ people, counts }: { people: Person[]; counts: (id:
   const shut = useStore((s) => s.sidebar.collapsed)
   const toggle = useStore((s) => s.toggleSection)
   const open = shut.includes(OPEN)
-  const groups = sidebarGroups(people)
+  const order = useStore((s) => s.settings.categoryOrder)
+  const groups = sidebarGroups(people, order)
   return (
     <div>
       <div className="relative">
@@ -107,7 +108,7 @@ export function ContactTree({ people, counts }: { people: Person[]; counts: (id:
             </div>
           )
         })}
-        {!groups.length && <p className="px-3 py-1.5 text-sm text-ink-faint">Everyone is already in your favorites above.</p>}
+        {!groups.length && <p className="px-3 py-1.5 text-sm text-ink-faint">No one in your address book yet.</p>}
       </Collapse>
     </div>
   )

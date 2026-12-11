@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { favoritesOf, primaryOf, sidebarGroups, sortName } from './people'
+import { favoritesOf, orderCategories, primaryOf, sidebarGroups, sortName } from './people'
 
 describe('favorites and name sorting', () => {
   it('orders favorites by hand, the rest as added, and leaves out me and non-favorites', () => {
@@ -22,6 +22,14 @@ describe('the address book in the sidebar', () => {
     expect(primaryOf(both)).toBe('Friend')
     expect(primaryOf({ ...both, primaryCategory: 'coworker' })).toBe('Coworker')
     const groups = sidebarGroups([both, p('Bo', ['Coworker']), p('Cy', []), p('Di', ['Climbing']), p('Ed', ['Family'], { favorite: true }), p('Me', [], { isMe: true })])
-    expect(groups.map((g) => [g.name, g.members.map((m) => m.name)])).toEqual([['Friend', ['Ann']], ['Coworker', ['Bo']], ['Climbing', ['Di']], ['Others', ['Cy']]])
+    expect(groups.map((g) => [g.name, g.members.map((m) => m.name)])).toEqual([['Family', ['Ed']], ['Friend', ['Ann']], ['Coworker', ['Bo']], ['Climbing', ['Di']], ['Others', ['Cy']]])
+  })
+})
+
+describe('the person’s own order of categories', () => {
+  it('puts the ones they have ordered first, the rest after in the usual order', () => {
+    expect(orderCategories(['Family', 'Friend', 'Coworker', 'Climbing'], ['climbing', 'Friend'])).toEqual(['Climbing', 'Friend', 'Family', 'Coworker'])
+    const p = (name: string, c: string) => ({ name, categories: [c] })
+    expect(sidebarGroups([p('A', 'Family'), p('B', 'Friend')], ['Friend']).map((g) => g.name)).toEqual(['Friend', 'Family'])
   })
 })
