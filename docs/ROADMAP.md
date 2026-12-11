@@ -3,54 +3,53 @@
 What has been built is in [SHIPPED.md](SHIPPED.md); the README describes how each feature works.
 (The earlier, longer roadmap, with the full design notes for the Map and Room views, is kept as `ROADMAP.old.md`.)
 
-## 1. Reliable email and notifications (the biggest gap; free options only for now)
-Accounts and reminders both depend on things outside the app that are not set up well yet. The goal is to fix both without spending money, and in a
-way the sister app (Bird Box) can share.
+## 1. Notifications and email, rebuilt (the biggest gap; free services allowed)
+**Decision:** stop trying to repair the once-a-minute pinger (cron-job.org calling `/api/remind`, which sweeps every person's reminders and keeps the free
+Neon database awake around the clock until its monthly allowance runs out). Nothing should poll for reminders at all. Three parts, each on a free tier.
+(Free-tier numbers below were read from the providers' pages in December 2026 and change; check them again before relying on one.)
 
-**Done so far:** a heartbeat for the sweep, a notice in the app when reminders are paused, a message to you after repeated failures or when the app
-notices a stoppage, and an outside watcher (see the README, *Knowing when reminders stop*). **You still need to set `ALERT_WEBHOOK_URL` and
-`HEALTHCHECK_URL` in Vercel and make the free check.**
+**A. Deliver at the moment a reminder is due, scheduled when it is set (replaces the sweep).**
+- When a task with a reminder or alert syncs, the server asks a scheduling service to call `/api/remind-one` at exactly that time (with the task id and the
+  reminder's version). Editing or deleting the task cancels or replaces the scheduled call. When the call arrives it checks the signature, reads *that one*
+  task, and sends. The database is awake only for real work: syncs and sends, never for "is anything due?".
+- **Recommended: Upstash QStash.** Free plan: 1,000 messages a day, scheduled delivery with a delay or a not-before time, automatic retries, signed
+  requests, and it can be added from Vercel's own dashboard. One message per reminder (retries count), so it is plenty for early users. Check the longest
+  delay the free plan allows (a reminder further out than that is scheduled when it comes into range, by one small daily job). One warning from their billing
+  page: adding a payment method moves the whole account to paid, so do not add one by accident.
+- **Fallback if QStash's daily limit is ever the problem: a Cloudflare Worker with a cron trigger** (free, as often as every minute) that reads a small
+  list of upcoming reminder times kept in Cloudflare's own free storage (KV or D1), so Neon is woken only when something is actually due. More parts to keep
+  in step, so only if needed.
+- Also considered and set aside: Vercel Cron (the free plan runs a job once a day), GitHub Actions cron (every five minutes at best, and it drifts).
+- Reminders made while the app is open stay exact: the app times those itself, as today.
 
-**A. Find out why the reminder pinger keeps failing and being switched off.** Check three places before changing anything:
-the pinger's run history (the status code and time of each call), the Vercel function log for `/api/remind`, and the Neon console's usage page.
-The leading suspect is the free database's compute allowance: Neon's Free plan gives 100 compute-hours a month (about 400 hours of the smallest
-compute) and the database sleeps after 5 idle minutes. A call every minute, plus every open app polling for changes, keeps it awake around the clock, so
-the allowance runs out partway through the month; Neon then suspends compute until the month turns, `/api/remind` answers 500, and a pinger that
-sees enough failures in a row disables the job. Other causes to rule out: a changed `CRON_SECRET` not yet redeployed (401), missing keys (503),
-a sweep that takes longer than the pinger's time limit, Vercel's own usage limits or bot protection answering the pinger, and a database connection
-dropped mid-sweep.
+**B. Push notifications: keep Web Push, add a provider only for the native app.**
+- Web Push with our own VAPID keys is free, has no per-message limit and is already built (`api/push.ts`, `web-push`). It works for the installed web app
+  (including on iPhone once added to the Home Screen). Keep it; it is the sender behind part A.
+- For the native iPhone app (see NATIVE.md) Apple's APNs is free through a developer account; for Android, Firebase Cloud Messaging is free. OneSignal wraps
+  all of them (web, iOS, Android) and can schedule a send up to 30 days ahead, so it could replace parts A and B in one go. The catch: from September 2026
+  its free plan caps mobile push at 1,000 monthly users (web push is unaffected), and reminder text passes through a third party. So: our own Web Push
+  now; revisit OneSignal or direct APNs/FCM when the native app starts.
+- Also built on the same path: push for invitations, assignments and shared-group news (today only reminders and some news go out).
 
-**B. Make email work (confirmation codes, password reset), free.** Neon Auth's shared sender is rate-limited and for trying things out. In the Neon
-console (Settings, Better Auth) a *Custom SMTP provider* can be set. Free providers that fit this volume: Brevo (300 a day), Resend (3,000 a month,
-100 a day; one verified domain), or, for development only, a Gmail address with an app password. For mail that lands in the inbox, send from a
-domain you own with SPF and DKIM set up; one provider account can serve both apps with a sender address each. The app's code does not change: the
-sign-up code and the forgot-password code are already built.
+**C. Email, free: Resend (transactional), with Brevo as the fallback.**
+- **Resend free:** 100 emails a day and 3,000 a month, one verified domain, a simple API. Enough for sign-up codes, password resets, invitations and
+  optional reminder emails at this size. **Brevo free:** 300 a day, a larger daily allowance (its free plan adds a "Sent with Brevo" badge to some mail).
+- Two uses. (1) Neon Auth's *Custom SMTP* setting (Neon console, Settings, Better Auth) pointed at the provider, so confirmation codes and password resets
+  stop depending on the shared, rate-limited sender; the app's code does not change. (2) Our own sends through the provider's API: invitations to people
+  not on Lilac yet, and an optional "email me this reminder" channel for people without push, called from the same `/api/remind-one`.
+- Needs a domain you own with SPF and DKIM records (one provider account can send for both Lilac and Bird Box, a sender address each). Respect the daily
+  limits: queue sign-up mail first and drop the optional reminder mail when the day's allowance is nearly used.
 
-**C. Why the free database runs out, and the choices (no new accounts needed to decide).** The database's free allowance counts *awake time*, not
-queries, and it only sleeps after 5 idle minutes. So the number of polls does not matter: any call at least every 5 minutes keeps it awake. What keeps
-it awake all day and night is the reminder pinger (once a minute), plus any open app. 24 hours a day is about 730 awake hours a month; the free
-allowance covers about 400. The options, simplest first:
-1. **Change nothing yet and measure.** Check the Neon usage page: if the allowance is what ran out, the rest below is worth doing; if not, we have been
-   guessing at the wrong cause. The new alerts (README, *Knowing when reminders stop*) now tell you when it happens.
-2. **Let the pinger rest at night** (cron-job.org can run a job only between set hours). Fewer awake hours, at the cost of no server reminders
-   overnight. Not enough alone to fit the allowance.
-3. **Coarser reminders when the app is closed** (every 10 to 15 minutes instead of every minute): close to half the awake time. Reminders that come
-   while the app is open stay exact, because the app times those itself.
-4. **Exact-time reminders with no pinger**, using a scheduling service that calls the app at the moment a reminder is due, so the database is only
-   woken then (for example Upstash QStash, which can be added from inside Vercel's own dashboard). One more service, so not until it is needed.
-5. **The database's paid plan**, which bills by awake time (an always-on database costs a few tens of dollars a month at the smallest size). The
-   fallback once there are users to justify it.
-Cloudflare was an idea for (4); it is not needed.
+**What this removes:** the reminder pinger, its heartbeat and watcher (`ALERT_WEBHOOK_URL` and `HEALTHCHECK_URL` can be retired once the new path is
+live), and most of the reason the database stays awake. Failure alerts become the scheduler's own dashboard and a log line per send.
 
-**Fast updates between two open devices are already about a second, and cheap.** While another of your devices is open and visible, each one asks
-once a second (one small read); alone, once every 15 seconds (45 seconds in the background). Edits go out 250 ms after a change when another device
-is open. That stays as it is. What changed: a tab left in the background now stops asking after 10 minutes and syncs fully when it is looked at again, so a
-forgotten tab no longer keeps the database awake all day.
+**Order of work:** (1) Neon usage check is no longer needed to decide anything, skip it. (2) Email first (Resend, custom SMTP, domain records): it is
+set-up with no code. (3) `/api/remind-one`, QStash scheduling on sync, cancel and reschedule on edit, and a one-off catch-up for reminders already stored.
+(4) Retire the sweep and the pinger. (5) Invitation and assignment push, then optional reminder email. (6) Native push when the native app starts.
 
-A true forward push needs something that holds a connection open for each person. A Vercel function can do it, but each open connection uses the
-function's allowance for the whole time it is open, which the free plan covers for only a handful of people; the other route is a realtime service
-(Ably, Pusher), which is one more account. Revisit when there are enough users that polling costs more than that does. Web Push is not a substitute:
-iPhones refuse silent pushes, so every one would have to show a notification.
+**Fast updates between two open devices** are already about a second and cheap (one small read per second while another device is open, every 15 seconds
+alone, 45 in the background; a tab left hidden for 10 minutes stops asking). A true forward push needs a held-open connection or a realtime service (Ably,
+Pusher); revisit when polling costs more than that does. Web Push is not a substitute for it (iPhones show every push).
 
 ## 1b. Spending the database's effort wisely (before there are real users)
 The app already avoids most waste (it asks "has anything changed?" with one cheap read, sends only what changed, and keeps pictures out of
@@ -62,13 +61,12 @@ the synced items), but the shape of the work grows with users in four places:
    (see the note on forward push above).
 2. **Writes per request.** A sync with N edits does N separate inserts, and every request first makes sure the person's home workspace exists. Fix: one
    statement for all the edits (numbering them in one step), create the home workspace only at sign-up, and write presence at most every 30 seconds.
-3. **The reminder sweep.** Every minute it reads every subscribed person's reminder-bearing tasks. Done: only tasks that have a reminder or alert are
-   read, and housekeeping runs hourly. Next: a small table of upcoming reminder times kept up to date when tasks sync, so a sweep reads only what is due, and
-   the Worker can skip waking the database when nothing is.
+3. **The reminder sweep.** Retired by the plan in section 1: reminders are scheduled when they are set and delivered one at a time, so nothing reads the table every minute.
 4. **Seeing it.** Turn on the database's slow-query view, log a one-line timing for each sync, and keep an eye on the usage page. Optimise what is measured.
 
 ## 2. Set-up and checks (not features)
-- [ ] Run the newest parts of `db/schema.sql` in Neon (`images`, `feedback`) and set the `GITHUB_FEEDBACK_*` / `FEEDBACK_WEBHOOK_URL` variables.
+- [ ] Run the newest parts of `db/schema.sql` in Neon (`images`, `feedback`, `workspace_invites.purpose`) and set the `GITHUB_FEEDBACK_*` / `FEEDBACK_WEBHOOK_URL` variables.
+- [ ] Notifications and email (section 1): make a Resend account and verify a sending domain (SPF, DKIM); add Upstash QStash from Vercel's Integrations page.
 - [ ] Check on real devices: sync across devices after closing a tab straight after an edit; Space on a phone (motion tracking, *Reset level*,
   *Clean up* in portrait); sharing between two real accounts; push for shared-group news; the calendar's touch behaviour.
 - [ ] Renew the GitHub token used for *Bugs and features* when it expires (reports are still kept in the database).
@@ -121,18 +119,12 @@ the synced items), but the shape of the work grows with users in four places:
 - **Kanban/Progress:** consider a similar strata paradigm (layers that blend, instead of hard columns).
 - **The one drag rule:** a grip on every draggable thing and a non-drag route to every drag.
 
-## 3c. Visual fixes (from testers; first pass done, see SHIPPED)
-- **3D Spatial parity:** the 3D wall looks different from flat Spatial and Pond cards, and some elements are distorted (check circles are not round, text and edges blur). It should look the same as the flat card, only in perspective. (Seen on an iPhone, 5G screenshot: stretched check circles, soft blurred titles.)
-- **Title legibility over photos:** task titles are hard to read on photo backgrounds in one view (3D Spatial?) and maybe others. Check every view that shows a photo behind or inside bubbles and cards (Pond and flat Spatial backdrops, photo bubbles and cards); likely a soft backing or text shadow, and a contrast check on the tinted photo.
-- **Timeline on desktop shows no task names, only the grab arrow:** the bars are too narrow for a title, and the interaction (move by dragging the bar, resize by its two ends, tap to open) is tricky: the ends and the middle compete for small targets, and the count and plus need room too. Rethink it before patching: for example the name beside or above the bar instead of inside it, wider rows, a clear move handle apart from the resize ends, and the same card details as the other views at a size that fits.
-
-## 3d. Cards and bubbles: clean up and make them consistent (next big visual job)
-We kept adding details (count, bell, repeat, pin, person, groups, date, photo, bar) and the items are now cluttered and differ from view to view. Plan: a fixed set of invisible **zones**, like an old LCD watch, each piece of information having one home, the same in every view; when there is not enough room the least important pieces are dropped, never squeezed or overlapped.
-- **Always there:** the type icon (top centre, a little bigger than the status marks, never replaced by anything), the title, the check circle.
-- **Pieces to place:** reminder bell, location pin, repeat (with its streak), count (and its + button), day pill, person pill, group dots, progress bar. Also: the photo (thumbnail or backdrop), time of day, a deadline apart from the planned day, a call / email / message button, the checklist count (now the same as the count), notes marker, several photos, the shared-group assignee, late emphasis, size (Gravity).
-- **To decide:** which zone each piece gets (per shape: bubble, row, card), the order in which pieces are dropped as space shrinks, and one shared rule for what each view shows. Draw the zone map first, then build one shared layout that Pond, Priority, Gravity, List, Progress and both Spatial modes all use.
-- Sample sheet of every view with all details switched on: the check for this work (see the screenshots from the last session; rebuild by seeding a rich item).
-- **The progress bar as a control is effectively useless:** to avoid accidents we made the slide so hard to start (a tiny strip, a first move exactly along the bar, a hold on touch) that nobody can use it. Rethink it: a clear, easy but still deliberate gesture (a larger grab zone with a visible handle on hover or press, perhaps a handle that appears on the bar after a first tap), tested by people, on bubbles especially. **Partly done:** the strip is now a fingertip tall (bubbles included), the row swipe no longer competes with a slide, and a resting finger makes the bar swell and show its percent. Still to try: a visible handle, and a real-phone check.
+## 3c. Visual fixes (from testers): done, see SHIPPED
+3D Spatial parity and sharpness, titles readable over photos, the Timeline's names (the names column, on by default, resizable) and its bars (the whole bar
+drags, hours at any zoom), the progress bar's hit area, and the cards and bubbles clean-up with fixed zones, shared chips and the same details in every
+view (2D and 3D Spatial, Pond, Priority, Gravity, List, Progress, Calendar, Day schedule, Timeline) are all built. What is left is checking on real devices:
+- Spatial 3D on an iPhone over 5G (the original screenshot): check circles round, titles sharp.
+- Cards with every detail switched on, in every view, on a phone in portrait (the sample-sheet check).
 
 ## 4. Smaller things worth doing
 - Connections: email invitations to people not on Lilac yet (needs working email), phone matching (needs SMS), photos, push for new requests.
