@@ -114,8 +114,6 @@ export function CategoryBox({ value, options, onChange }: { value: string[]; opt
           </button>
         )}
       </div>
-      {/* always there, so the form does not shift under a finger that is tapping twice */}
-      <p className="mt-1.5 text-[0.7rem] text-ink-faint">Tap to turn on or off. The solid one is where the sidebar lists them: double-tap or hold a chip to change it.</p>
     </div>
   )
 }
