@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { favoritesOf, orderCategories, primaryOf, sidebarGroups, sortName } from './people'
+import { canonCategory, canonPerson, favoritesOf, orderCategories, primaryOf, sidebarGroups, sortName } from './people'
 
 describe('favorites and name sorting', () => {
   it('orders favorites by hand, the rest as added, and leaves out me and non-favorites', () => {
@@ -18,18 +18,28 @@ describe('favorites and name sorting', () => {
 describe('the address book in the sidebar', () => {
   const p = (name: string, categories: string[], extra: object = {}) => ({ name, categories, favorite: false, ...extra })
   it('lists each person once, under their primary category, the rest under Others', () => {
-    const both = p('Ann', ['Friend', 'Coworker'])
-    expect(primaryOf(both)).toBe('Friend')
-    expect(primaryOf({ ...both, primaryCategory: 'coworker' })).toBe('Coworker')
-    const groups = sidebarGroups([both, p('Bo', ['Coworker']), p('Cy', []), p('Di', ['Climbing']), p('Ed', ['Family'], { favorite: true }), p('Me', [], { isMe: true })])
-    expect(groups.map((g) => [g.name, g.members.map((m) => m.name)])).toEqual([['Family', ['Ed']], ['Friend', ['Ann']], ['Coworker', ['Bo']], ['Climbing', ['Di']], ['Others', ['Cy']]])
+    const both = p('Ann', ['Friends', 'Coworkers'])
+    expect(primaryOf(both)).toBe('Friends')
+    expect(primaryOf({ ...both, primaryCategory: 'coworkers' })).toBe('Coworkers')
+    const groups = sidebarGroups([both, p('Bo', ['Coworkers']), p('Cy', []), p('Di', ['Climbing']), p('Ed', ['Family'], { favorite: true }), p('Me', [], { isMe: true })])
+    expect(groups.map((g) => [g.name, g.members.map((m) => m.name)])).toEqual([['Family', ['Ed']], ['Friends', ['Ann']], ['Coworkers', ['Bo']], ['Climbing', ['Di']], ['Others', ['Cy']]])
   })
 })
 
 describe('the person’s own order of categories', () => {
   it('puts the ones they have ordered first, the rest after in the usual order', () => {
-    expect(orderCategories(['Family', 'Friend', 'Coworker', 'Climbing'], ['climbing', 'Friend'])).toEqual(['Climbing', 'Friend', 'Family', 'Coworker'])
+    expect(orderCategories(['Family', 'Friends', 'Coworkers', 'Climbing'], ['climbing', 'Friends'])).toEqual(['Climbing', 'Friends', 'Family', 'Coworkers'])
     const p = (name: string, c: string) => ({ name, categories: [c] })
-    expect(sidebarGroups([p('A', 'Family'), p('B', 'Friend')], ['Friend']).map((g) => g.name)).toEqual(['Friend', 'Family'])
+    expect(sidebarGroups([p('A', 'Family'), p('B', 'Friends')], ['Friends']).map((g) => g.name)).toEqual(['Friends', 'Family'])
+  })
+})
+
+describe('the starting categories are plural', () => {
+  it('turns the old singular names into them, once, and leaves other names alone', () => {
+    expect(['friend', 'Coworker', 'BUSINESS', 'Family', 'Climbing'].map(canonCategory)).toEqual(['Friends', 'Coworkers', 'Businesses', 'Family', 'Climbing'])
+    const p = { categories: ['Friend', 'Friends', 'Climbing'], primaryCategory: 'friend' }
+    expect(canonPerson(p)).toEqual({ categories: ['Friends', 'Climbing'], primaryCategory: 'Friends' })
+    const same = { categories: ['Friends'] }
+    expect(canonPerson(same)).toBe(same)
   })
 })

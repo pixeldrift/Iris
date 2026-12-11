@@ -1,5 +1,5 @@
 import { nextHue } from '../../core/folders'
-import { fullName, MAX_FAVORITES, splitName } from '../../core/people'
+import { canonPerson, fullName, MAX_FAVORITES, splitName } from '../../core/people'
 import type { Person } from '../../core/types'
 import { initial, uid } from '../defaults'
 import type { SetState, GetState, PeopleSlice } from '../types'
@@ -8,6 +8,7 @@ export const createPeopleSlice = (set: SetState, get: GetState): PeopleSlice => 
       people: initial.people,
 
       savePerson: (p) => {
+        p = canonPerson(p)
         const existing = p.id ? get().people.find((x) => x.id === p.id) : undefined
         // the sidebar has room for six favorites: a seventh is saved, just not hearted
         if (p.favorite && !existing?.favorite && get().people.filter((x) => x.favorite && x.id !== p.id).length >= MAX_FAVORITES) {

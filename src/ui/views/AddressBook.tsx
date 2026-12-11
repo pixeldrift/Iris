@@ -12,7 +12,7 @@ import { Avatar, CountBubble } from '../shared'
 import { Tip } from '../Tip'
 
 // the toggle names groups of people, so the presets read as plurals (a category itself stays as it was typed)
-const PLURAL: Record<string, string> = { friend: 'Friends', coworker: 'Coworkers', colleague: 'Colleagues', neighbor: 'Neighbors', business: 'Businesses', classmate: 'Classmates', relative: 'Relatives' }
+const PLURAL: Record<string, string> = { colleague: 'Colleagues', neighbor: 'Neighbors', classmate: 'Classmates', relative: 'Relatives' }
 
 const FAV = '__fav'
 const NONE = '__none'

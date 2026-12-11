@@ -1,3 +1,4 @@
+import { canonPerson } from './people'
 import { isSize } from './size'
 import type { Folder, Person, Task } from './types'
 
@@ -59,5 +60,5 @@ export function normalizeFolder(raw: Record<string, unknown>): Folder {
 }
 
 export function normalizePerson(raw: Record<string, unknown>): Person {
-  return { id: '', name: '', phone: '', email: '', address: '', notes: '', hue: 285, favorite: false, createdAt: 0, ...raw } as Person
+  return canonPerson({ id: '', name: '', phone: '', email: '', address: '', notes: '', hue: 285, favorite: false, createdAt: 0, ...raw } as Person)
 }

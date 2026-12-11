@@ -7,7 +7,6 @@ import { IconBook, IconHeart } from '../icons'
 import { Avatar } from '../shared'
 import { Tip } from '../Tip'
 import { Count, Collapse, Disclosure, rowBase } from './parts'
-import { ScopeRow } from './Section'
 import { useFilterPress } from './filterPress'
 
 // open or shut, remembered with the sidebar's other folded sections (the address book starts shut, so its id marks "open")
@@ -74,17 +73,25 @@ export function ContactTree({ people, counts }: { people: Person[]; counts: (id:
   const groups = sidebarGroups(people, order)
   return (
     <div>
-      <div className="relative">
-        <ScopeRow active={scope.type === 'contacts'} onClick={() => setScope({ type: 'contacts' })} icon={<IconBook />} label="Address book" count={people.length} />
+      <div className={`${rowBase} ${scope.type === 'contacts' ? 'bg-white/70 font-medium text-lilac-700' : 'text-ink hover:bg-white/45'}`}>
         <button
           type="button"
           aria-expanded={open}
           aria-label={open ? 'Fold the address book' : 'Open the address book here'}
           onClick={() => toggle(OPEN)}
-          className="absolute inset-y-0 right-1.5 grid w-5 place-items-center rounded-md text-ink-faint transition hover:text-lilac-600"
+          className="-ml-1 grid h-5 w-5 shrink-0 place-items-center rounded-md text-ink-faint transition hover:bg-white/60 hover:text-lilac-600"
         >
           <Disclosure open={open} size={14} />
         </button>
+        <button type="button" onClick={() => setScope({ type: 'contacts' })} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+          <span className="text-lilac-500">
+            <IconBook />
+          </span>
+          <span className="truncate">Address book</span>
+          <Count n={people.length} />
+        </button>
+        <span aria-hidden className="w-6 shrink-0" />
+        <span aria-hidden className="w-5 shrink-0" />
       </div>
       <Collapse open={open}>
         {groups.map((g) => {

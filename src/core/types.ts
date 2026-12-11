@@ -177,7 +177,7 @@ export interface Person {
   last?: string
   /** The signed-in person's own entry (created from their account). */
   isMe?: boolean
-  /** Labels like Family or Friend, for grouping the address book. */
+  /** Labels like Family or Friends, for grouping the address book. */
   categories?: string[]
   /** The one of `categories` this person is listed under in the sidebar (they appear under every one in the address book). Absent = the first. */
   primaryCategory?: string

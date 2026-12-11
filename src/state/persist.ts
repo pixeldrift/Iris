@@ -1,4 +1,5 @@
 import { shapeFor } from '../core/folders'
+import { canonCategory, canonPerson } from '../core/people'
 import { dropSampleCopies } from '../core/seed'
 import { eventStart } from '../core/reminders'
 import { withoutHabit } from '../core/normalize'
@@ -87,6 +88,9 @@ export const persistOptions: PersistOptions<State, Partial<State>> = {
     const saved = (p as Partial<State>).sidebar
     const order = [...(saved?.order ?? []).filter((x) => (SECTION_IDS as readonly string[]).includes(x)), ...SECTION_IDS.filter((x) => !(saved?.order ?? []).includes(x))]
     // a task left half-made when the page closed is not a task
+    // the starting categories were singular once (Friend): they are plural now
+    if (p.people) p.people = p.people.map(canonPerson)
+    if (settings.categoryOrder.length) settings.categoryOrder = [...new Set(settings.categoryOrder.map(canonCategory))]
     if (p.tasks) p.tasks = dropSampleCopies(p.tasks.filter((t) => !t.draft))
     return { ...current, ...p, settings, sidebar: { order, collapsed: saved?.collapsed ?? [] } }
   },

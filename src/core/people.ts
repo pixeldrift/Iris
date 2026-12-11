@@ -185,7 +185,22 @@ export function composeAddress(a: AddressParts): string {
 }
 
 /** Starting categories for the address book; people can also get any custom ones. */
-export const PRESET_CATEGORIES = ['Family', 'Friend', 'Coworker', 'Business']
+export const PRESET_CATEGORIES = ['Family', 'Friends', 'Coworkers', 'Businesses']
+
+/** The starting categories were once singular (Friend, Coworker, Business): an older one becomes its plural, so nobody ends up under both. */
+export function canonCategory(c: string): string {
+  const k = c.trim().toLowerCase()
+  return PRESET_CATEGORIES.find((p) => p.toLowerCase() === k || p.toLowerCase() === `${k}s` || (k === 'business' && p === 'Businesses')) ?? c
+}
+
+/** A person with their categories in today's names (the same object when nothing changes). */
+export function canonPerson<T extends Pick<Person, 'categories' | 'primaryCategory'>>(p: T): T {
+  const cats = p.categories ?? []
+  const next = [...new Set(cats.map(canonCategory))]
+  const primary = p.primaryCategory ? canonCategory(p.primaryCategory) : p.primaryCategory
+  if (next.length === cats.length && next.every((c, i) => c === cats[i]) && primary === p.primaryCategory) return p
+  return { ...p, ...(p.categories ? { categories: next } : {}), ...(p.primaryCategory ? { primaryCategory: primary } : {}) }
+}
 
 /** Presets first, then every custom category in use (alphabetical). */
 export function allCategories(people: Pick<Person, 'categories'>[]): string[] {
