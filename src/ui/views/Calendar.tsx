@@ -11,7 +11,7 @@ import { ScrollFade } from '../ScrollFade'
 import { xHeightShift } from '../xheight'
 import { SPRING } from '../lift'
 import { colorVars, useTaskHue } from '../taskColor'
-import { DoneButton, TallyIncrement, useTaskDrag } from '../shared'
+import { DoneButton, FitChips, FolderChips, GroupDots, ItemBadges, ItemMarks, ItemProgress, PlaceChip, TallyIncrement, useTaskDrag } from '../shared'
 import { repeatOf, taskOnDate } from '../../core/recurrence'
 import { formatTime, plannedDate, effectiveUrgency } from '../../core/tasks'
 import { spanOnDay, isFinished } from '../../core/schedule'
@@ -46,6 +46,7 @@ function Chip({ task, deadline = false, loggedOn, rich = false }: { task: Task; 
         {task.time ? `${formatTime(task.time)} ` : ''}
         {task.title}
       </span>
+      <ItemMarks task={task} size={11} />
       {rich && (
         <>
           <span className="shrink-0 opacity-60" aria-hidden>
@@ -89,9 +90,16 @@ function ItemRow({ task, deadline = false, loggedOn, onOpen, drag = false }: { t
         <span className={`block truncate ${isDone ? 'text-ink-faint line-through' : ''}`}>
           {task.title || 'Untitled'}
         </span>
-        {((task.time && !deadline) || (deadline && task.dueTime) || task.place.trim()) && (
-          <span className="block truncate text-xs text-ink-faint">{[deadline ? (task.dueTime ? `Due ${formatTime(task.dueTime)}` : '') : task.time ? formatTime(task.time) : '', task.place.trim()].filter(Boolean).join(' · ')}</span>
-        )}
+        <span className="flex min-w-0 items-center gap-1.5 text-xs text-ink-faint empty:hidden">
+          {(deadline ? (task.dueTime ? `Due ${formatTime(task.dueTime)}` : '') : task.time ? formatTime(task.time) : '') && <span className="shrink-0">{deadline ? `Due ${formatTime(task.dueTime!)}` : formatTime(task.time!)}</span>}
+          <FitChips className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden empty:hidden">
+            <ItemBadges task={task} progress={false} />
+            <PlaceChip task={task} />
+            <FolderChips task={task} max={2} />
+            <GroupDots task={task} />
+          </FitChips>
+        </span>
+        <ItemProgress task={task} className="mt-1" />
       </span>
       <span className="shrink-0 text-lilac-600/70" aria-hidden title={task.kind}>
         <KindIcon kind={task.kind} size={16} />

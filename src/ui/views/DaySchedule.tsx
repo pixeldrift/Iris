@@ -6,7 +6,8 @@ import { today } from '../../core/dates'
 import { formatTime, effectiveUrgency } from '../../core/tasks'
 import type { Task } from '../../core/types'
 import { useStore } from '../../state/store'
-import { DoneButton, TallyIncrement } from '../shared'
+import { DoneButton, FitChips, FolderChips, GroupDots, ItemMarks, PlaceChip, TallyIncrement } from '../shared'
+import { IconPin } from '../icons'
 import { colorVars, useTaskHue } from '../taskColor'
 import { HOLD_MS, HOLD_SLOP } from '../holdRule'
 
@@ -94,13 +95,25 @@ function Block({ task, s, e, col, cols, date, preview, onPreview }: { task: Task
           <span className="block truncate text-[0.68rem] text-ink-faint">
             {range}
             {hasEnd || preview?.id === task.id ? ` · ${formatDuration(drag.e - drag.s)}` : ''}
-            {task.place ? ` · ${task.place}` : ''}
+            {task.place && height < 64 ? <span className="ml-1 inline-flex items-center gap-0.5 align-middle">· <IconPin size={10} />{task.place}</span> : null}
           </span>
         ) : height >= 32 ? (
           <span className="block truncate text-[0.68rem] text-ink-faint">{formatTime(hhmm(drag.s))}</span>
         ) : null}
+        {height >= 64 && (task.place.trim() || task.folderIds.length > 0) && (
+          <FitChips className="mt-0.5 flex min-w-0 items-center gap-1 overflow-hidden">
+            <PlaceChip task={task} />
+            <FolderChips task={task} max={2} />
+            <GroupDots task={task} />
+          </FitChips>
+        )}
       </span>
-      {roomy && <span className="self-start"><TallyIncrement task={task} compact /></span>}
+      {roomy && (
+        <span className="flex shrink-0 items-start gap-1.5 self-start">
+          <ItemMarks task={task} kind />
+          <TallyIncrement task={task} compact />
+        </span>
+      )}
       <span onPointerDown={begin('resize')} aria-label="Change length" className="absolute inset-x-0 bottom-0 grid h-3 cursor-ns-resize touch-none place-items-center" role="separator">
         <span className="emboss-dot !h-[3px] !w-6" />
       </span>

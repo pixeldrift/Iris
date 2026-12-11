@@ -12,7 +12,7 @@ import type { Task, TaskStatus } from '../core/types'
 import { useStore } from '../state/store'
 import { useBoardSlot } from './boardSlot'
 import { useDnd, usePointerDrag } from './dnd'
-import { IconBell, IconCalendar, IconCheck, IconCheckHint, IconLink, IconPerson, IconPin, IconRepeat } from './icons'
+import { IconBell, IconCalendar, IconCheck, IconCheckHint, IconLink, IconPerson, IconPin, IconRepeat, KindIcon } from './icons'
 import { countOf, hasProgress, progressOf } from '../core/progress'
 import { habitStreak } from '../core/tasks'
 import { isLink, mapsUrl } from '../core/place'
@@ -235,6 +235,19 @@ export function SlotLine({ at }: { at: 'top' | 'bottom' }) {
 }
 
 /** Where the item is, as a small chip with a pin (nothing when it has no place). */
+/** The small bare marks a time-based view (calendar, schedule, timeline) can afford on an item: that it repeats and has a reminder, and optionally its type. */
+export function ItemMarks({ task, size = 11, kind = false }: { task: Task; size?: number; kind?: boolean }) {
+  const bell = (task.remindAt !== null && !task.reminded) || (task.dueRemindAt != null && !task.dueReminded) || (task.alerts?.length ?? 0) > 0
+  if (!task.repeat && !bell && !kind) return null
+  return (
+    <span className="inline-flex shrink-0 items-center gap-0.5 opacity-70">
+      {task.repeat && <span role="img" aria-label="Repeats" title="Repeats"><IconRepeat size={size} /></span>}
+      {bell && <span role="img" aria-label="Reminder set" title="Reminder set"><IconBell size={size} /></span>}
+      {kind && <span title={task.kind} aria-hidden><KindIcon kind={task.kind} size={size} /></span>}
+    </span>
+  )
+}
+
 export function PlaceChip({ task, marks = false }: { task: Task; /** Just the pin (a narrow card). */ marks?: boolean }) {
   if (!task.place.trim()) return null
   return (

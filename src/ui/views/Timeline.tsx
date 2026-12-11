@@ -12,7 +12,7 @@ import { useStore } from '../../state/store'
 import { IconChevron } from '../icons'
 import { Tip } from '../Tip'
 import { useLeaveClass, useVisibleTasks } from '../useVisible'
-import { TallyIncrement } from '../shared'
+import { ItemMarks, TallyIncrement } from '../shared'
 import { ZoomControl } from '../ZoomControl'
 import { usePhone } from '../useMedia'
 
@@ -131,14 +131,18 @@ function Bar({ task, winStart, dayW, legend, onPreview, preview }: { task: Task;
       </span>
       {legend ? (
         // the names live in the legend, so the bar only says "I can be dragged"
-        <span className="pointer-events-none mx-auto opacity-45" aria-hidden>
+        <span className="pointer-events-none mx-auto flex items-center gap-1.5">
+          {width >= 100 && <ItemMarks task={task} kind />}
+          <span className="opacity-45" aria-hidden>
           <svg width="22" height="10" viewBox="0 0 22 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M2 5h18M5 2 2 5l3 3M17 2l3 3-3 3" />
           </svg>
+          </span>
         </span>
       ) : (
         <>
           <span className="pointer-events-none min-w-0 flex-1 select-none truncate px-1 text-ink">{task.title}</span>
+          {width >= 72 && <span className="pointer-events-none"><ItemMarks task={task} kind /></span>}
           {width >= 104 && <span className="origin-center scale-[0.8]"><TallyIncrement task={task} compact /></span>}
         </>
       )}
