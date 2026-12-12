@@ -213,3 +213,13 @@ describe('deleting a shared group', () => {
     expect(bob.shares.some((x) => x.workspaceId === ws)).toBe(false)
   })
 })
+
+describe('emailing an invitation', () => {
+  it('needs an owner and a valid address, and is not set up without APP_URL', async () => {
+    const ws = await share()
+    await expect(handleShare(db, as('bob'), { action: 'email', workspaceId: ws, email: 'x@y.co' })).rejects.toBeInstanceOf(Forbidden)
+    await expect(handleShare(db, as('ann'), { action: 'email', workspaceId: ws, email: 'nope' })).rejects.toBeInstanceOf(BadRequest)
+    delete process.env.APP_URL
+    await expect(handleShare(db, as('ann'), { action: 'email', workspaceId: ws, email: 'x@y.co' })).rejects.toBeInstanceOf(BadRequest)
+  })
+})

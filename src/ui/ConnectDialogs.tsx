@@ -88,7 +88,7 @@ function InviteDialog() {
               setBusy(true)
               try {
                 await sendInvite(person, shares)
-                showToast('Invitation sent. If they use Lilac, they’ll get your request.')
+                showToast('Invitation sent.')
                 close()
               } catch (e) {
                 showToast((e as Error).message)
@@ -102,7 +102,7 @@ function InviteDialog() {
       }
     >
       <h3 className="font-display text-xl">Invite {person?.name} to connect?</h3>
-      <p className="mt-1.5 text-sm text-ink-soft">If they use Lilac, they’ll get your request and can choose what to share back, so their details fill in on their own.</p>
+      <p className="mt-1.5 text-sm text-ink-soft">If they use Lilac, they’ll get your request and can choose what to share back, so their details fill in on their own. If they don’t, we’ll email them an invitation to join.</p>
       <p className="mb-2 mt-3 text-xs font-medium text-ink-soft">What would you share with them?</p>
       <ShareChoices value={shares} onChange={setShares} />
     </Modal>

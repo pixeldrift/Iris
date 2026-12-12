@@ -319,6 +319,9 @@ export const inviteConnection = (workspaceId: string, toUserId: string, role: 'e
     return refreshShare()
   })
 
+/** Email a one-use invitation link to an address (they need not be on Lilac yet). */
+export const inviteByEmail = (workspaceId: string, email: string, role: 'editor' | 'viewer') => call({ action: 'email', workspaceId, email, role }).then(refreshShare)
+
 export async function inviteLink(workspaceId: string, role: 'editor' | 'viewer'): Promise<string> {
   const { token } = await call<{ token: string }>({ action: 'link', workspaceId, role })
   return `${location.origin}/?join=${encodeURIComponent(token)}`

@@ -1,6 +1,8 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { Db } from './db.js'
 import type { Caller } from './verify.js'
+import { appUrl, mailShareInvite } from './mail.js'
+import { emailHash, normEmail, senderName, TooMany } from './connect.js'
 
 /**
  * Sharing a group. Each shared group is its own workspace: its members and their roles live in `workspace_members`, and the
@@ -97,6 +99,24 @@ export async function inviteLink(db: Db, who: Caller, body: { workspaceId?: unkn
   const token = randomBytes(24).toString('base64url')
   await db.query("insert into workspace_invites (id, workspace_id, role, created_by, token_hash, expires_at) values ($1,$2,$3,$4,$5, now() + ($6 || ' days')::interval)", [randomUUID(), ws, roleOfInput(body.role), who.userId, hashToken(token), String(INVITE_DAYS)])
   return { token }
+}
+
+/** Email a one-use invitation link to an address (someone not on Lilac yet, or not connected). Rate-limited like connection invitations. */
+export async function inviteEmail(db: Db, who: Caller, body: { workspaceId?: unknown; email?: unknown; role?: unknown }) {
+  const email = typeof body.email === 'string' ? normEmail(body.email) : ''
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new BadRequest('That does not look like an email address.')
+  const w = await asOwner(db, idOf(body.workspaceId) ?? '', who.userId)
+  const recent = await db.query<{ n: string }>("select count(*) as n from invite_attempts where user_id = $1 and at > now() - interval '24 hours'", [who.userId])
+  if (Number(recent.rows[0]?.n ?? 0) >= 25) throw new TooMany('Too many invitations today. Try again tomorrow.')
+  await db.query('insert into invite_attempts (user_id) values ($1)', [who.userId])
+  const base = appUrl()
+  if (!base) throw new BadRequest('Emailing invitations is not set up on the server yet (APP_URL, RESEND_API_KEY, MAIL_FROM).')
+  const role = roleOfInput(body.role)
+  const { token } = await inviteLink(db, who, { workspaceId: body.workspaceId, role })
+  const ok = await mailShareInvite(email, await senderName(db, who), (w as { name?: string } | undefined)?.name ?? 'a group', role, `${base}/?join=${encodeURIComponent(token)}`)
+  await db.query('insert into email_invites (email_hash) values ($1)', [emailHash(email)])
+  if (!ok) throw new BadRequest('The email could not be sent. Copy an invite link instead.')
+  return { ok: true }
 }
 
 /** Accept an invitation (by its id, from a notification, or by a link's token). */
@@ -332,6 +352,7 @@ export async function handleShare(db: Db, who: Caller, body: Record<string, unkn
     case 'create': return createShare(db, who, body)
     case 'invite': return inviteConnection(db, who, body)
     case 'link': return inviteLink(db, who, body)
+    case 'email': return inviteEmail(db, who, body)
     case 'accept': return accept(db, who, body)
     case 'decline': return decline(db, who, body)
     case 'role': return setRole(db, who, body)

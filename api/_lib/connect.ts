@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto'
 import type { Db } from './db.js'
 import type { Caller } from './verify.js'
+import { mailConnectInvite } from './mail.js'
 
 /** What a person can choose to share. `name` carries first and last; `address` the line and its parts. */
 export const FIELDS = ['name', 'phone', 'email', 'address', 'birthday'] as const
@@ -166,6 +167,14 @@ export async function connectState(db: Db, who: Caller) {
 const note = (db: Db, userId: string, kind: string, connectionId: string, from: string) =>
   db.query('insert into notifications (id, user_id, kind, connection_id, from_user) values ($1, $2, $3, $4, $5)', [randomUUID(), userId, kind, connectionId, from])
 
+/** How the sender is named in an email: their profile name, else the start of their address. */
+export async function senderName(db: Db, who: Caller): Promise<string> {
+  const { rows } = await db.query<{ details: Record<string, string> | null; email: string | null }>('select details, email from profiles where user_id = $1', [who.userId])
+  const d = rows[0]?.details ?? {}
+  const n = `${d.first ?? ''} ${d.last ?? ''}`.trim()
+  return n || (rows[0]?.email ?? '').split('@')[0] || 'Someone'
+}
+
 /**
  * Ask someone to connect. This always answers the same way, whether or not the address belongs to anyone, so it cannot be
  * used to find out who is on Lilac. A request is only made for a verified, findable account that is not already linked.
@@ -180,7 +189,15 @@ export async function invite(db: Db, who: Caller, body: { email?: unknown; perso
   await putProfile(db, who) // make sure the sender has a profile (their name shows on the request)
   const target = await db.query<{ user_id: string }>('select user_id from profiles where email_hash = $1 and verified and findable and user_id <> $2 limit 1', [emailHash(email), who.userId])
   const t = target.rows[0]?.user_id
-  if (!t) return { ok: true }
+  if (!t) {
+    // not on Lilac (or not findable): invite them by email, at most once a week per address; the answer is the same either way
+    const sent = await db.query("select 1 from email_invites where email_hash = $1 and at > now() - interval '7 days'", [emailHash(email)])
+    if (!sent.rows.length) {
+      const name = await senderName(db, who)
+      if (await mailConnectInvite(email, name)) await db.query('insert into email_invites (email_hash) values ($1)', [emailHash(email)])
+    }
+    return { ok: true }
+  }
   const existing = await db.query<ConnRow>('select * from connections where (a_user = $1 and b_user = $2) or (a_user = $2 and b_user = $1)', [who.userId, t])
   if (existing.rows.some((r) => r.status !== 'ended')) return { ok: true } // pending, accepted, declined or blocked: nothing new to say
   await db.query('delete from connections where (a_user = $1 and b_user = $2) or (a_user = $2 and b_user = $1)', [who.userId, t])

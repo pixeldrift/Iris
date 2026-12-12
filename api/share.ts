@@ -1,5 +1,6 @@
 import { getPool } from './_lib/db.js'
 import { BadRequest, Forbidden, handleShare } from './_lib/share.js'
+import { TooMany } from './_lib/connect.js'
 import { getVerifier } from './_lib/verify.js'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
@@ -13,6 +14,7 @@ export async function POST(request: Request) {
     return json(await handleShare(getPool(), who, body && typeof body === 'object' ? body : {}))
   } catch (e) {
     if (e instanceof Forbidden) return json({ error: e.message }, 403)
+    if (e instanceof TooMany) return json({ error: e.message }, 429)
     if (e instanceof BadRequest || e instanceof SyntaxError) return json({ error: e.message }, 400)
     console.error('share failed', e)
     const code = (e as { code?: string })?.code

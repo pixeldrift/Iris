@@ -153,6 +153,13 @@ create table if not exists invite_attempts (
 );
 create index if not exists invite_attempts_idx on invite_attempts (user_id, at);
 
+-- invitation emails sent to people not on Lilac (by keyed hash, never the address), so one address is not emailed over and over
+create table if not exists email_invites (
+  email_hash text not null,
+  at         timestamptz not null default now()
+);
+create index if not exists email_invites_idx on email_invites (email_hash, at);
+
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Web Push: reminders that reach a phone or computer when Lilac is closed.
 --   * push_subscriptions: one row per browser/phone that switched notifications on (its push address and keys).

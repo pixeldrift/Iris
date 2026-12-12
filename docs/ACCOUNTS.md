@@ -82,6 +82,15 @@ set `IDENTITY_SECRET` (any long random string) on the server. The caller's email
 only matchable when the token says the email is verified. If your Neon Auth tokens do not carry that claim, matching
 stays off; set `IDENTITY_TRUST_EMAIL=1` to match on unverified emails while testing.
 
+## Invitation emails (people not on Lilac yet)
+
+Lilac sends two kinds of email itself, through Resend's API (`api/_lib/mail.ts`); the words are in **`api/_lib/emailText.ts`**, plain text you can edit.
+1. *Invite to connect* (offered when you save a contact with an email): if the address does not belong to a findable Lilac account, they are emailed an
+   invitation to join (at most once a week per address). The answer to the sender is the same either way, so it still cannot be used to find out who is on Lilac.
+2. *Email an invitation* in a shared group's dialog: emails a one-use link (14 days) that adds them to the group once they sign in or sign up.
+Set on the server: `RESEND_API_KEY`, `MAIL_FROM` (for example `Lilac <hello@yourdomain.com>`, on the verified domain) and `APP_URL` (your site's address, used for
+links). Re-run `db/schema.sql` (new table `email_invites`). Without these, nothing is sent and the app says so. Sending is limited to 25 invitations a day per person.
+
 ## One-time setup
 
 1. In the Neon project, turn on **Auth** (done) and copy its **Auth URL**. Add your site's address

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { create } from 'zustand'
 import { useStore } from '../state/store'
 import { useConnect } from '../sync/connect'
-import { countShared, memberPhoto, inviteConnection, inviteLink, leaveGroup, removeMember, setMemberRole, shareGroup, stopSharing, useShare, type ShareInfo } from '../sync/share'
+import { countShared, memberPhoto, inviteByEmail, inviteConnection, inviteLink, leaveGroup, removeMember, setMemberRole, shareGroup, stopSharing, useShare, type ShareInfo } from '../sync/share'
 import { Modal } from './dialogs'
 import { IconLink, IconPerson } from './icons'
 
@@ -27,6 +27,7 @@ export function ShareDialog() {
   const [busy, setBusy] = useState(false)
   const [ask, setAsk] = useState<null | { kind: 'remove'; userId: string; name: string } | { kind: 'stop' } | { kind: 'leave' }>(null)
   const [link, setLink] = useState('')
+  const [mail, setMail] = useState('')
   const [role, setRole] = useState<'editor' | 'viewer'>('editor')
 
   // the share this group is the root of; or the shared group it sits inside
@@ -115,6 +116,19 @@ export function ShareDialog() {
                     </div>
                   ))}
                   {people.length === 0 && <p className="text-xs text-ink-faint">Connect with people from the address book to invite them by name, or send a link.</p>}
+                  <form
+                    className="flex items-center gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      const to = mail.trim()
+                      if (to) void run(() => inviteByEmail(share.workspaceId, to, role).then(() => setMail('')), `Invitation emailed to ${to}.`)
+                    }}
+                  >
+                    <input type="email" aria-label="Invite by email" placeholder="Email an invitation" value={mail} onChange={(e) => setMail(e.target.value)} className="well min-w-0 flex-1 rounded-full px-3 py-1.5 text-sm" />
+                    <button type="submit" disabled={busy || !mail.trim()} className={btnMain}>
+                      Send
+                    </button>
+                  </form>
                   <div className="flex items-center gap-2 pt-1">
                     <button
                       type="button"
