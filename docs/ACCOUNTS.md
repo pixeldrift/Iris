@@ -151,10 +151,13 @@ Both flows are code based, so no page or link has to be reachable: Neon Auth ema
 Confirming an email at sign-up uses `emailOtp.verifyEmail`; "Forgot password?" on the sign-in box uses `emailOtp.sendVerificationOtp({ type: 'forget-password' })`
 and `emailOtp.resetPassword` (a new password is chosen together with the code).
 
-**The emails are sent by Neon Auth, not by this app** (Vercel has no mail server, and nothing here sends mail). If people do not receive them, the cause
-is the project's email settings in the Neon console, not the code: the built-in sender is meant for trying things out, so mail from it is limited and often
-lands in spam or is dropped. For real use, set up your own sender in the Neon console's Auth settings (custom SMTP: Resend, Postmark, Brevo, Amazon SES and the like),
-with a sender address on a domain you have verified (SPF and DKIM records) so it is trusted. Then use the console's test email, and try a sign-up with
-a throwaway address.
+**Neon Auth asks this app to send them** (webhook `POST /api/neonmail`, `api/_lib/neonMail.ts`), so the words are ours: edit `api/_lib/emailText.ts`
+(`verify`, `reset`, `signin`). Neon signs each request (EdDSA, checked against the Auth URL's public keys, so there is no secret to keep) and the app sends the
+email through Resend. If Resend fails the app answers 502 and Neon retries (three tries, 15 seconds in all).
+
+**To switch it on:** set `RESEND_API_KEY`, `MAIL_FROM` and `NEON_AUTH_BASE_URL` in Vercel and redeploy, then in the Neon console open
+Settings, Better Auth, Webhooks: enable it, URL `https://YOUR-SITE/api/neonmail`, events `send.otp` (add `send.magic_link` only if you turn magic links on).
+While subscribed, Neon no longer sends those emails itself, so do the Vercel step first. Neon has no test event: try a sign-up with a throwaway address.
+(A bad request here, or no Resend key, means the code email is not sent and sign-up cannot be confirmed.)
 
 Until delivery works, a forgotten password cannot be recovered by the person. The local test server (`npm run dev:api`) accepts the code `123456`.

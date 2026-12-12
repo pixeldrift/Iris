@@ -4,6 +4,19 @@
  * (Sign-up codes and password resets are sent by Neon Auth, not from here.)
  */
 export const EMAILS = {
+  /** Sign-up and sign-in codes and password resets: Neon Auth asks us to send these (see api/neonmail.ts). {code} is the 6-digit code, {minutes} how long it lasts. */
+  verify: {
+    subject: 'Your Lilac confirmation code: {code}',
+    body: ['Your Lilac confirmation code is {code}.', '', 'Type it into the box in Lilac. It works for {minutes} minutes.', '', 'If you did not ask for this, you can ignore this email.'].join('\n'),
+  },
+  reset: {
+    subject: 'Reset your Lilac password: code {code}',
+    body: ['Your code for choosing a new Lilac password is {code}.', '', 'Type it into Lilac along with your new password. It works for {minutes} minutes.', '', 'If you did not ask for this, ignore this email; your password has not changed.'].join('\n'),
+  },
+  signin: {
+    subject: 'Your Lilac sign-in code: {code}',
+    body: ['Your Lilac sign-in code is {code}.', '', 'It works for {minutes} minutes.', '', 'If you did not ask for this, you can ignore this email.'].join('\n'),
+  },
   /** Someone added this address to their contacts and asked to connect. */
   connect: {
     subject: '{name} invited you to Lilac',
