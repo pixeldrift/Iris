@@ -136,6 +136,13 @@ export const createTasksSlice = (set: SetState, get: GetState): TasksSlice => ({
         }
         get().setStatus(id, t.status === 'done' ? 'todo' : 'done')
       },
+      completeTask: (id) => {
+        const t = get().tasks.find((x) => x.id === id)
+        if (!t) return
+        const gp = goalProgress(t)
+        const done = gp ? gp.met : repeatOf(t) ? t.log.includes(currentOccurrence(t, today()) ?? today()) : t.status === 'done'
+        if (!done) get().toggleDone(id)
+      },
       setStatus: (id, status, quiet = false) => {
         const t = get().tasks.find((x) => x.id === id)
         if (!t) return

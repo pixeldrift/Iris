@@ -275,7 +275,7 @@ export function NoticesHost() {
   const tasks = useStore((s) => s.tasks)
   const select = useStore((s) => s.select)
   const setReminder = useStore((s) => s.setReminder)
-  const toggleDone = useStore((s) => s.toggleDone)
+  const completeTask = useStore((s) => s.completeTask)
   const showToast = useStore((s) => s.showToast)
   const close = closeNotices
   useEffect(() => {
@@ -379,7 +379,7 @@ export function NoticesHost() {
                   <button type="button" className={pill} onClick={() => popOut([`r:${t.id}`], () => (setReminder(t.id, Date.now() + 10 * 60_000), dismissAlert(t.id)))}>
                     Snooze 10 min
                   </button>
-                  <button type="button" className={pill} onClick={() => popOut([`r:${t.id}`], () => (toggleDone(t.id), dismissAlert(t.id)))}>
+                  <button type="button" className={pill} onClick={() => popOut([`r:${t.id}`], () => (completeTask(t.id), dismissAlert(t.id)))}>
                     {t.repeat ? 'Completed today' : 'Completed'}
                   </button>
                 </div>

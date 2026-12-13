@@ -135,7 +135,7 @@ export function ReminderHost() {
 function ReminderCard({ id, title, text, habit }: { id: string; title: string; text: string; habit: boolean }) {
   const select = useStore((s) => s.select)
   const setReminder = useStore((s) => s.setReminder)
-  const toggleDone = useStore((s) => s.toggleDone)
+  const completeTask = useStore((s) => s.completeTask)
   const card = useRef<HTMLDivElement>(null)
   const drag = useRef<{ x: number; y: number; t: number; id: number; dx: number; on: boolean } | null>(null)
   const away = () => {
@@ -206,7 +206,7 @@ function ReminderCard({ id, title, text, habit }: { id: string; title: string; t
           <button onClick={() => (setReminder(id, Date.now() + 10 * 60_000), dismiss(id))} className="rounded-full bg-white/60 px-3 py-1 text-xs text-ink-soft hover:bg-white">
             Snooze 10 min
           </button>
-          <button onClick={() => (toggleDone(id), dismiss(id))} className="rounded-full bg-white/60 px-3 py-1 text-xs text-ink-soft hover:bg-white">
+          <button onClick={() => (completeTask(id), dismiss(id))} className="rounded-full bg-white/60 px-3 py-1 text-xs text-ink-soft hover:bg-white">
             {habit ? 'Completed today' : 'Completed'}
           </button>
         </div>

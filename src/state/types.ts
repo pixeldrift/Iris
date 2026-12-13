@@ -146,6 +146,8 @@ export interface TasksSlice {
   updateTask: (id: string, patch: Partial<Task>) => void
   deleteTask: (id: string) => void
   toggleDone: (id: string) => void
+  /** Mark finished (or ticked for today) without ever taking it back: for buttons that say "Completed", which may be pressed on something already done. */
+  completeTask: (id: string) => void
   /** `quiet`: no sound and no lingering on screen (for completions nobody did by hand, like a past date). */
   setStatus: (id: string, s: TaskStatus, quiet?: boolean) => void
   /** After a task is checked off it stays on screen a moment to bloom away; this ends that (waiting while its details are open). */
