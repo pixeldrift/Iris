@@ -55,7 +55,7 @@ export async function deliver(ev: Event): Promise<boolean> {
   if (ev.event_type === 'send.magic_link' && d.link_url) {
     const t = d.link_type === 'forget-password' ? EMAILS.reset : d.link_type === 'sign-in' ? EMAILS.signin : EMAILS.verify
     const v = { code: d.link_url, minutes }
-    return sendMail(to, fill(t.subject.replace(': {code}', '').replace(': code {code}', ''), v), `${fill(t.body.split('\n')[0].replace(/code is \{code\}/, 'link is below'), v)}\n\n${d.link_url}\n\nIt works for ${minutes} minutes. If you did not ask for this, ignore this email.`)
+    return sendMail(to, fill(t.subject.replace('{code} is your', 'Your'), v), `${fill(t.body.split('\n')[0].replace(/(code is|code:) \{code\}/, 'link is below'), v)}\n\n${d.link_url}\n\nIt works for ${minutes} minutes. If you did not ask for this, ignore this email.`)
   }
   return true // an event we do not send
 }

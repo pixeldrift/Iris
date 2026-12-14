@@ -42,7 +42,7 @@ describe('Neon email webhook', () => {
     const body = JSON.parse((f.mock.calls[0] as unknown as [string, { body: string }])[1].body)
     expect(body.to).toEqual(['x@y.co'])
     expect(body.text).toContain('123456')
-    expect(body.subject).toContain('Reset')
+    expect(body.subject).toContain('password code')
     vi.stubGlobal('fetch', vi.fn(async () => new Response('no', { status: 500 })))
     expect(await deliver(ev)).toBe(false)
   })

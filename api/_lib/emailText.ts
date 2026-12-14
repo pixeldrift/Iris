@@ -6,42 +6,41 @@
 export const EMAILS = {
   /** Sign-up and sign-in codes and password resets: Neon Auth asks us to send these (see api/neonmail.ts). {code} is the 6-digit code, {minutes} how long it lasts. */
   verify: {
-    subject: 'Your Lilac confirmation code: {code}',
-    body: ['Your Lilac confirmation code is {code}.', '', 'Type it into the box in Lilac. It works for {minutes} minutes.', '', 'If you did not ask for this, you can ignore this email.'].join('\n'),
+    subject: '{code} is your Lilac code',
+    body: ['Welcome to Lilac! Your confirmation code is {code}.', '', 'Type it into the box in Lilac. It works for {minutes} minutes.', '', 'If this was not you, you can ignore this email.'].join('\n'),
   },
   reset: {
-    subject: 'Reset your Lilac password: code {code}',
-    body: ['Your code for choosing a new Lilac password is {code}.', '', 'Type it into Lilac along with your new password. It works for {minutes} minutes.', '', 'If you did not ask for this, ignore this email; your password has not changed.'].join('\n'),
+    subject: '{code} is your Lilac password code',
+    body: ['Use this code to choose a new Lilac password: {code}.', '', 'Enter it in Lilac with your new password. It works for {minutes} minutes.', '', 'Did not ask for this? Ignore it; your password has not changed.'].join('\n'),
   },
   signin: {
-    subject: 'Your Lilac sign-in code: {code}',
+    subject: '{code} is your Lilac sign-in code',
     body: ['Your Lilac sign-in code is {code}.', '', 'It works for {minutes} minutes.', '', 'If you did not ask for this, you can ignore this email.'].join('\n'),
   },
-  /** Someone added this address to their contacts and asked to connect. */
+  /** Someone added this address to their contacts and asked to connect. {email} is the address, {link} opens sign-up with it filled in. */
   connect: {
     subject: '{name} invited you to Lilac',
     body: [
-      '{name} would like to connect with you on Lilac.',
+      '{name} is using the Lilac app and invited you to join in with them. You can create a free account using this email address ({email}) to check it out.',
       '',
-      'Lilac is a calm place to keep your tasks, plans and people. Once you have an account and use this email address,',
-      'you will see their request and can choose what to share back.',
+      'Create your account: {link}',
       '',
-      'Make a free account: {link}',
+      'Lilac is a calm place for your tasks, plans and people. Once you are in, you will see {name}’s request and can choose what to share back.',
       '',
-      'If you were not expecting this, you can ignore this email. Nothing happens unless you sign up.',
+      'Already have a Lilac account? Sign in and open your notifications to see the request.',
     ].join('\n'),
   },
-  /** Someone shared a group or task with this address. */
+  /** Someone shared a group with this address. {link} adds them to the group (it asks them to sign in or sign up first, with the email filled in). */
   share: {
     subject: '{name} shared “{group}” with you on Lilac',
     body: [
-      '{name} invited you to “{group}” on Lilac. You can {role}.',
+      '{name} is using the Lilac app and invited you to “{group}”. You will be able to {role}.',
       '',
-      'Open it here (the link works once and lasts 14 days): {link}',
+      'Click here to see the shared tasks: {link}',
       '',
-      'You will be asked to sign in or make a free account first.',
+      'New to Lilac? The link will ask you to create a free account using this email address ({email}). Already have an account? Sign in, or go to your Lilac account and view the notification there.',
       '',
-      'If you were not expecting this, you can ignore this email.',
+      'The link works once and lasts 14 days.',
     ].join('\n'),
   },
 } as const

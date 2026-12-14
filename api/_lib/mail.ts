@@ -26,11 +26,11 @@ export async function sendMail(to: string, subject: string, text: string): Promi
 }
 
 export const mailConnectInvite = (to: string, name: string) => {
-  const v = { name, link: appUrl() || 'https://lilac.app' }
+  const v = { name, email: to, link: `${appUrl() || 'https://lilac.app'}/?email=${encodeURIComponent(to)}` }
   return sendMail(to, fill(EMAILS.connect.subject, v), fill(EMAILS.connect.body, v))
 }
 
 export const mailShareInvite = (to: string, name: string, group: string, role: 'editor' | 'viewer', link: string) => {
-  const v = { name, group, link, role: role === 'viewer' ? 'view it' : 'view and edit it' }
+  const v = { name, group, email: to, link: `${link}${link.includes('?') ? '&' : '?'}email=${encodeURIComponent(to)}`, role: role === 'viewer' ? 'view it' : 'view and edit it' }
   return sendMail(to, fill(EMAILS.share.subject, v), fill(EMAILS.share.body, v))
 }

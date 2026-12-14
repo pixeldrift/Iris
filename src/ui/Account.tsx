@@ -21,8 +21,8 @@ import { openSettings } from './SettingsDialog'
 import { openFeedback } from './FeedbackDialog'
 import { useStore } from '../state/store'
 
-const useAuthDialog = create<{ open: boolean; mode: 'in' | 'up' }>(() => ({ open: false, mode: 'in' }))
-export const openAuth = (mode: 'in' | 'up' = 'in') => useAuthDialog.setState({ open: true, mode })
+const useAuthDialog = create<{ open: boolean; mode: 'in' | 'up'; email: string }>(() => ({ open: false, mode: 'in', email: '' }))
+export const openAuth = (mode: 'in' | 'up' = 'in', email = '') => useAuthDialog.setState({ open: true, mode, email })
 const closeAuth = () => useAuthDialog.setState({ open: false })
 
 /** Starts and stops syncing as someone signs in and out, and hosts the sign-in dialog. */
@@ -44,10 +44,20 @@ function AccountSync() {
   // shared groups: who is in them, invitations, and news (including a link someone sent you: /?join=...)
   useEffect(() => (userId ? startShare() : undefined), [userId])
   const showToast = useStore((s) => s.showToast)
+  // a link from an invitation email carries the address it was sent to: offer to make an account with it filled in
+  useEffect(() => {
+    if (pending || data) return
+    const e = new URLSearchParams(location.search).get('email')
+    if (e && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) openAuth('up', e)
+  }, [pending, !!data]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!userId) return
-    const token = new URLSearchParams(location.search).get('join')
-    if (!token) return
+    const q = new URLSearchParams(location.search)
+    const token = q.get('join')
+    if (!token) {
+      if (q.has('email')) history.replaceState(null, '', location.pathname) // an invitation link for someone now signed in: tidy the address bar
+      return
+    }
     history.replaceState(null, '', location.pathname)
     acceptToken(token).then((r) => showToast(`You joined “${r.name}”.`), (e) => showToast((e as Error).message))
   }, [userId]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -66,7 +76,7 @@ function AccountSync() {
 const field = 'well w-full rounded-xl px-3 py-2 text-sm'
 
 function AuthDialog() {
-  const { open, mode } = useAuthDialog()
+  const { open, mode, email: preset } = useAuthDialog()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -80,8 +90,9 @@ function AuthDialog() {
       setCanConfirm(false)
       setPassword('')
       setAgain('')
+      if (preset) setEmail(preset)
     }
-  }, [open, mode])
+  }, [open, mode, preset])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()

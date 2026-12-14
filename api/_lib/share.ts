@@ -38,7 +38,7 @@ async function membership(db: Db, workspaceId: string, userId: string): Promise<
 
 /** The caller must own this (shared, not personal) workspace. */
 async function asOwner(db: Db, workspaceId: string, userId: string) {
-  const { rows } = await db.query<{ name: string; personal: boolean }>('select name, personal from workspaces where id = $1', [workspaceId])
+  const { rows } = await db.query<{ id: string; name: string; personal: boolean }>('select id, name, personal from workspaces where id = $1', [workspaceId])
   const m = await membership(db, workspaceId, userId)
   if (!rows[0] || rows[0].personal || !m || m.role !== 'owner') throw new Forbidden('Only the owner of a shared group can do that.')
   return rows[0]
@@ -80,15 +80,18 @@ export async function inviteConnection(db: Db, who: Caller, body: { workspaceId?
   const linked = await db.query("select 1 from connections where status = 'accepted' and ((a_user = $1 and b_user = $2) or (a_user = $2 and b_user = $1))", [who.userId, to])
   if (!linked.rows.length) throw new Forbidden('You can invite people you are connected with.')
   if (await membership(db, ws, to)) throw new BadRequest('They are already in this group.')
-  const open = await db.query('select 1 from workspace_invites where workspace_id = $1 and to_user = $2 and not used and expires_at > now()', [ws, to])
-  if (!open.rows.length) {
-    // A declined invitation may be sent again with a different purpose (event guest vs. ordinary share).
-    await db.query("delete from notifications where user_id = $1 and workspace_id = $2 and kind = 'share-invite'", [to, ws])
-    const purpose = body.purpose === 'event' ? 'event' : 'share'
-    await db.query("insert into workspace_invites (id, workspace_id, role, created_by, to_user, purpose, expires_at) values ($1,$2,$3,$4,$5,$6, now() + ($7 || ' days')::interval)", [randomUUID(), ws, roleOfInput(body.role), who.userId, to, purpose, String(INVITE_DAYS)])
-    await notify(db, to, 'share-invite', ws, who.userId, w.name, purpose === 'event' ? 'event' : '')
-  }
+  await leaveInvite(db, ws, who.userId, to, roleOfInput(body.role), body.purpose === 'event' ? 'event' : 'share', w.name)
   return { ok: true }
+}
+
+/** Put an invitation (and its notification) in front of a Lilac user, unless one is already waiting. */
+async function leaveInvite(db: Db, ws: string, from: string, to: string, role: 'editor' | 'viewer', purpose: 'share' | 'event', name: string) {
+  const open = await db.query('select 1 from workspace_invites where workspace_id = $1 and to_user = $2 and not used and expires_at > now()', [ws, to])
+  if (open.rows.length) return
+  // A declined invitation may be sent again with a different purpose (event guest vs. ordinary share).
+  await db.query("delete from notifications where user_id = $1 and workspace_id = $2 and kind = 'share-invite'", [to, ws])
+  await db.query("insert into workspace_invites (id, workspace_id, role, created_by, to_user, purpose, expires_at) values ($1,$2,$3,$4,$5,$6, now() + ($7 || ' days')::interval)", [randomUUID(), ws, role, from, to, purpose, String(INVITE_DAYS)])
+  await notify(db, to, 'share-invite', ws, from, name, purpose === 'event' ? 'event' : '')
 }
 
 /** A link anyone can use once. The token is returned only here, and only its hash is kept. */
@@ -112,6 +115,10 @@ export async function inviteEmail(db: Db, who: Caller, body: { workspaceId?: unk
   const base = appUrl()
   if (!base) throw new BadRequest('Emailing invitations is not set up on the server yet (APP_URL, RESEND_API_KEY, MAIL_FROM).')
   const role = roleOfInput(body.role)
+  // someone already on Lilac with this (verified, findable) address also finds the invitation under their notifications
+  const known = await db.query<{ user_id: string }>('select user_id from profiles where email_hash = $1 and verified and findable and user_id <> $2 limit 1', [emailHash(email), who.userId])
+  const target = known.rows[0]?.user_id
+  if (target && !(await membership(db, w.id, target))) await leaveInvite(db, w.id, who.userId, target, role, 'share', w.name)
   const { token } = await inviteLink(db, who, { workspaceId: body.workspaceId, role })
   const ok = await mailShareInvite(email, await senderName(db, who), (w as { name?: string } | undefined)?.name ?? 'a group', role, `${base}/?join=${encodeURIComponent(token)}`)
   await db.query('insert into email_invites (email_hash) values ($1)', [emailHash(email)])

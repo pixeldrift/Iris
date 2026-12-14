@@ -27,6 +27,7 @@ describe('invitation emails', () => {
     const sent = JSON.parse(init.body)
     expect(sent.to).toEqual(['a@b.co'])
     expect(sent.subject).toContain('Ann shared “Trip”')
-    expect(sent.text).toContain('https://x.test/?join=t')
+    expect(sent.text).toContain('https://x.test/?join=t&email=a%40b.co')
+    expect(sent.text).toContain('(a@b.co)')
   })
 })
