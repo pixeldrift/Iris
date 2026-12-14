@@ -1,3 +1,4 @@
+import { rollLists } from '../../core/repeatReset'
 import { addDays, fromISO, today } from '../../core/dates'
 import { achievementEvent } from '../../achievements/events'
 import { descendantIds, pathOf } from '../../core/folders'
@@ -315,6 +316,10 @@ export const createTasksSlice = (set: SetState, get: GetState): TasksSlice => ({
         })),
       discardDraft: (id) => set((s) => ({ tasks: s.tasks.filter((t) => t.id !== id || !t.draft) })),
       // Retention archives old completions out of active views; it never destroys their history.
+      rollRepeats: () => {
+        const changes = rollLists(get().tasks, today())
+        if (changes.size) set((s) => ({ tasks: s.tasks.map((t) => (changes.has(t.id) ? { ...t, ...changes.get(t.id) } : t)) }))
+      },
       pruneCompleted: () => set((s) => {
         const durations = { hour: 60 * 60_000, day: 24 * 60 * 60_000, week: 7 * 24 * 60 * 60_000 } as const
         const retention = s.settings.completedRetention

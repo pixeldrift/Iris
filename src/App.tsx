@@ -101,6 +101,19 @@ export default function App() {
     }
   }, [])
 
+  // A repeating task's checklist starts afresh when its week (or occurrence) rolls over, finished or not.
+  const rollRepeats = useStore((s) => s.rollRepeats)
+  useEffect(() => {
+    rollRepeats()
+    const iv = window.setInterval(rollRepeats, 60_000)
+    const vis = () => document.visibilityState === 'visible' && rollRepeats()
+    document.addEventListener('visibilitychange', vis)
+    return () => {
+      window.clearInterval(iv)
+      document.removeEventListener('visibilitychange', vis)
+    }
+  }, [rollRepeats])
+
   // Automatically archive completed tasks out of active views after the chosen retention period.
   useEffect(() => {
     if (completedRetention === 'never') return

@@ -162,6 +162,8 @@ export interface TasksSlice {
   setTally: (id: string, tally: { done: number; total: number } | null) => void
   clearCompleted: (filter: Extract<Scope, { type: 'completed' }>) => void
   pruneCompleted: () => void
+  /** Start a repeating task's checklist afresh when its week (or occurrence) has rolled over. */
+  rollRepeats: () => void
   addToFolder: (taskId: string, folderId: string) => void
   removeFromFolder: (taskId: string, folderId: string) => void
   addPerson: (taskId: string, personId: string) => void
