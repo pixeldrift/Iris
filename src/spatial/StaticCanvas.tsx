@@ -765,7 +765,6 @@ export function StaticCanvas({ content, layout, fitTick = 0, edgeDots: dotsOn = 
               </div>
             ) : null
           })()}
-        {content.tasks.length === 0 && <p className="p-6 text-sm text-ink-faint">Nothing to show here yet.</p>}
       </div>
       {dotsHost ? createPortal(dotButtons, dotsHost) : dotButtons}
       <div data-ui className="absolute bottom-3 right-3 z-10">

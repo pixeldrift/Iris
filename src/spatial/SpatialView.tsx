@@ -481,6 +481,8 @@ export default function SpatialView() {
       <div ref={host} className={`${simple ? 'space-plain' : 'space-grid'} absolute inset-0`} />
       {phase === 'running' && simple && <StaticCanvas content={shownContent} layout={stored} fitTick={fitTick} edgeDots={edgeDots2d} dotsHost={dotsHost} />}
 
+      {phase === 'running' && !introOpen && shownContent.tasks.length === 0 && <NothingToExplore />}
+
       {introOpen && (
         <div className="absolute inset-0 z-20 grid place-items-center bg-white/55 p-5 backdrop-blur-sm">
           <div className="glass glass-strong w-full max-w-sm rounded-3xl p-5 text-center" role="dialog" aria-label="Looking around in 3D">
@@ -802,6 +804,33 @@ export default function SpatialView() {
       )}
       </div>
       <div ref={(el) => { dotsRef.current = el; if (el !== dotsHost) setDotsHost(el) }} aria-hidden={false} className="pointer-events-none absolute inset-0 z-[3] [&>*]:pointer-events-auto" />
+    </div>
+  )
+}
+
+/** What the canvas says when a filter (or an empty workspace) leaves nothing to look at. */
+function NothingToExplore() {
+  const filtered = useStore((st) => st.scope.type !== 'all' || st.search.trim() !== '')
+  const setScope = useStore((st) => st.setScope)
+  const setSearch = useStore((st) => st.setSearch)
+  return (
+    <div role="status" className="pointer-events-none absolute inset-0 z-10 grid place-items-center p-6">
+      <div className="max-w-xs text-center">
+        <p className="font-display text-xl italic text-ink-soft">Select a filter to explore</p>
+        <p className="mt-1.5 text-sm text-ink-faint">{filtered ? 'Nothing matches the current filter or search.' : 'Nothing here yet. Add a task, or pick a group from the sidebar.'}</p>
+        {filtered && (
+          <button
+            type="button"
+            onClick={() => {
+              setScope({ type: 'all' })
+              setSearch('')
+            }}
+            className="pointer-events-auto mt-3 whitespace-nowrap rounded-full bg-white/60 px-3.5 py-1.5 text-sm text-lilac-700 transition hover:bg-white"
+          >
+            Show everything
+          </button>
+        )}
+      </div>
     </div>
   )
 }

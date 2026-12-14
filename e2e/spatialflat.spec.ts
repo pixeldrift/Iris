@@ -30,6 +30,17 @@ test.describe('the flat Space view', () => {
     await expect(page.locator('[data-task]').first()).toBeVisible()
   })
 
+  test('with nothing to show it says to select a filter, and Show everything brings it back', async ({ page }) => {
+    await enter(page)
+    await page.getByRole('button', { name: 'Search', exact: true }).click() // (the box opens from its button)
+    await page.getByRole('textbox', { name: 'Search', exact: true }).fill('zzzz no such task')
+    const msg = page.getByRole('status').filter({ hasText: 'Select a filter to explore' })
+    await expect(msg).toBeVisible()
+    await msg.getByRole('button', { name: 'Show everything' }).click()
+    await expect(msg).toHaveCount(0)
+    await expect(page.locator('[data-task]').first()).toBeVisible()
+  })
+
   test('the view is described as Wall, and the fold arrows are big enough to hit', async ({ page }) => {
     await enter(page)
     await expect(page.locator('button', { hasText: /^Spatial/ }).first()).toContainText('Wall')
