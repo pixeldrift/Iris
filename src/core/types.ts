@@ -60,7 +60,7 @@ export interface Task {
   /** The entries of a `list` (a grocery list, say), and how they are marked. */
   items: ListItem[]
   listStyle: ListStyle
-  /** For a repeating task with a checklist: the period (a goal's week, or the occurrence's date) its ticks belong to; when it changes the entries are unticked. */
+  /** For a repeating task with a checklist or a count: the period (a goal's week, or the occurrence's date) its ticks belong to; when it changes the entries are unticked. */
   itemsFor?: string
   /** A checklist keeps its checked entries at the bottom. */
   listDoneLast?: boolean

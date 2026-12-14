@@ -26,4 +26,9 @@ describe('a repeating checklist starts again each period', () => {
     expect(rollLists([t], '2026-12-12').size).toBe(0)
     expect(rollLists([t], '2026-12-13').get(t.id)!.itemsFor).toBe('2026-12-13')
   })
+  it('a repeating count goes back to 0 for the new batch', () => {
+    const t = weekly({ items: [], tally: { done: 2, total: 3 }, progress: 67, status: 'doing', itemsFor: '2026-12-09' })
+    expect(rollLists([t], '2026-12-09').size).toBe(0)
+    expect(rollLists([t], '2026-12-10').get(t.id)!.restart).toBe(true)
+  })
 })

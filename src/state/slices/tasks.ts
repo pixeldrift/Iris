@@ -318,7 +318,10 @@ export const createTasksSlice = (set: SetState, get: GetState): TasksSlice => ({
       // Retention archives old completions out of active views; it never destroys their history.
       rollRepeats: () => {
         const changes = rollLists(get().tasks, today())
-        if (changes.size) set((s) => ({ tasks: s.tasks.map((t) => (changes.has(t.id) ? { ...t, ...changes.get(t.id) } : t)) }))
+        if (!changes.size) return
+        set((s) => ({ tasks: s.tasks.map((t) => { const { restart: _r, ...c } = changes.get(t.id) ?? {}; return changes.has(t.id) ? { ...t, ...c } : t }) }))
+        // a count ("3 times") begins again at 0, which also takes its progress and column back to the start
+        for (const [id, c] of changes) if (c.restart) get().setProgress(id, 0)
       },
       pruneCompleted: () => set((s) => {
         const durations = { hour: 60 * 60_000, day: 24 * 60 * 60_000, week: 7 * 24 * 60 * 60_000 } as const
