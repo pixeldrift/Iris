@@ -230,6 +230,41 @@ export const IconInfo = (p: P) => (
     <circle cx="12" cy="7.6" r="0.6" fill="currentColor" />
   </Svg>
 )
+/** A smaller circle tucked in front of a bigger one, a little off to the corner: size. */
+export const IconSize = (p: P) => (
+  <Svg {...p}>
+    <circle cx="10" cy="10" r="6.5" />
+    <circle cx="15.5" cy="15.5" r="4" fill="var(--color-white, #fff)" />
+  </Svg>
+)
+/** A funnel: show only this. */
+export const IconFunnel = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 5.5h16l-6.2 7.2V19l-3.6-1.8v-4.5L4 5.5Z" />
+  </Svg>
+)
+/** A folder with a plus: a new subgroup. */
+export const IconFolderPlus = (p: P) => (
+  <Svg {...p}>
+    <path d="M3.5 7.5a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9.5Z" />
+    <path d="M12 11v5M9.5 13.5h5" />
+  </Svg>
+)
+/** A person with a check: assign to them. */
+export const IconPersonCheck = (p: P) => (
+  <Svg {...p}>
+    <circle cx="10" cy="8.5" r="3.4" />
+    <path d="M3.5 20c.7-3.5 3.2-5.3 6.5-5.3 1.2 0 2.3.2 3.2.7" />
+    <path d="m15 17.5 2.3 2.3 4-4.3" />
+  </Svg>
+)
+/** A calendar with a plus: a new event on a day. */
+export const IconCalendarPlus = (p: P) => (
+  <Svg {...p}>
+    <rect x="3.5" y="5" width="17" height="15" rx="3" />
+    <path d="M8 3v4M16 3v4M3.5 10h17M12 12.5v5M9.5 15h5" />
+  </Svg>
+)
 export const IconCopy = (p: P) => (
   <Svg {...p}>
     <rect x="8.5" y="8.5" width="11" height="11" rx="2.5" />

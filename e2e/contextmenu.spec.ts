@@ -21,8 +21,15 @@ test.describe('right-click menus', () => {
     await expect.poll(async () => (await taskNamed(page, 'Sweep floor 2'))?.id).toBeTruthy()
     await expect(menu).toHaveCount(0)
     await page.locator('[data-lift-id^="task:"]').filter({ has: page.getByText('Sweep floor', { exact: true }) }).first().click({ button: 'right' })
-    await page.getByRole('menu').getByRole('menuitem', { name: 'Mark done' }).click()
+    const box = page.getByRole('menu').getByRole('menuitemcheckbox', { name: 'Complete task' })
+    await expect(box).toHaveAttribute('aria-checked', 'false')
+    await box.click()
     await expect.poll(async () => (await taskNamed(page, 'Sweep floor'))?.status).toBe('done')
+    // the menu stays and the box turns into "Completed"
+    const done = page.getByRole('menu').getByRole('menuitemcheckbox', { name: 'Completed' })
+    await expect(done).toHaveAttribute('aria-checked', 'true')
+    await done.click()
+    await expect.poll(async () => (await taskNamed(page, 'Sweep floor'))?.status).not.toBe('done')
   })
 
   test('a submenu opens in place and Escape closes the menu', async ({ page }) => {

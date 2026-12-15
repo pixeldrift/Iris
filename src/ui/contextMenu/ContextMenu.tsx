@@ -1,11 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
+import { IconCheck } from '../icons'
 import { menuFor } from './items'
-import { keepsNative, resolveTarget } from './targets'
+import { keepsNative, resolveTarget, type CtxTarget } from './targets'
 
 export type MenuItem = {
   label: string
+  /** Shown in front of the label. */
+  icon?: React.ReactNode
+  /** A checkbox in the icon's place, ticked or not; pressing it keeps the menu open and shows the new state. */
+  checkbox?: boolean
   run?: () => void
   danger?: boolean
   checked?: boolean
@@ -15,8 +20,8 @@ export type MenuItem = {
   panel?: (close: () => void) => React.ReactNode
 } | 'sep'
 
-const useMenu = create<{ at: { x: number; y: number } | null; items: MenuItem[] }>(() => ({ at: null, items: [] }))
-export const closeContextMenu = () => useMenu.setState({ at: null, items: [] })
+const useMenu = create<{ at: { x: number; y: number } | null; items: MenuItem[]; target: CtxTarget | null }>(() => ({ at: null, items: [], target: null }))
+export const closeContextMenu = () => useMenu.setState({ at: null, items: [], target: null })
 
 /** Whether the last pointer was a finger: a long press on a touch screen already means "pick up", so it never opens this menu. */
 let lastPointer = 'mouse'
@@ -35,7 +40,7 @@ export function ContextMenuHost() {
       const list = menuFor(t)
       if (!list.length) return
       e.preventDefault()
-      useMenu.setState({ at: { x: e.clientX, y: e.clientY }, items: list })
+      useMenu.setState({ at: { x: e.clientX, y: e.clientY }, items: list, target: t })
     }
     window.addEventListener('pointerdown', pd, true)
     window.addEventListener('contextmenu', cm)
@@ -93,15 +98,27 @@ function Menu({ at, items }: { at: { x: number; y: number }; items: MenuItem[] }
   const item = (it: Exclude<MenuItem, 'sep'>, nested = false) => (
     <button
       key={it.label}
-      role="menuitem"
+      role={it.checkbox === undefined ? 'menuitem' : 'menuitemcheckbox'}
+      aria-checked={it.checkbox}
       type="button"
       onClick={() => {
         if (it.sub || it.panel) return setOpen((o) => (o === it.label ? null : it.label))
-        closeContextMenu()
         it.run?.()
+        // a checkbox stays put and shows its new state; anything else closes the menu
+        if (it.checkbox !== undefined) {
+          const t = useMenu.getState().target
+          if (t) window.setTimeout(() => useMenu.setState({ items: menuFor(t) }), 0)
+        } else closeContextMenu()
       }}
-      className={`${row} ${nested ? 'pl-6' : ''} ${it.danger ? 'text-danger-ink hover:!bg-rose-soft/70' : ''}`}
+      className={`${row} ${nested ? 'pl-5' : ''} ${it.danger ? 'text-danger-ink hover:!bg-rose-soft/70' : ''}`}
     >
+      <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center text-ink-soft">
+        {it.checkbox !== undefined ? (
+          <span className={`well-circle grid h-[1.05rem] w-[1.05rem] place-items-center rounded-full ${it.checkbox ? 'is-on text-white' : 'ring-1 ring-lilac-400/70'}`}>{it.checkbox && <IconCheck size={11} />}</span>
+        ) : (
+          it.icon
+        )}
+      </span>
       <span className="flex-1">{it.label}</span>
       {it.checked && <span aria-hidden>✓</span>}
       {(it.sub || it.panel) && <span aria-hidden className="text-ink-faint">{open === it.label ? '▾' : '▸'}</span>}
