@@ -427,6 +427,7 @@ export function Timeline() {
                   <button
                     key={t.id}
                     onClick={() => select(t.id)}
+                    data-ctx={`task:${t.id}`}
                     className="block w-full truncate border-t border-white/60 px-3 text-left text-sm hover:bg-white/60"
                     style={{ height: ROW_H, color: tint(hueOf(t), 45, 36) }}
                   >
@@ -441,7 +442,7 @@ export function Timeline() {
               <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: lines.join(','), backgroundSize: sizes.join(',') }} />
 
               {rows.map((t) => (
-                <div key={t.id} className="relative border-t border-white/60" style={{ height: ROW_H }}>
+                <div key={t.id} data-ctx={`task:${t.id}`} className="relative border-t border-white/60" style={{ height: ROW_H }}>
                   <Bar task={t} winStart={winStart} dayW={dayW} legend={legend} preview={preview} onPreview={setPreview} />
                 </div>
               ))}

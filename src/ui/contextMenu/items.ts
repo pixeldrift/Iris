@@ -1,0 +1,157 @@
+import { addDays, today } from '../../core/dates'
+import { pathLabel } from '../../core/folders'
+import { repeatOf, isDoneNow } from '../../core/recurrence'
+import { SIZES } from '../../core/size'
+import { useStore } from '../../state/store'
+import { accountsConfigured } from '../../sync/auth'
+import { useConnect } from '../../sync/connect'
+import { deleteGroup } from '../../sync/share'
+import { askConfirm } from '../dialogs'
+import { askName } from '../NameDialog'
+import { openCompose } from '../NewTask'
+import { openInvite } from '../ConnectDialogs'
+import { openPerson } from '../PeopleDialogs'
+import { openShareDialog } from '../ShareDialog'
+import { confirmDeleteFolder } from '../sidebar/confirmDelete'
+import type { MenuItem } from './ContextMenu'
+import type { CtxTarget } from './targets'
+
+const st = () => useStore.getState()
+
+/** The tomorrow-morning time reminders offer elsewhere: 9:00 the next day. */
+const tomorrowAt9 = () => {
+  const d = new Date()
+  d.setDate(d.getDate() + 1)
+  d.setHours(9, 0, 0, 0)
+  return d.getTime()
+}
+
+function taskMenu(id: string): MenuItem[] {
+  const s = st()
+  const t = s.tasks.find((x) => x.id === id)
+  if (!t) return []
+  const done = isDoneNow(t)
+  const repeats = !!repeatOf(t)
+  const now = today()
+  const day = (label: string, iso: string | null): MenuItem => ({ label, run: () => s.setDay(id, iso), checked: t.day === iso })
+  const groups = s.folders.filter((f) => !t.folderIds.includes(f.id)).map((f) => ({ f, label: pathLabel(s.folders, f.id) })).sort((a, b) => a.label.localeCompare(b.label))
+  const people = s.people.filter((p) => !p.isMe && !t.personIds.includes(p.id))
+  return [
+    { label: 'Open', run: () => s.select(id) },
+    { label: repeats ? (done ? 'Untick today' : 'Tick off today') : done ? 'Mark not done' : 'Mark done', run: () => s.toggleDone(id) },
+    { label: 'Duplicate', run: () => { const c = s.duplicateTask(id); if (c) s.showToast(`Copied as “${st().tasks.find((x) => x.id === c)?.title}”.`) } },
+    'sep',
+    {
+      label: 'Remind me',
+      sub: [
+        { label: 'In 10 minutes', run: () => s.setReminder(id, Date.now() + 10 * 60_000) },
+        { label: 'In an hour', run: () => s.setReminder(id, Date.now() + 60 * 60_000) },
+        { label: 'Tomorrow morning', run: () => s.setReminder(id, tomorrowAt9()) },
+        ...(t.remindAt ? [{ label: 'No reminder', run: () => s.setReminder(id, null) } as MenuItem] : []),
+      ],
+    },
+    { label: 'Plan for', sub: [day('Today', now), day('Tomorrow', addDays(now, 1)), day('No day', null)] },
+    { label: 'Size', sub: [...SIZES.map((z) => ({ label: z.label, checked: t.size === z.id, run: () => s.updateTask(id, { size: z.id }) })), { label: 'Not said', checked: !t.size, run: () => s.updateTask(id, { size: null }) }] },
+    ...(groups.length ? [{ label: 'Move to group', sub: groups.map(({ f, label }) => ({ label, run: () => (t.folderIds.length === 1 ? s.moveMembership(id, t.folderIds[0], f.id) : s.addToFolder(id, f.id)) })) } as MenuItem] : []),
+    ...(people.length ? [{ label: 'Add a person', sub: people.slice(0, 40).map((p) => ({ label: p.name, run: () => s.addPerson(id, p.id) })) } as MenuItem] : []),
+    'sep',
+    {
+      label: 'Delete',
+      danger: true,
+      run: async () => {
+        if (await askConfirm({ title: 'Delete this item?', message: `“${t.title || 'Untitled'}” will be deleted.`, confirmLabel: 'Delete', cancelLabel: 'Keep', danger: true })) s.deleteTask(id)
+      },
+    },
+  ]
+}
+
+function folderMenu(id: string): MenuItem[] {
+  const s = st()
+  const f = s.folders.find((x) => x.id === id)
+  if (!f) return []
+  return [
+    { label: 'Show only this group', run: () => s.setScope({ type: 'folder', id }) },
+    { label: 'Add a task here', run: () => openCompose(null, { folderIds: [id] }) },
+    {
+      label: 'New subgroup',
+      run: async () => {
+        const name = await askName(`New subgroup in “${f.name}”`, 'Name', 'Create')
+        if (name) st().addFolder(name, id)
+      },
+    },
+    {
+      label: 'Rename',
+      run: async () => {
+        const name = await askName(`Rename “${f.name}”`, 'New name', 'Rename')
+        if (name) st().renameFolder(id, name)
+      },
+    },
+    ...(accountsConfigured ? [{ label: f.workspaceId ? 'Sharing' : 'Share', run: () => openShareDialog(id) } as MenuItem] : []),
+    'sep',
+    {
+      label: 'Delete',
+      danger: true,
+      run: async () => {
+        const choices = await confirmDeleteFolder(f, st().folders)
+        if (choices) void deleteGroup(f, choices)
+      },
+    },
+  ]
+}
+
+function personMenu(id: string): MenuItem[] {
+  const s = st()
+  const p = s.people.find((x) => x.id === id)
+  if (!p) return []
+  const mail = p.email.trim()
+  const canInvite = useConnect.getState().loaded && !p.isMe && !p.link && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)
+  return [
+    { label: 'Open', run: () => openPerson({ id }) },
+    { label: 'Edit', run: () => openPerson({ id, edit: true }) },
+    { label: p.favorite ? 'Remove from favorites' : 'Add to favorites', run: () => s.togglePersonFavorite(id) },
+    { label: 'Show their tasks', run: () => s.setScope({ type: 'person', id }) },
+    { label: 'Add a task for them', run: () => openCompose(null, { personIds: [id] }) },
+    ...(canInvite ? [{ label: 'Invite to connect', run: () => openInvite(p) } as MenuItem] : []),
+    ...(p.isMe
+      ? []
+      : ([
+          'sep',
+          {
+            label: 'Delete',
+            danger: true,
+            run: async () => {
+              if (await askConfirm({ title: 'Delete this contact?', message: `“${p.name}” will be removed from your address book.`, confirmLabel: 'Delete', cancelLabel: 'Keep', danger: true })) st().deletePerson(id)
+            },
+          },
+        ] as MenuItem[])),
+  ]
+}
+
+function dayMenu(date: string): MenuItem[] {
+  const s = st()
+  return [
+    { label: 'New task on this day', run: () => openCompose(null, null, (id) => st().setDay(id, date)) },
+    { label: 'New event on this day', run: () => openCompose(null, { kind: 'event' }, (id) => st().setDay(id, date)) },
+    { label: 'Show this day', run: () => s.setScope({ type: 'day', date }) },
+  ]
+}
+
+function blankMenu(): MenuItem[] {
+  const s = st()
+  const filtered = s.scope.type !== 'all' || s.search.trim() !== ''
+  return [
+    { label: 'New task', run: () => openCompose() },
+    ...(filtered ? [{ label: 'Show everything', run: () => { s.setScope({ type: 'all' }); s.setSearch('') } } as MenuItem] : []),
+  ]
+}
+
+/** What a right-click offers on each kind of thing. */
+export function menuFor(t: CtxTarget): MenuItem[] {
+  switch (t.kind) {
+    case 'task': return taskMenu(t.id)
+    case 'folder': return folderMenu(t.id)
+    case 'person': return personMenu(t.id)
+    case 'day': return dayMenu(t.id)
+    case 'blank': return blankMenu()
+  }
+}

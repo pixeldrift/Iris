@@ -196,7 +196,7 @@ export function AddressBook() {
             {list.map((p) => {
               const n = open.get(p.id) ?? 0
               return (
-                <div key={p.id} className="group flex items-center gap-3 rounded-2xl px-2 py-1.5 transition hover:bg-white/50">
+                <div key={p.id} data-ctx={`person:${p.id}`} className="group flex items-center gap-3 rounded-2xl px-2 py-1.5 transition hover:bg-white/50">
                   <button onClick={() => openPerson({ id: p.id })} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                     <Avatar person={p} size={36} />
                     <span className="min-w-0">

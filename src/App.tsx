@@ -9,6 +9,7 @@ import { NameDialogHost } from './ui/NameDialog'
 import { FeedbackHost } from './ui/FeedbackDialog'
 import { PasswordHost } from './ui/PasswordDialog'
 import { DialogHost } from './ui/dialogs'
+import { ContextMenuHost } from './ui/contextMenu/ContextMenu'
 import { DragLayer } from './ui/dnd'
 import { ContactPromptHost, PersonDialog } from './ui/PeopleDialogs'
 import { AccountHost } from './ui/Account'
@@ -165,7 +166,7 @@ export default function App() {
       <main className={`relative z-10 flex min-w-0 flex-1 flex-col transition-[padding] duration-300 ${land ? 'pl-0' : 'pl-[var(--sliver)] md:pl-0'} ${hasDetail && !land ? 'md:pr-[25.5rem]' : ''}`}>
         <TopBar onNew={() => openCompose()} />
         <OverdueBar />
-        <div className="relative min-h-0 flex-1 px-3 pb-3 md:px-4 md:pb-4" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))', ...(land ? { paddingTop: '0.75rem', paddingRight: 'calc(var(--rail) + 0.25rem)' } : {}) }}>
+        <div data-ctx-blank className="relative min-h-0 flex-1 px-3 pb-3 md:px-4 md:pb-4" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))', ...(land ? { paddingTop: '0.75rem', paddingRight: 'calc(var(--rail) + 0.25rem)' } : {}) }}>
           <View />
         </div>
       </main>
@@ -181,6 +182,7 @@ export default function App() {
       <SettingsDialog />
       <DangerHost />
       <DialogHost />
+      <ContextMenuHost />
       <NameDialogHost />
       <FeedbackHost />
       <PasswordHost />

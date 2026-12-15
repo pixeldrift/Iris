@@ -31,6 +31,7 @@ function Chip({ task, deadline = false, loggedOn, rich = false }: { task: Task; 
   return (
     <div
       ref={el}
+      data-ctx={`task:${task.id}`}
       data-lift-id={deadline ? undefined : `task:${task.id}`}
       onPointerDown={(e) => {
         e.stopPropagation()
@@ -70,6 +71,7 @@ function ItemRow({ task, deadline = false, loggedOn, onOpen, drag = false }: { t
   return (
     <div
       ref={el}
+      data-ctx={`task:${task.id}`}
       data-lift-id={deadline || !drag ? undefined : `task:${task.id}`}
       onPointerDown={(e) => {
         e.stopPropagation()

@@ -40,6 +40,7 @@ export function GroupLabel({
   return (
     <div
       data-ui
+      data-ctx={group === 'folder' ? `folder:${l.key}` : undefined}
       onPointerDown={(e) => onDrag(e, l.key)}
       title={group === 'folder' ? 'Tap to show just this group (tap again to step back up); drag to move it, or onto another group to put it inside' : 'Drag to move this whole group'}
       style={{ color: l.hue === undefined ? 'var(--color-lilac-700)' : `${tint(l.hue, 50, 36)}` }}

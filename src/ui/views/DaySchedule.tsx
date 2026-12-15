@@ -81,6 +81,7 @@ function Block({ task, s, e, col, cols, date, preview, onPreview }: { task: Task
   return (
     <div
       data-event={task.id}
+      data-ctx={`task:${task.id}`}
       onPointerDown={begin('move')}
       onClick={(ev) => ev.stopPropagation()}
       style={{ top, height: height - 2, left: `calc(${(col / cols) * 100}% + 1px)`, width: `calc(${100 / cols}% - 3px)`, touchAction: 'pan-y', ...colorVars(hue, effectiveUrgency(task)) }}

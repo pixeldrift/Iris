@@ -1,0 +1,70 @@
+import { expect, test } from '@playwright/test'
+import { goto, open, taskNamed } from './helpers'
+
+test.describe('right-click menus', () => {
+  test.use({ viewport: { width: 1300, height: 900 } })
+  test.beforeEach(async ({ page }) => {
+    await open(page)
+    await goto(page, 'List')
+  })
+
+  test('a task: Duplicate and Mark done from its menu', async ({ page }) => {
+    await page.keyboard.press('n')
+    await page.keyboard.type('Sweep floor')
+    await page.keyboard.press('Enter')
+    await page.getByLabel('Task details').getByRole('button', { name: 'Ok' }).click()
+    const row = page.locator('[data-lift-id^="task:"]').filter({ hasText: 'Sweep floor' }).first()
+    await row.click({ button: 'right' })
+    const menu = page.getByRole('menu')
+    await expect(menu).toBeVisible()
+    await menu.getByRole('menuitem', { name: 'Duplicate' }).click()
+    await expect.poll(async () => (await taskNamed(page, 'Sweep floor 2'))?.id).toBeTruthy()
+    await expect(menu).toHaveCount(0)
+    await page.locator('[data-lift-id^="task:"]').filter({ has: page.getByText('Sweep floor', { exact: true }) }).first().click({ button: 'right' })
+    await page.getByRole('menu').getByRole('menuitem', { name: 'Mark done' }).click()
+    await expect.poll(async () => (await taskNamed(page, 'Sweep floor'))?.status).toBe('done')
+  })
+
+  test('a submenu opens in place and Escape closes the menu', async ({ page }) => {
+    await page.locator('[data-lift-id^="task:"]').first().click({ button: 'right' })
+    const menu = page.getByRole('menu')
+    await menu.getByRole('menuitem', { name: 'Remind me' }).click()
+    await expect(menu.getByRole('menuitem', { name: 'In an hour' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+  })
+
+  test('a group in the sidebar offers its own actions', async ({ page }) => {
+    await page.locator('[data-folder-row]').first().click({ button: 'right' })
+    const menu = page.getByRole('menu')
+    for (const n of ['Show only this group', 'Add a task here', 'New subgroup', 'Rename', 'Delete']) await expect(menu.getByRole('menuitem', { name: n })).toBeVisible()
+  })
+
+  test('empty space offers New task, and a text box keeps the browser menu', async ({ page }) => {
+    await page.locator('main [data-ctx-blank]').click({ button: 'right', position: { x: 4, y: 4 } })
+    await expect(page.getByRole('menu').getByRole('menuitem', { name: 'New task' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
+    await page.getByRole('textbox', { name: 'Search', exact: true }).click({ button: 'right' })
+    await expect(page.getByRole('menu')).toHaveCount(0)
+  })
+
+  for (const view of ['Pond', 'Priority', 'Gravity', 'Progress', 'Calendar', 'Timeline']) {
+    test(`a task in ${view} has the task menu`, async ({ page }) => {
+      await goto(page, view)
+      await page.waitForTimeout(600)
+      await page.locator('[data-ctx^="task:"], [data-task-id], [data-lift-id^="task:"]').first().click({ button: 'right', force: true })
+      await expect(page.getByRole('menu').getByRole('menuitem', { name: 'Duplicate' })).toBeVisible()
+    })
+  }
+
+  test('a person in the address book and a day in the calendar', async ({ page }) => {
+    await goto(page, 'Address book')
+    await page.locator('[data-ctx^="person:"]').first().click({ button: 'right' })
+    await expect(page.getByRole('menu').getByRole('menuitem', { name: 'Add a task for them' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await goto(page, 'Calendar')
+    await page.locator('[data-drop^="day:"]').first().click({ button: 'right', position: { x: 4, y: 4 } })
+    await expect(page.getByRole('menu').getByRole('menuitem', { name: 'New task on this day' })).toBeVisible()
+  })
+})
