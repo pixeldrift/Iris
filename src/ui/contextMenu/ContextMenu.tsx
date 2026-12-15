@@ -11,6 +11,8 @@ export type MenuItem = {
   checked?: boolean
   /** A group of choices that opens in place under the item. */
   sub?: MenuItem[]
+  /** Or anything else that opens in place (a grid of colours); it gets a way to close the menu. */
+  panel?: (close: () => void) => React.ReactNode
 } | 'sep'
 
 const useMenu = create<{ at: { x: number; y: number } | null; items: MenuItem[] }>(() => ({ at: null, items: [] }))
@@ -94,7 +96,7 @@ function Menu({ at, items }: { at: { x: number; y: number }; items: MenuItem[] }
       role="menuitem"
       type="button"
       onClick={() => {
-        if (it.sub) return setOpen((o) => (o === it.label ? null : it.label))
+        if (it.sub || it.panel) return setOpen((o) => (o === it.label ? null : it.label))
         closeContextMenu()
         it.run?.()
       }}
@@ -102,7 +104,7 @@ function Menu({ at, items }: { at: { x: number; y: number }; items: MenuItem[] }
     >
       <span className="flex-1">{it.label}</span>
       {it.checked && <span aria-hidden>✓</span>}
-      {it.sub && <span aria-hidden className="text-ink-faint">{open === it.label ? '▾' : '▸'}</span>}
+      {(it.sub || it.panel) && <span aria-hidden className="text-ink-faint">{open === it.label ? '▾' : '▸'}</span>}
     </button>
   )
   return createPortal(
@@ -122,6 +124,7 @@ function Menu({ at, items }: { at: { x: number; y: number }; items: MenuItem[] }
           <div key={it.label}>
             {item(it)}
             {it.sub && open === it.label && <div className="max-h-56 overflow-y-auto">{it.sub.map((s) => (s === 'sep' ? null : item(s, true)))}</div>}
+            {it.panel && open === it.label && <div className="px-2 pb-1.5 pt-0.5">{it.panel(closeContextMenu)}</div>}
           </div>
         ),
       )}

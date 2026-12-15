@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { goto, open, taskNamed } from './helpers'
+import { goto, open, saved, taskNamed } from './helpers'
 
 test.describe('right-click menus', () => {
   test.use({ viewport: { width: 1300, height: 900 } })
@@ -38,6 +38,19 @@ test.describe('right-click menus', () => {
     await page.locator('[data-folder-row]').first().click({ button: 'right' })
     const menu = page.getByRole('menu')
     for (const n of ['Show only this group', 'Add a task here', 'New subgroup', 'Rename', 'Delete']) await expect(menu.getByRole('menuitem', { name: n })).toBeVisible()
+  })
+
+  test('a group\'s Color and Flower open as grids in the menu and apply at once', async ({ page }) => {
+    const row = page.locator('[data-folder-row]').first()
+    const id = (await row.getAttribute('data-folder-row'))!
+    await row.click({ button: 'right' })
+    await page.getByRole('menu').getByRole('menuitem', { name: 'Color' }).click()
+    await page.getByRole('menu').getByRole('button', { name: 'Color 20', exact: true }).click()
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect.poll(async () => (await saved(page))!.folders.find((f) => f.id === id)?.hue).toBe(20)
+    await row.click({ button: 'right' })
+    await page.getByRole('menu').getByRole('menuitem', { name: 'Flower' }).click()
+    await expect(page.getByRole('menu').getByRole('listbox', { name: 'Flower' }).getByRole('option').first()).toBeVisible()
   })
 
   test('empty space offers New task, and a text box keeps the browser menu', async ({ page }) => {

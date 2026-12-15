@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react'
-import { GRAY, tint } from '../../core/color'
 import type { Folder } from '../../core/types'
 import { useStore } from '../../state/store'
 import { confirmDeleteFolder } from './confirmDelete'
 import { deleteGroup } from '../../sync/share'
-import { FLOWER_SHAPES, Flower } from '../Flower'
+import { FlowerGrid, SwatchGrid } from '../FlowerPicker'
 import { Popover } from '../Popover'
-import { IconCheck, IconPersonAdd, IconPlus, IconTrash } from '../icons'
+import { IconPersonAdd, IconPlus, IconTrash } from '../icons'
 import { openShareDialog } from '../ShareDialog'
 import { accountsConfigured } from '../../sync/auth'
 
 
-export const SWATCHES = [285, 320, 345, 20, 40, 90, 150, 175, 200, 230, 255, GRAY]
 
 /** Everything about one folder in one place: rename it, color it, delete it, add a subgroup. */
 export function FolderOptions({
@@ -94,42 +92,14 @@ export function FolderOptions({
       <div className="mt-3.5 grid grid-cols-2 gap-3">
         <div>
           <div className="text-xs font-medium text-ink-soft">Flower</div>
-          <div role="listbox" aria-label="Flower" className="mt-1.5 grid grid-cols-4 gap-0.5">
-            {FLOWER_SHAPES.map((x) => (
-              <button
-                key={x.id}
-                role="option"
-                aria-selected={folder.shape === x.id}
-                aria-label={x.label}
-                onClick={() => updateFolder(folder.id, { shape: x.id })}
-                className="grid h-8 place-items-center rounded-lg transition hover:bg-lilac-100/60"
-              >
-                <span className={`grid h-[1.4rem] w-[1.4rem] place-items-center rounded-full ${folder.shape === x.id ? 'ring-2 ring-lilac-500 ring-offset-1 ring-offset-white/80' : ''}`}>
-                  <Flower hue={folder.hue} shape={x.id} size={19} mono />
-                </span>
-              </button>
-            ))}
+          <div className="mt-1.5">
+            <FlowerGrid value={folder.shape} hue={folder.hue} onPick={(shape) => updateFolder(folder.id, { shape })} />
           </div>
         </div>
         <div>
           <div className="text-xs font-medium text-ink-soft">Color</div>
-          <div className="mt-1.5 grid grid-cols-4 gap-0.5">
-            {SWATCHES.map((h) => (
-              <button
-                key={h}
-                onClick={() => updateFolder(folder.id, { hue: h })}
-                aria-label={h === GRAY ? 'Color gray' : `Color ${h}`}
-                aria-pressed={folder.hue === h}
-                className="grid h-8 place-items-center rounded-lg transition hover:bg-lilac-100/60"
-              >
-                <span
-                  className={`grid h-[1.4rem] w-[1.4rem] place-items-center rounded-full ${folder.hue === h ? 'ring-2 ring-lilac-500 ring-offset-1 ring-offset-white/80' : ''}`}
-                  style={{ background: `${tint(h, 62, 78)}` }}
-                >
-                  {folder.hue === h && <IconCheck size={11} />}
-                </span>
-              </button>
-            ))}
+          <div className="mt-1.5">
+            <SwatchGrid value={folder.hue} onPick={(hue) => updateFolder(folder.id, { hue })} />
           </div>
         </div>
       </div>

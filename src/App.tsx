@@ -9,6 +9,7 @@ import { NameDialogHost } from './ui/NameDialog'
 import { FeedbackHost } from './ui/FeedbackDialog'
 import { PasswordHost } from './ui/PasswordDialog'
 import { DialogHost } from './ui/dialogs'
+import { PersonPickerHost } from './ui/PersonPicker'
 import { ContextMenuHost } from './ui/contextMenu/ContextMenu'
 import { DragLayer } from './ui/dnd'
 import { ContactPromptHost, PersonDialog } from './ui/PeopleDialogs'
@@ -183,6 +184,7 @@ export default function App() {
       <DangerHost />
       <DialogHost />
       <ContextMenuHost />
+      <PersonPickerHost />
       <NameDialogHost />
       <FeedbackHost />
       <PasswordHost />
