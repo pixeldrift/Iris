@@ -82,8 +82,8 @@ function taskMenu(id: string): MenuItem[] {
   const groups = s.folders.filter((f) => !t.folderIds.includes(f.id)).map((f) => ({ f, label: pathLabel(s.folders, f.id) })).sort((a, b) => a.label.localeCompare(b.label))
   const people = s.people.filter((p) => !p.isMe && !t.personIds.includes(p.id))
   return [
-    { label: 'Details', icon: <IconInfo size={15} />, run: () => s.select(id) },
     { label: repeats ? (done ? 'Ticked today' : 'Tick off today') : done ? 'Completed' : 'Complete task', checkbox: done, run: () => s.toggleDone(id) },
+    { label: 'Details', icon: <IconInfo size={15} />, run: () => s.select(id) },
     'sep',
     {
       label: 'Remind me',
