@@ -80,4 +80,14 @@ test.describe('right-click menus', () => {
     await page.locator('[data-drop^="day:"]').first().click({ button: 'right', position: { x: 4, y: 4 } })
     await expect(page.getByRole('menu').getByRole('menuitem', { name: 'New task on this day' })).toBeVisible()
   })
+
+  test('a sidebar person: the name shows their tasks, the picture opens their card', async ({ page }) => {
+    const row = page.locator('aside [data-lift-id^="person:"]').first()
+    const name = (await row.locator('span.truncate').first().textContent())!.trim()
+    await row.getByRole('button', { name: /’s card$/ }).click()
+    await expect(page.getByRole('dialog').filter({ hasText: name }).first()).toBeVisible()
+    await page.keyboard.press('Escape')
+    await row.locator('span.truncate').first().click()
+    await expect.poll(async () => (await saved(page))!.settings && (await page.evaluate(() => document.querySelector('aside [data-lift-id^="person:"]')?.className ?? ''))).toContain('bg-white/70')
+  })
 })

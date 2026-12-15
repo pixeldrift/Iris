@@ -8,7 +8,8 @@ import { openPerson } from '../PeopleDialogs'
 import { Tip } from '../Tip'
 import { IconHeart, IconPencil } from '../icons'
 
-import { Avatar, GripDots } from '../shared'
+import { GripDots } from '../shared'
+import { CardButton } from './CardButton'
 import { Count, Gap, rowBase } from './parts'
 import { hasPart, pickOnly } from '../../core/scope'
 import { useFilterPress } from './filterPress'
@@ -59,7 +60,7 @@ export function PersonRow({ person, count, ids, onOrder, onNudge }: { person: Pe
         over ? 'scale-[1.02] bg-lilac-200/80 ring-2 ring-lilac-400/60' : active ? 'ring-1 ring-lilac-300/50' : ''
       }`}
     >
-      <Avatar person={person} size={18} className={live === null ? '' : live ? 'ring-1 ring-lilac-500' : 'opacity-60 ring-1 ring-ink-faint/60'} />
+      <CardButton person={person} className={live === null ? '' : live ? 'ring-1 ring-lilac-500' : 'opacity-60 ring-1 ring-ink-faint/60'} />
       <span className="truncate">{person.name}</span>
       <Count n={count} />
       <span aria-hidden className="w-6 shrink-0" />

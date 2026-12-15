@@ -4,7 +4,7 @@ import { sidebarGroups } from '../../core/people'
 import { useStore } from '../../state/store'
 import { useDropTarget } from '../dnd'
 import { IconBook, IconHeart } from '../icons'
-import { Avatar } from '../shared'
+import { CardButton } from './CardButton'
 import { Tip } from '../Tip'
 import { Count, Collapse, Disclosure, rowBase } from './parts'
 import { useFilterPress } from './filterPress'
@@ -34,7 +34,7 @@ function ContactRow({ person, count }: { person: Person; count: number }) {
       onClick={(e) => !press.click(e) && setScope(pickOnly(scope, part))}
       className={`${rowBase} cursor-pointer ${on ? 'bg-white/70 font-medium text-lilac-700' : 'hover:bg-white/45'} ${over ? 'scale-[1.02] bg-lilac-200/80 ring-2 ring-lilac-400/60' : active ? 'ring-1 ring-lilac-300/50' : ''}`}
     >
-      <Avatar person={person} size={18} />
+      <CardButton person={person} />
       <span className="truncate">{person.name}</span>
       {others > 0 && (
         <span title={`Also in ${(person.categories ?? []).filter((c) => c !== (person.primaryCategory ?? person.categories?.[0])).join(', ')}`} className="shrink-0 rounded-full bg-lilac-100/80 px-1.5 text-[0.65rem] text-lilac-700">
