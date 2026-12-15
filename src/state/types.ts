@@ -143,6 +143,8 @@ export interface UiSlice {
 export interface TasksSlice {
   tasks: Task[]
   addTask: (p: Partial<Task> & { title: string }) => string
+  /** A copy of a task with "2" (then 3...) after its name, ticks and counts cleared; returns the copy's id. */
+  duplicateTask: (id: string) => string | null
   updateTask: (id: string, patch: Partial<Task>) => void
   deleteTask: (id: string) => void
   toggleDone: (id: string) => void

@@ -24,7 +24,7 @@ import { askConfirm } from './dialogs'
 import { NumberField } from './NumberPad'
 import * as sound from '../audio/engine'
 import { progressOf } from '../core/progress'
-import { IconCalendar, IconChart, IconImage, IconCheck, IconChevron, IconClose, IconPencil, IconPin, IconPlus, IconPriority, IconRepeat, IconNote, IconTrash } from './icons'
+import { IconCalendar, IconChart, IconImage, IconCheck, IconChevron, IconClose, IconPencil, IconPin, IconPlus, IconPriority, IconRepeat, IconNote, IconTrash, IconCopy } from './icons'
 import { DoneButton, KindHint, KINDS, OpenPlace, STATUSES } from './shared'
 import { TagInput } from './TagInput'
 import { Tip } from './Tip'
@@ -434,6 +434,8 @@ export function TaskDetail() {
   const live = useStore((s) => s.tasks.find((t) => t.id === s.selectedId))
   const update = useStore((s) => s.updateTask)
   const del = useStore((s) => s.deleteTask)
+  const duplicate = useStore((s) => s.duplicateTask)
+  const showToast = useStore((s) => s.showToast)
   const select = useStore((s) => s.select)
   const checkContact = useStore((s) => s.checkContact)
   const titleRef = useRef<HTMLInputElement>(null)
@@ -547,6 +549,18 @@ export function TaskDetail() {
               className="flex items-center gap-1.5 rounded-full px-2 py-1 text-xs text-ink-faint transition hover:text-danger-deep"
             >
               <IconTrash size={14} /> Delete
+            </button>
+            <button
+              onClick={() => {
+                const id = duplicate(task.id)
+                if (id) {
+                  select(id)
+                  showToast(`Copied as “${useStore.getState().tasks.find((x) => x.id === id)?.title}”.`)
+                }
+              }}
+              className="flex items-center gap-1.5 rounded-full px-2 py-1 text-xs text-ink-faint transition hover:text-lilac-700"
+            >
+              <IconCopy size={14} /> Duplicate
             </button>
             <span key={savedTick} className={`ml-auto flex items-center gap-1 text-xs text-lilac-600 ${savedTick ? 'saved-blink' : ''}`} aria-live="polite">
               <IconCheck size={13} /> Saved automatically

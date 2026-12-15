@@ -1,3 +1,4 @@
+import { copyTitle, freshCopy } from '../../core/duplicate'
 import { rollLists } from '../../core/repeatReset'
 import { addDays, fromISO, today } from '../../core/dates'
 import { achievementEvent } from '../../achievements/events'
@@ -68,6 +69,13 @@ export const createTasksSlice = (set: SetState, get: GetState): TasksSlice => ({
         set((s) => ({ tasks: [...s.tasks, task] }))
         if (!task.draft) get().checkContact(id)
         return id
+      },
+      duplicateTask: (id) => {
+        const t = get().tasks.find((x) => x.id === id)
+        if (!t) return null
+        const copy: Task = { ...t, ...freshCopy(t), id: uid(), title: copyTitle(t.title, get().tasks), x: Math.min(0.95, t.x + 0.04), y: Math.min(0.95, t.y + 0.04) }
+        set((s) => ({ tasks: [...s.tasks, copy] }))
+        return copy.id
       },
       updateTask: (id, patch) =>
         set((s) => ({

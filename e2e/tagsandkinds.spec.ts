@@ -119,3 +119,19 @@ test('an empty, focused tag box offers the groups used most, the most used right
   await expect.poll(async () => (await taskNamed(page, 'Plan the term'))?.folderIds.length).toBe(before + 1)
   await expect(list).toHaveCount(0)
 })
+
+test.describe('duplicating a task', () => {
+  test('Duplicate in the details makes a copy named "… 2", then "… 3"', async ({ page }) => {
+    await open(page)
+    await goto(page, 'List')
+    await page.keyboard.press('n')
+    await page.keyboard.type('Sweep floor')
+    await page.keyboard.press('Enter')
+    const dialog = page.getByLabel('Task details')
+    await dialog.getByRole('button', { name: 'Duplicate' }).click()
+    await expect.poll(async () => (await taskNamed(page, 'Sweep floor 2'))?.id).toBeTruthy()
+    await page.getByLabel('Task details').getByRole('button', { name: 'Duplicate' }).click()
+    await expect.poll(async () => (await taskNamed(page, 'Sweep floor 3'))?.id).toBeTruthy()
+    expect((await taskNamed(page, 'Sweep floor'))?.id).toBeTruthy()
+  })
+})
