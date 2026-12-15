@@ -16,7 +16,7 @@ import { askPerson } from '../PersonPicker'
 import { FlowerGrid, SwatchGrid } from '../FlowerPicker'
 import { Flower } from '../Flower'
 import { Avatar } from '../shared'
-import { IconAll, IconBell, IconCalendar, IconCalendarPlus, IconChevron, IconCopy, IconFolder, IconFolderPlus, IconFunnel, IconHeart, IconInfo, IconLink, IconList, IconPencil, IconPerson, IconPersonAdd, IconPersonCheck, IconPlus, IconSize, IconTrash } from '../icons'
+import { IconAll, IconBell, IconCalendar, IconCalendarPlus, IconCopy, IconFolder, IconFolderPlus, IconFunnel, IconHeart, IconInfo, IconLink, IconList, IconPencil, IconPerson, IconPersonAdd, IconPersonCheck, IconPlus, IconSize, IconTrash } from '../icons'
 import { openShareDialog } from '../ShareDialog'
 import { confirmDeleteFolder } from '../sidebar/confirmDelete'
 import type { Person, Task } from '../../core/types'
@@ -82,9 +82,8 @@ function taskMenu(id: string): MenuItem[] {
   const groups = s.folders.filter((f) => !t.folderIds.includes(f.id)).map((f) => ({ f, label: pathLabel(s.folders, f.id) })).sort((a, b) => a.label.localeCompare(b.label))
   const people = s.people.filter((p) => !p.isMe && !t.personIds.includes(p.id))
   return [
-    { label: 'Open', icon: <IconChevron size={15} />, run: () => s.select(id) },
+    { label: 'Details', icon: <IconInfo size={15} />, run: () => s.select(id) },
     { label: repeats ? (done ? 'Ticked today' : 'Tick off today') : done ? 'Completed' : 'Complete task', checkbox: done, run: () => s.toggleDone(id) },
-    { label: 'Duplicate', icon: <IconCopy size={15} />, run: () => { const c = s.duplicateTask(id); if (c) s.showToast(`Copied as “${st().tasks.find((x) => x.id === c)?.title}”.`) } },
     'sep',
     {
       label: 'Remind me',
@@ -101,6 +100,7 @@ function taskMenu(id: string): MenuItem[] {
     ...(groups.length ? [{ label: 'Move to group', icon: <IconFolder size={15} />, sub: groups.map(({ f, label }) => ({ label, run: () => (t.folderIds.length === 1 ? s.moveMembership(id, t.folderIds[0], f.id) : s.addToFolder(id, f.id)) })) } as MenuItem] : []),
     ...(accountsConfigured ? [sharePicker(t, 'share'), sharePicker(t, 'assign')] : []),
     ...(people.length ? [{ label: 'Add a person', icon: <IconPerson size={15} />, sub: people.slice(0, 40).map((p) => ({ label: p.name, run: () => s.addPerson(id, p.id) })) } as MenuItem] : []),
+    { label: 'Duplicate', icon: <IconCopy size={15} />, run: () => { const c = s.duplicateTask(id); if (c) s.showToast(`Copied as “${st().tasks.find((x) => x.id === c)?.title}”.`) } },
     'sep',
     {
       label: 'Delete',
