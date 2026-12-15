@@ -9,7 +9,7 @@ import { Tip } from '../Tip'
 import { IconHeart, IconPencil } from '../icons'
 
 import { GripDots } from '../shared'
-import { CardButton } from './CardButton'
+import { CardButton, InfoButton } from './CardButton'
 import { Count, Gap, rowBase } from './parts'
 import { hasPart, pickOnly } from '../../core/scope'
 import { useFilterPress } from './filterPress'
@@ -63,7 +63,7 @@ export function PersonRow({ person, count, ids, onOrder, onNudge }: { person: Pe
       <CardButton person={person} className={live === null ? '' : live ? 'ring-1 ring-lilac-500' : 'opacity-60 ring-1 ring-ink-faint/60'} />
       <span className="truncate">{person.name}</span>
       <Count n={count} />
-      <span aria-hidden className="w-6 shrink-0" />
+      <InfoButton person={person} />
       {onNudge ? (
         <button
           type="button"

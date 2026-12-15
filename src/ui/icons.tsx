@@ -222,6 +222,14 @@ export const IconChat = (p: P) => (
   </Svg>
 )
 /** Two sheets, one behind the other: copy. */
+/** A circle with an "i": details (a person's card). */
+export const IconInfo = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5.5" />
+    <circle cx="12" cy="7.6" r="0.6" fill="currentColor" />
+  </Svg>
+)
 export const IconCopy = (p: P) => (
   <Svg {...p}>
     <rect x="8.5" y="8.5" width="11" height="11" rx="2.5" />

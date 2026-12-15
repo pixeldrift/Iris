@@ -4,7 +4,7 @@ import { sidebarGroups } from '../../core/people'
 import { useStore } from '../../state/store'
 import { useDropTarget } from '../dnd'
 import { IconBook, IconHeart } from '../icons'
-import { CardButton } from './CardButton'
+import { CardButton, InfoButton } from './CardButton'
 import { Tip } from '../Tip'
 import { Count, Collapse, Disclosure, rowBase } from './parts'
 import { useFilterPress } from './filterPress'
@@ -42,7 +42,7 @@ function ContactRow({ person, count }: { person: Person; count: number }) {
         </span>
       )}
       <Count n={count} />
-      <span aria-hidden className="w-6 shrink-0" />
+      <InfoButton person={person} />
       <span className="flex w-5 shrink-0 justify-center">
         <Tip label={person.favorite ? 'Remove from favorites' : 'Add to favorites'}>
           <button
