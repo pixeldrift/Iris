@@ -16,6 +16,8 @@ import { colorVars, useExtraHues } from '../taskColor'
 import { TitleFit } from '../TitleFit'
 import { useLeaveClass, useVisibleTasks } from '../useVisible'
 import { ZoomControl } from '../ZoomControl'
+import { BubbleShooter } from '../gravity/BubbleShooter'
+import { paletteOf } from '../../core/popgame'
 
 /**
  * Gravity: the tasks floating in layers by how big they are, like fluids of different density that do not mix. Big is at the top and quick at the
@@ -422,6 +424,14 @@ export function Gravity() {
     return `linear-gradient(to bottom, ${stops.join(', ')})`
   }, [plan])
 
+  // the game's colours: the commonest groups among the bubbles, topped up so there are always at least four
+  const [playing, setPlaying] = useState(false)
+  const gamePalette = useMemo(() => {
+    const out = paletteOf(visible.map(hueOf))
+    for (const h of [285, 200, 150, 40, 340, 10]) if (out.length < 4 && !out.includes(h)) out.push(h)
+    return out
+  }, [visible, hueOf])
+
   const fit = () => {
     setZoom(fitZoom(counts, dims.w, dims.h))
     scroller.current?.scrollTo({ top: 0, behavior: 'smooth' })
@@ -493,6 +503,12 @@ export function Gravity() {
               })}
           </div>
         </div>
+        <div data-ui className="absolute bottom-3 left-3 z-20">
+          <button type="button" onClick={() => setPlaying(true)} className="glass rounded-full !bg-white/90 px-3.5 py-1.5 text-xs font-medium text-lilac-700 shadow-sm transition hover:!bg-white">
+            Play
+          </button>
+        </div>
+        {playing && <BubbleShooter palette={gamePalette} onClose={() => setPlaying(false)} />}
         <div data-ui className="absolute bottom-3 right-3 z-20">
           <ZoomControl onZoom={zoomBy} onFit={fit} fitLabel="Fit all" />
         </div>

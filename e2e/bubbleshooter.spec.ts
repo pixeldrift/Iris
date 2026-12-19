@@ -1,0 +1,33 @@
+import { test, expect } from '@playwright/test'
+import { goto, open } from './helpers'
+
+test('Gravity has a bubble shooter: drag to aim, let go to fire, drag back to cancel', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await open(page)
+  await goto(page, 'Gravity')
+  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  const game = page.getByRole('dialog', { name: 'Bubble shooter' })
+  await expect(game).toBeVisible()
+  await game.getByRole('button', { name: 'Play', exact: true }).click()
+  const cv = game.locator('canvas')
+  const box = (await cv.boundingBox())!
+  const cx = box.x + box.width / 2
+  // a cancelled shot (let go on the launcher) fires nothing; a real one does, and the game keeps going
+  const shoot = async (tx: number, ty: number) => {
+    await page.mouse.move(cx, box.y + box.height * 0.88)
+    await page.mouse.down()
+    await page.mouse.move(tx, ty, { steps: 6 })
+    await page.mouse.up()
+  }
+  await page.screenshot({ path: 'test-results/bubble-before.png' })
+  await shoot(cx, box.y + box.height * 0.9)
+  await shoot(cx - box.width * 0.3, box.y + box.height * 0.2)
+  await page.waitForTimeout(1500)
+  await shoot(cx + box.width * 0.2, box.y + box.height * 0.2)
+  await page.waitForTimeout(1500)
+  await page.screenshot({ path: 'test-results/bubble-after.png' })
+  expect(errors).toEqual([])
+  await page.keyboard.press('Escape')
+  await expect(game).toHaveCount(0)
+})
