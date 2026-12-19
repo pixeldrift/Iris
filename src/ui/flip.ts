@@ -7,6 +7,9 @@ import { SPRING } from './lift'
  * Mark each item `data-flip="<id>"` (or `data-<attr>`). Positions are measured relative to `root`, so scrolling
  * never reads as movement, and nothing animates while a drag is previewing a gap.
  */
+/** Smallest move, in pixels, that glides. */
+const MIN_GLIDE = 4
+
 export function useFlip(root: React.RefObject<HTMLElement | null>, attr = 'flip') {
   const prev = useRef(new Map<string, { x: number; y: number }>())
 
@@ -44,19 +47,17 @@ export function useFlip(root: React.RefObject<HTMLElement | null>, attr = 'flip'
     const next = measure()
     const dragging = !!useDnd.getState().drag
     const landing = document.body.dataset.landing
-    // Only a real reorder (something came, went or changed place in the order) glides. Otherwise a row that is a pixel or two off because
-    // something above it settled (a chip, a line, a font) just stays where the layout put it, instead of sliding for half a second.
-    const order = (m: Map<string, { x: number; y: number }>) => [...m].sort((a, b) => a[1].y - b[1].y || a[1].x - b[1].x).map(([id]) => id).join('|')
-    const reordered = order(next) !== order(prev.current)
     host.querySelectorAll<HTMLElement>(`[data-${attr}]`).forEach((n) => {
       const id = n.getAttribute(`data-${attr}`)!
       const pos = next.get(id)!
       const before = prev.current.get(id)
       // the item being landed is animated by the lifted copy, not by this
-      if (!before || dragging || !reordered || (landing && n.dataset.liftId === landing)) return
+      if (!before || dragging || (landing && n.dataset.liftId === landing)) return
       const dx = before.x - pos.x
       const dy = before.y - pos.y
-      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+      // (a shift of a few pixels is the layout settling, a line or chip appearing a hair early or a fractional size rounding: it just takes its place, since a glide that
+      // small, with the spring's overshoot, reads as the row wobbling; anything that is really making room still slides)
+      if (Math.abs(dx) >= MIN_GLIDE || Math.abs(dy) >= MIN_GLIDE) {
         n.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], { duration: 440, easing: SPRING })
       }
     })

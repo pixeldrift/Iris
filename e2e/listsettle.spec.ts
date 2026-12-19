@@ -20,17 +20,23 @@ test.describe('the list holds still', () => {
         return orig.apply(this, a)
       }
     })
-    const row = page.locator('[data-flip]').nth(2)
-    const box = (await row.boundingBox())!
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-    await page.mouse.down() // (a mouse press lifts the row a little: it is drawn bigger than it is laid out)
-    // anything that re-draws the list: typing in the new-item box
-    await page.getByLabel('Add a task', { exact: true }).first().focus()
-    await page.keyboard.type('abc')
-    await page.waitForTimeout(600)
-    await page.mouse.move(5, 5) // (let go away from the row: no click)
-    await page.mouse.up()
-    await page.waitForTimeout(600)
+    // open a task's details (the list narrows to make room: rows legitimately slide), and let that finish
+    await page.locator('[data-lift-id^="task:"]').first().click()
+    const notes = page.getByLabel('Task details').locator('textarea').first()
+    await notes.waitFor()
+    await page.waitForTimeout(1500)
+    await page.evaluate(() => ((window as unknown as { __glides: number }).__glides = 0))
+    const nudge = (px: number) => page.locator('[data-lift-id^="task:"]').first().evaluate((el, v) => ((el as HTMLElement).style.marginTop = `${v}px`), px)
+    await notes.focus()
+    // the layout settles by a pixel or two (the rows below the first move down 2px): rows just take their place, no wobble
+    await nudge(2)
+    await page.keyboard.type('a') // saves to the task, which re-draws the list
+    await page.waitForTimeout(800)
     expect(await page.evaluate(() => (window as unknown as { __glides: number }).__glides)).toBe(0)
+    // but a real move (a line opening up) still slides the rows out of the way
+    await nudge(14)
+    await page.keyboard.type('b')
+    await page.waitForTimeout(800)
+    expect(await page.evaluate(() => (window as unknown as { __glides: number }).__glides)).toBeGreaterThan(3)
   })
 })
