@@ -1,3 +1,4 @@
+import { keep, readKept } from './keptText'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { TagSuggestions, type TagSuggestion } from './TagSuggest'
 import { tint } from '../core/color'
@@ -397,6 +398,7 @@ export function QuickAdd({
   below,
   listActions = false,
   suggest,
+  keepAs,
 }: {
   placeholder?: string
   /** What this box is for, for people using a screen reader and for the typing bar on a sideways phone (the placeholder is only a hint). */
@@ -412,8 +414,18 @@ export function QuickAdd({
   listActions?: boolean
   /** The groups and people a #tag or @name being typed could be (Tab takes the first). */
   suggest?: (text: string) => TagSuggestion[]
+  /** Keep what is typed on this device under this name until it is added, so an interruption does not lose it. */
+  keepAs?: string
 }) {
-  const [v, setV] = useState('')
+  const [v, setV] = useState(() => (keepAs ? readKept(keepAs) : ''))
+  useEffect(() => {
+    if (keepAs) keep(keepAs, v)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [v])
+  useEffect(() => {
+    if (v) onType?.(v) // a line that came back is read like one just typed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const hint = useExampleIndex(examples && !v)
   const ref = useRef<HTMLInputElement>(null)
   useEffect(() => {

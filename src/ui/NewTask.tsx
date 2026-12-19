@@ -1,3 +1,4 @@
+import { keep, readKept } from './keptText'
 import { useDialogKeys } from './dialogs'
 import { achievementEvent } from '../achievements/events'
 import { TagSuggestions } from './TagSuggest'
@@ -102,8 +103,8 @@ export function NewTask() {
   useEffect(() => {
     if (open) composeOpen()
   }, [open])
-  const [title, setTitle] = useState('')
-  const [kind, setKind] = useState<TaskKind | null>(null) // null = let what you type decide
+  const [title, setTitle] = useState(() => readKept('compose'))
+    const [kind, setKind] = useState<TaskKind | null>(null) // null = let what you type decide
   const [plain, setPlain] = useState(false) // "keep as typed": ignore dates, tags and repeats
   const mode = useStore((s) => s.settings.quickAdd)
   const [accepted, setAccepted] = useState(false) // in suggest-only mode: the person tapped "Use"
@@ -111,6 +112,7 @@ export function NewTask() {
   const [keepTitle, setKeepTitle] = useState(false) // "keep as typed": the title is left as typed, though what was understood still applies
   const [more, setMore] = useState(false) // the full details editor, opened in place
   const [draftId, setDraftId] = useState<string | null>(null)
+  useEffect(() => keep('compose', draftId ? '' : title), [title, draftId]) // (once it is a draft, the draft itself is what is kept)
   const draft = useStore((s) => (draftId ? s.tasks.find((t) => t.id === draftId) : undefined))
   const folders = useStore((s) => s.folders)
   const people = useStore((s) => s.people)
@@ -147,15 +149,21 @@ export function NewTask() {
       return null
     })
   }
+  const wasOpen = useRef(false)
   useEffect(() => {
+    const was = wasOpen.current
+    wasOpen.current = open
     if (open) {
-      setTitle('')
+      setTitle((t) => t || readKept('compose')) // an interrupted line comes back
       setKind(preset?.kind ?? null)
       setPlain(false)
       setMore(false)
       spot.current = at ?? { x: 0.2 + Math.random() * 0.6, y: 0.2 + Math.random() * 0.6 }
       ref.current?.focus()
-    } else dropDraft() // closed without placing it
+    } else {
+      if (was) setTitle('') // closed on purpose (added or thrown away): nothing is kept
+      dropDraft() // closed without placing it
+    }
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** What the quick line understood, as the fields of a new task (the same reading the list's quick-add box uses). */

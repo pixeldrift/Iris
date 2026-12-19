@@ -338,6 +338,7 @@ export function ListView() {
       <QuickAdd
         listActions
         examples
+        keepAs="list-line"
         suggest={(t) => (qaMode === 'off' ? [] : suggestTags(t, { folders, people }))}
         onAdd={quickAdd}
         onType={(t) => {

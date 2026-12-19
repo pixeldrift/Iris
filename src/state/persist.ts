@@ -8,6 +8,9 @@ import { SECTION_IDS } from './types'
 import type { Settings, State } from './types'
 import type { PersistOptions } from 'zustand/middleware'
 
+/** How many half-made items were rescued when the app loaded (the app says so once). */
+export let recovered = 0
+
 /** How the store is saved to the device, and how an older save is brought up to date when the app loads. */
 export const persistOptions: PersistOptions<State, Partial<State>> = {
   name: 'lilac-v1',
@@ -91,7 +94,13 @@ export const persistOptions: PersistOptions<State, Partial<State>> = {
     // the starting categories were singular once (Friend): they are plural now
     if (p.people) p.people = p.people.map(canonPerson)
     if (settings.categoryOrder.length) settings.categoryOrder = [...new Set(settings.categoryOrder.map(canonCategory))]
-    if (p.tasks) p.tasks = dropSampleCopies(p.tasks.filter((t) => !t.draft))
+    // a task left half-made when the page closed is kept if it has anything in it (a name, items, a picture): re-entering is worse than a stray bubble
+    if (p.tasks) {
+      const worth = (t: NonNullable<typeof p.tasks>[number]) => !!(t.title?.trim() || t.image || t.items?.length || t.notes?.trim())
+      const left = p.tasks.filter((t) => t.draft && worth(t))
+      recovered = left.length
+      p.tasks = dropSampleCopies(p.tasks.filter((t) => !t.draft || worth(t)).map((t) => (t.draft ? { ...t, draft: false, title: t.title?.trim() || 'Unfinished item' } : t)))
+    }
     return { ...current, ...p, settings, sidebar: { order, collapsed: saved?.collapsed ?? [] } }
   },
   onRehydrateStorage: () => (s) => {

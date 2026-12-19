@@ -1,3 +1,4 @@
+import { recovered } from './state/persist'
 import { lazy, Suspense, useEffect } from 'react'
 import { startAchievements } from './achievements/engine'
 import { redo, undo } from './state/history'
@@ -105,6 +106,9 @@ export default function App() {
 
   // A repeating task's checklist starts afresh when its week (or occurrence) rolls over, finished or not.
   const rollRepeats = useStore((s) => s.rollRepeats)
+  useEffect(() => {
+    if (recovered > 0) useStore.getState().showToast(recovered === 1 ? 'Recovered 1 unfinished item' : `Recovered ${recovered} unfinished items`)
+  }, [])
   useEffect(() => {
     rollRepeats()
     const iv = window.setInterval(rollRepeats, 60_000)
