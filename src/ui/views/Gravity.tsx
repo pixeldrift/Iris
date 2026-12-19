@@ -16,6 +16,8 @@ import { colorVars, useExtraHues } from '../taskColor'
 import { TitleFit } from '../TitleFit'
 import { useLeaveClass, useVisibleTasks } from '../useVisible'
 import { ZoomControl } from '../ZoomControl'
+import { IconPop } from '../icons'
+import { Tip } from '../Tip'
 import { BubbleShooter } from '../gravity/BubbleShooter'
 import { paletteOf } from '../../core/popgame'
 
@@ -503,10 +505,13 @@ export function Gravity() {
               })}
           </div>
         </div>
-        <div data-ui className="absolute bottom-3 left-3 z-20">
-          <button type="button" onClick={() => setPlaying(true)} className="glass rounded-full !bg-white/90 px-3.5 py-1.5 text-xs font-medium text-lilac-700 shadow-sm transition hover:!bg-white">
-            Play
-          </button>
+        {/* top right, where the Pond keeps its pop button: the bubble game */}
+        <div data-ui className="absolute right-3 top-3 z-10">
+          <Tip label="Bubble game">
+            <button onClick={() => setPlaying(true)} aria-label="Bubble game" className="glass-soft grid h-9 w-9 place-items-center rounded-full text-ink-soft transition hover:bg-white/80">
+              <IconPop size={19} />
+            </button>
+          </Tip>
         </div>
         {playing && <BubbleShooter palette={gamePalette} onClose={() => setPlaying(false)} />}
         <div data-ui className="absolute bottom-3 right-3 z-20">

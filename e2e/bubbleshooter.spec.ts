@@ -6,7 +6,7 @@ test('Gravity has a bubble shooter: drag to aim, let go to fire, drag back to ca
   page.on('pageerror', (e) => errors.push(e.message))
   await open(page)
   await goto(page, 'Gravity')
-  await page.getByRole('button', { name: 'Play', exact: true }).click()
+  await page.getByRole('button', { name: 'Bubble game' }).click()
   const game = page.getByRole('dialog', { name: 'Bubble shooter' })
   await expect(game).toBeVisible()
   await game.getByRole('button', { name: 'Play', exact: true }).click()

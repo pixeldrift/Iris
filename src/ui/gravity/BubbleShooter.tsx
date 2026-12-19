@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import * as sound from '../../audio/engine'
 import { satOf } from '../../core/color'
+import { colorVars } from '../taskColor'
+import * as sound from '../../audio/engine'
 import { addRow, centre, coloursOn, fly, isCleared, isLost, land, LOSE_ROW, makeGrid, MISSES_PER_ROW, points, ROW_H, WIDTH, type Flight, type Grid } from '../../core/bubbleshot'
 
 /** The play field in bubble radii: the ceiling at the top, the launcher below the lose line. */
@@ -19,12 +20,11 @@ const readBest = () => {
 }
 
 interface Fx {
+  id: number
   x: number
   y: number
   hue: number
-  age: number
   fall: boolean
-  vy: number
 }
 interface Shot {
   flight: Flight
@@ -49,12 +49,16 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(readBest)
   const [announce, setAnnounce] = useState('')
+  // what is drawn as real task bubbles (DOM, so they look exactly like the ones elsewhere): the grid, the launcher's two, and the pops and falls
+  const [geo, setGeo] = useState({ u: 1, ox: 0, oy: 0 })
+  const [view, setView] = useState({ grid: { rows: [], off: 0 } as Grid, cur: 0, next: 0, fx: [] as Fx[], flying: false })
+  const shotEl = useRef<HTMLDivElement>(null)
+  const fxId = useRef(0)
   const g = useRef({
     grid: { rows: [], off: 0 } as Grid,
     cur: 0,
     next: 0,
     shot: null as Shot | null,
-    fx: [] as Fx[],
     misses: 0,
     score: 0,
     level: 1,
@@ -66,6 +70,12 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     lost: false,
   }).current
   const colours = Math.max(3, Math.min(palette.length, 5))
+  const sync = (flying = !!g.shot) => setView((v) => ({ ...v, grid: g.grid, cur: g.cur, next: g.next, flying }))
+  const addFx = (list: Omit<Fx, 'id'>[]) => {
+    const made = list.map((f) => ({ ...f, id: ++fxId.current }))
+    setView((v) => ({ ...v, fx: [...v.fx, ...made] }))
+    window.setTimeout(() => setView((v) => ({ ...v, fx: v.fx.filter((f) => !made.some((m) => m.id === f.id)) })), 1300)
+  }
   const hueOf = (c: number) => palette[c % palette.length] ?? 285
 
   const pick = () => {
@@ -82,12 +92,13 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     g.grid = makeGrid(5, Math.min(colours, 3))
     g.score = 0
     g.misses = 0
-    g.fx = []
     g.shot = null
     g.lost = false
     g.cur = pick()
     g.next = pick()
     g.phase = 'play'
+    setView((v) => ({ ...v, fx: [] }))
+    sync(false)
     setScore(0)
     setPhase('play')
     setAnnounce('Game started')
@@ -116,20 +127,17 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     g.shot = { flight, colour: g.cur, d: 0, len: lens[lens.length - 1], lens }
     g.guide = null
     sound.blip(g.cur)
+    sync(true)
   }
 
   const settle = (s: Shot) => {
     const before = g.grid
     const { grid, popped, dropped } = land(before, s.flight.cell, s.colour)
     g.grid = grid
-    for (const c of popped) {
-      const p = centre(c.r, c.c, grid.off)
-      g.fx.push({ x: p.x, y: p.y, hue: hueOf(s.colour), age: 0, fall: false, vy: 0 })
-    }
-    for (const c of dropped) {
-      const p = centre(c.r, c.c, grid.off)
-      g.fx.push({ x: p.x, y: p.y, hue: hueOf(before.rows[c.r]?.[c.c] ?? s.colour), age: 0, fall: true, vy: -4 })
-    }
+    addFx([
+      ...popped.map((c) => ({ ...centre(c.r, c.c, grid.off), hue: hueOf(s.colour), fall: false })),
+      ...dropped.map((c) => ({ ...centre(c.r, c.c, grid.off), hue: hueOf(before.rows[c.r]?.[c.c] ?? s.colour), fall: true })),
+    ])
     if (popped.length) {
       g.score += points(popped.length, dropped.length)
       g.misses = 0
@@ -148,10 +156,14 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       setScore(g.score)
       setAnnounce('All cleared!')
     }
-    if (isLost(g.grid)) return end()
+    if (isLost(g.grid)) {
+      sync(false)
+      return end()
+    }
     const on = coloursOn(g.grid)
     g.cur = on.includes(g.next) ? g.next : pick()
     g.next = pick()
+    sync(false)
     aim(g.angle)
   }
 
@@ -180,99 +192,58 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       u = Math.min(w / WIDTH, h / HEIGHT)
       ox = (w - WIDTH * u) / 2
       oy = (h - HEIGHT * u) / 2
+      setGeo({ u, ox, oy })
     }
     size()
     const ro = new ResizeObserver(size)
     ro.observe(box)
 
-    const bubble = (x: number, y: number, hue: number, a = 1, scale = 1) => {
-      const r = u * 0.94 * scale
-      const px = ox + x * u
-      const py = oy + y * u
-      const sat = 70 * satOf(hue)
-      const grad = ctx.createRadialGradient(px - r * 0.35, py - r * 0.4, r * 0.1, px, py, r)
-      grad.addColorStop(0, `hsla(${hue} ${Math.max(10, sat - 20)}% 88% / ${a})`)
-      grad.addColorStop(0.55, `hsla(${hue} ${sat}% 68% / ${a})`)
-      grad.addColorStop(1, `hsla(${hue} ${sat}% 52% / ${a})`)
-      ctx.fillStyle = grad
-      ctx.beginPath()
-      ctx.arc(px, py, r, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.strokeStyle = `hsla(${hue} ${sat}% 40% / ${a * 0.55})`
-      ctx.lineWidth = Math.max(1, u * 0.1)
-      ctx.stroke()
-    }
-
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
-      // fire along the path
+      // fly along the path (the bubble itself is a real task bubble, moved here)
       const s = g.shot
+      const el = shotEl.current
       if (s) {
         s.d += SPEED * dt
         if (s.d >= s.len) {
           g.shot = null
+          if (el) el.style.opacity = '0'
           settle(s)
+        } else if (el) {
+          let i = 1
+          while (i < s.lens.length - 1 && s.lens[i] < s.d) i++
+          const a = s.flight.path[i - 1]
+          const b = s.flight.path[i]
+          const k = s.lens[i] === s.lens[i - 1] ? 1 : Math.min(1, Math.max(0, (s.d - s.lens[i - 1]) / (s.lens[i] - s.lens[i - 1])))
+          const x = a.x + (b.x - a.x) * k
+          const y = a.y + (b.y - a.y) * k
+          el.style.opacity = '1'
+          el.style.transform = `translate(${ox + (x - 1) * u}px, ${oy + (y - 1) * u}px)`
+          el.style.setProperty('--h', String(Math.max(0, hueOf(s.colour))))
+          el.style.setProperty('--s', String(satOf(hueOf(s.colour))))
         }
       }
-      for (const f of g.fx) {
-        f.age += dt
-        if (f.fall) {
-          f.vy += 60 * dt
-          f.y += f.vy * dt
-        }
-      }
-      g.fx = g.fx.filter((f) => (f.fall ? f.y < HEIGHT + 2 : f.age < 0.28))
-
+      // the guide and the lose line
       ctx.clearRect(0, 0, w, h)
-      // the lose line
       const lineY = 1 + (LOSE_ROW + 0.5) * ROW_H
-      ctx.strokeStyle = 'rgba(120,100,160,0.28)'
+      ctx.strokeStyle = 'rgba(120,100,160,0.2)'
       ctx.setLineDash([u * 0.5, u * 0.5])
       ctx.lineWidth = Math.max(1, u * 0.12)
       ctx.beginPath()
       ctx.moveTo(ox, oy + lineY * u)
       ctx.lineTo(ox + WIDTH * u, oy + lineY * u)
       ctx.stroke()
-      ctx.setLineDash([])
-      // the hanging bubbles
-      g.grid.rows.forEach((row, r) => row.forEach((v, c) => v !== null && bubble(centre(r, c, g.grid.off).x, centre(r, c, g.grid.off).y, hueOf(v))))
-      for (const f of g.fx) f.fall ? bubble(f.x, f.y, f.hue, 0.9) : bubble(f.x, f.y, f.hue, 1 - f.age / 0.28, 1 + f.age * 1.6)
-      // the guide
       if (g.phase === 'play' && g.guide && !g.shot) {
-        const pts = g.guide.path
-        ctx.strokeStyle = g.cancel ? 'rgba(120,100,160,0.18)' : 'rgba(110,80,170,0.55)'
-        ctx.lineWidth = Math.max(2, u * 0.22)
+        ctx.strokeStyle = g.cancel ? 'rgba(120,100,160,0.12)' : 'rgba(110,80,170,0.32)'
+        ctx.lineWidth = Math.max(2, u * 0.16)
         ctx.setLineDash([u * 0.1, u * 0.7])
         ctx.lineCap = 'round'
         ctx.beginPath()
-        pts.forEach((p, i) => (i ? ctx.lineTo(ox + p.x * u, oy + p.y * u) : ctx.moveTo(ox + p.x * u, oy + p.y * u)))
+        g.guide.path.forEach((p, i) => (i ? ctx.lineTo(ox + p.x * u, oy + p.y * u) : ctx.moveTo(ox + p.x * u, oy + p.y * u)))
         ctx.stroke()
-        ctx.setLineDash([])
       }
-      // the shot in flight
-      if (s) {
-        let i = 1
-        while (i < s.lens.length - 1 && s.lens[i] < s.d) i++
-        const a = s.flight.path[i - 1]
-        const b = s.flight.path[i]
-        const k = s.lens[i] === s.lens[i - 1] ? 1 : Math.min(1, Math.max(0, (s.d - s.lens[i - 1]) / (s.lens[i] - s.lens[i - 1])))
-        bubble(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, hueOf(s.colour))
-      }
-      // the launcher: the next bubble beside it, the current one on it, a little arrow showing the angle
-      if (g.phase === 'play') {
-        const lx = ox + LAUNCH.x * u
-        const ly = oy + LAUNCH.y * u
-        ctx.strokeStyle = 'rgba(110,80,170,0.6)'
-        ctx.lineWidth = u * 0.45
-        ctx.lineCap = 'round'
-        ctx.beginPath()
-        ctx.moveTo(lx, ly)
-        ctx.lineTo(lx + Math.cos(g.angle) * u * 2.6, ly - Math.sin(g.angle) * u * 2.6)
-        ctx.stroke()
-        if (!g.shot) bubble(LAUNCH.x, LAUNCH.y, hueOf(g.cur))
-        bubble(LAUNCH.x - 5, LAUNCH.y + 0.6, hueOf(g.next), 0.9, 0.62)
-      }
+      ctx.setLineDash([])
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
@@ -330,6 +301,18 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     return () => window.removeEventListener('keydown', key)
   }, [onClose]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // a bubble exactly like the task bubbles elsewhere (the same .pad look), `x`/`y` in radii
+  const dot = (key: string | number, x: number, y: number, hue: number, extra = '', scale = 1) => {
+    const d = geo.u * 2 * 0.96 * scale
+    return (
+      <div
+        key={key}
+        aria-hidden
+        className={`pad pointer-events-none absolute rounded-full ${extra}`}
+        style={{ ...colorVars(hue, 1), left: 0, top: 0, width: d, height: d, transform: `translate(${geo.ox + x * geo.u - d / 2}px, ${geo.oy + y * geo.u - d / 2}px)` }}
+      />
+    )
+  }
   const panel = 'glass pointer-events-auto rounded-2xl !bg-white/95'
   return (
     <div data-ui data-bubble-game role="dialog" aria-label="Bubble shooter" className="absolute inset-0 z-30 flex flex-col bg-white/70 backdrop-blur-md">
@@ -344,6 +327,13 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       </div>
       <div ref={wrap} className="relative min-h-0 flex-1">
         <canvas ref={canvas} className="absolute inset-0 h-full w-full touch-none" aria-label="Game board: drag to aim, let go to fire. Arrow keys turn, space fires." />
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          {view.grid.rows.flatMap((row, r) => row.map((v, c) => (v === null ? null : dot(`${r}:${c}:${view.grid.off}`, centre(r, c, view.grid.off).x, centre(r, c, view.grid.off).y, hueOf(v)))))}
+          {view.fx.map((f) => dot(f.id, f.x, f.y, f.hue, f.fall ? 'bubble-fall' : 'bubble-pop'))}
+          {phase === 'play' && !view.flying && dot('cur', LAUNCH.x, LAUNCH.y, hueOf(view.cur))}
+          {phase === 'play' && dot('next', LAUNCH.x - 5, LAUNCH.y + 0.6, hueOf(view.next), '', 0.62)}
+          <div ref={shotEl} aria-hidden className="pad absolute rounded-full" style={{ ...colorVars(285, 1), left: 0, top: 0, width: geo.u * 2 * 0.96, height: geo.u * 2 * 0.96, opacity: 0 }} />
+        </div>
         {phase !== 'play' && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center px-4">
             <div className={`${panel} flex w-fit max-w-[min(100%,22rem)] flex-col items-center gap-3 px-6 py-4 text-center`}>
