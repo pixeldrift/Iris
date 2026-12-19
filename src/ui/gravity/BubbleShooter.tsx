@@ -1,15 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { satOf } from '../../core/color'
-import { colorVars } from '../taskColor'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import * as sound from '../../audio/engine'
+import { satOf } from '../../core/color'
 import { addRow, centre, coloursOn, fly, isCleared, isLost, land, LOSE_ROW, makeGrid, MISSES_PER_ROW, points, ROW_H, WIDTH, type Flight, type Grid } from '../../core/bubbleshot'
+import { colorVars } from '../taskColor'
 
-/** The play field in bubble radii: the ceiling at the top, the launcher below the lose line. */
-const LAUNCH = { x: WIDTH / 2, y: 1 + (LOSE_ROW + 1) * ROW_H + 2.2 }
-const HEIGHT = LAUNCH.y + 2
+/** The play field in bubble radii: the ceiling at the top, the dividing line below the last row, the launcher under it. */
+const LINE_Y = 1 + (LOSE_ROW - 1) * ROW_H + 1.3
+const LAUNCH = { x: WIDTH / 2, y: LINE_Y + 2.6 }
+const NEXT = { x: WIDTH / 2 - 5, y: LAUNCH.y + 0.6 }
+const HEIGHT = LAUNCH.y + 2.4
 const MIN_ANGLE = (12 * Math.PI) / 180
 const SPEED = 55 // radii per second
 const BEST_KEY = 'lilac-bubble-best'
+const STAGGER = 45 // ms per radius from where the shot hit
 
 const readBest = () => {
   try {
@@ -18,64 +21,85 @@ const readBest = () => {
     return 0
   }
 }
+const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/** A bubble in a launcher slot: its id stays as it moves from "next" to "ready" so it can hop there. */
+interface Slot {
+  id: number
+  colour: number
+}
 interface Fx {
   id: number
   x: number
   y: number
   hue: number
-  fall: boolean
+  /** popped (swells and goes) or loosened (drifts up and away) */
+  float: boolean
+  delay: number
+  dx: number
+  dy: number
 }
 interface Shot {
   flight: Flight
   colour: number
-  /** distance flown, and the total */
   d: number
   len: number
   lens: number[]
+}
+interface View {
+  grid: Grid
+  /** how many rows have been added at the top: the key of a row is its index less this, so the rest keep their identity as they move down */
+  base: number
+  cur: Slot
+  next: Slot
+  flying: boolean
+  fx: Fx[]
+  /** the cell just landed in (it arrives by flying, so it does not grow in), and where, for the jiggle */
+  landed: string | null
+  impact: { id: number; x: number; y: number; strength: number } | null
 }
 
 const clampAngle = (a: number) => Math.min(Math.PI - MIN_ANGLE, Math.max(MIN_ANGLE, a))
 
 /**
  * Gravity's game: a bubble shooter. Drag anywhere to aim (a dotted guide shows the way, bounces included) and let go to fire;
- * drag back down onto the launcher and let go to cancel. Three or more of a colour pop, and what hangs from them falls.
- * Every few shots that pop nothing, the ceiling comes down a row. The colours are the commonest groups among the bubbles.
+ * drag back down onto the launcher and let go to cancel. Three or more of a colour pop (a ripple out from the hit), and what hangs
+ * from them drifts up and away. The rest of the cluster jiggles when hit. Every few shots that pop nothing, the ceiling comes down.
  */
 export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose: () => void }) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const field = useRef<HTMLDivElement>(null)
+  const shotEl = useRef<HTMLDivElement>(null)
   const [phase, setPhase] = useState<'idle' | 'play' | 'over'>('idle')
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(readBest)
   const [announce, setAnnounce] = useState('')
-  // what is drawn as real task bubbles (DOM, so they look exactly like the ones elsewhere): the grid, the launcher's two, and the pops and falls
+  const [banner, setBanner] = useState<{ text: string; key: number } | null>(null)
   const [geo, setGeo] = useState({ u: 1, ox: 0, oy: 0 })
-  const [view, setView] = useState({ grid: { rows: [], off: 0 } as Grid, cur: 0, next: 0, fx: [] as Fx[], flying: false })
-  const shotEl = useRef<HTMLDivElement>(null)
-  const fxId = useRef(0)
+  const serial = useRef(0)
+  const delays = useRef(new Map<string, number>())
+  const slot = (colour: number): Slot => ({ id: ++serial.current, colour })
+  const [view, setView] = useState<View>(() => ({ grid: { rows: [], off: 0 }, base: 0, cur: slot(0), next: slot(0), flying: false, fx: [], landed: null, impact: null }))
+  const timers = useRef<number[]>([])
+  const later = (fn: () => void, ms: number) => void timers.current.push(window.setTimeout(fn, ms))
+
   const g = useRef({
     grid: { rows: [], off: 0 } as Grid,
-    cur: 0,
-    next: 0,
+    base: 0,
+    cur: { id: 0, colour: 0 } as Slot,
+    next: { id: 0, colour: 0 } as Slot,
     shot: null as Shot | null,
     misses: 0,
     score: 0,
     level: 1,
-    phase: 'idle' as 'idle' | 'play' | 'over',
+    phase: 'idle' as 'idle' | 'play' | 'between' | 'over',
     angle: Math.PI / 2,
     aiming: false,
     guide: null as Flight | null,
     cancel: false,
-    lost: false,
   }).current
   const colours = Math.max(3, Math.min(palette.length, 5))
-  const sync = (flying = !!g.shot) => setView((v) => ({ ...v, grid: g.grid, cur: g.cur, next: g.next, flying }))
-  const addFx = (list: Omit<Fx, 'id'>[]) => {
-    const made = list.map((f) => ({ ...f, id: ++fxId.current }))
-    setView((v) => ({ ...v, fx: [...v.fx, ...made] }))
-    window.setTimeout(() => setView((v) => ({ ...v, fx: v.fx.filter((f) => !made.some((m) => m.id === f.id)) })), 1300)
-  }
   const hueOf = (c: number) => palette[c % palette.length] ?? 285
 
   const pick = () => {
@@ -86,19 +110,33 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     g.angle = clampAngle(a)
     g.guide = g.shot || g.phase !== 'play' ? null : fly(g.grid, LAUNCH.x, LAUNCH.y, g.angle)
   }
-
-  const start = useCallback(() => {
-    g.level = 1
-    g.grid = makeGrid(5, Math.min(colours, 3))
-    g.score = 0
+  const sync = (extra: Partial<View> = {}) => setView((v) => ({ ...v, grid: g.grid, base: g.base, cur: g.cur, next: g.next, flying: !!g.shot, ...extra }))
+  const addFx = (list: Omit<Fx, 'id'>[]) => {
+    const made = list.map((f) => ({ ...f, id: ++serial.current }))
+    setView((v) => ({ ...v, fx: [...v.fx, ...made] }))
+    later(() => setView((v) => ({ ...v, fx: v.fx.filter((f) => !made.some((m) => m.id === f.id)) })), 3400)
+  }
+  /** a board arriving: every bubble grows in with a little random stagger (the way the pop game's bubbles arrive) */
+  const fill = (rows: number, cols: number) => {
+    delays.current.clear()
+    g.grid = makeGrid(rows, cols)
+    g.base = 0
     g.misses = 0
     g.shot = null
-    g.lost = false
-    g.cur = pick()
-    g.next = pick()
+    g.cur = slot(pick())
+    g.next = slot(pick())
+    sync({ landed: null, impact: null })
+  }
+
+  const start = useCallback(() => {
+    timers.current.forEach(clearTimeout)
+    timers.current = []
+    g.level = 1
+    g.score = 0
     g.phase = 'play'
+    setBanner(null)
     setView((v) => ({ ...v, fx: [] }))
-    sync(false)
+    fill(5, Math.min(colours, 3))
     setScore(0)
     setPhase('play')
     setAnnounce('Game started')
@@ -124,48 +162,99 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     const flight = fly(g.grid, LAUNCH.x, LAUNCH.y, g.angle)
     const lens: number[] = [0]
     for (let i = 1; i < flight.path.length; i++) lens.push(lens[i - 1] + Math.hypot(flight.path[i].x - flight.path[i - 1].x, flight.path[i].y - flight.path[i - 1].y))
-    g.shot = { flight, colour: g.cur, d: 0, len: lens[lens.length - 1], lens }
+    g.shot = { flight, colour: g.cur.colour, d: 0, len: lens[lens.length - 1], lens }
     g.guide = null
-    sound.blip(g.cur)
-    sync(true)
+    sound.blip(g.cur.colour)
+    // the next bubble hops up to the ready place as a new one grows in to wait
+    g.cur = g.next
+    g.next = slot(pick())
+    sync()
   }
 
   const settle = (s: Shot) => {
     const before = g.grid
+    const baseBefore = g.base
     const { grid, popped, dropped } = land(before, s.flight.cell, s.colour)
     g.grid = grid
+    const hit = centre(s.flight.cell.r, s.flight.cell.c, grid.off)
+    const far = (c: { r: number; c: number }) => Math.hypot(centre(c.r, c.c, grid.off).x - hit.x, centre(c.r, c.c, grid.off).y - hit.y)
     addFx([
-      ...popped.map((c) => ({ ...centre(c.r, c.c, grid.off), hue: hueOf(s.colour), fall: false })),
-      ...dropped.map((c) => ({ ...centre(c.r, c.c, grid.off), hue: hueOf(before.rows[c.r]?.[c.c] ?? s.colour), fall: true })),
+      ...popped.map((c) => ({ ...centre(c.r, c.c, grid.off), hue: hueOf(s.colour), float: false, delay: far(c) * STAGGER, dx: 0, dy: 0 })),
+      ...dropped.map((c) => ({ ...centre(c.r, c.c, grid.off), hue: hueOf(before.rows[c.r]?.[c.c] ?? s.colour), float: true, delay: 250 + far(c) * STAGGER * 0.6 + Math.random() * 200, dx: (Math.random() - 0.5) * 3, dy: -(4 + Math.random() * 3) })),
     ])
     if (popped.length) {
       g.score += points(popped.length, dropped.length)
       g.misses = 0
-      sound.pop()
-      setAnnounce(`${popped.length} popped${dropped.length ? `, ${dropped.length} fell` : ''}`)
+      popped.slice(0, 6).forEach((c, i) => later(() => sound.pop(), far(c) * STAGGER + i * 20))
+      setAnnounce(`${popped.length} popped${dropped.length ? `, ${dropped.length} floated away` : ''}`)
     } else if (++g.misses >= MISSES_PER_ROW) {
       g.misses = 0
       g.grid = addRow(g.grid, Math.max(1, coloursOn(g.grid).length || 1))
+      g.base++
       setAnnounce('The ceiling came down')
     }
     setScore(g.score)
+    const landed = `${s.flight.cell.r - baseBefore}:${s.flight.cell.c}`
+    sync({ landed: popped.length ? null : landed, impact: { id: ++serial.current, x: hit.x, y: hit.y, strength: popped.length ? 0.55 : 1 } })
     if (isCleared(g.grid)) {
+      // a pause, the level's name, then the next board grows in
+      g.phase = 'between'
+      g.guide = null
       g.score += 500
       g.level++
-      g.grid = makeGrid(Math.min(4 + g.level, 7), Math.min(colours, 2 + g.level))
       setScore(g.score)
-      setAnnounce('All cleared!')
+      setAnnounce(`Level ${g.level}`)
+      later(() => setBanner({ text: `Level ${g.level}`, key: Date.now() }), 700)
+      later(() => {
+        fill(Math.min(4 + g.level, 8), Math.min(colours, 2 + g.level))
+        g.phase = 'play'
+        aim(g.angle)
+      }, 1700)
+      later(() => setBanner(null), 2700)
+      return
     }
-    if (isLost(g.grid)) {
-      sync(false)
-      return end()
-    }
+    if (isLost(g.grid)) return end()
     const on = coloursOn(g.grid)
-    g.cur = on.includes(g.next) ? g.next : pick()
-    g.next = pick()
-    sync(false)
+    if (!on.includes(g.cur.colour)) g.cur = { ...g.cur, colour: pick() }
+    if (!on.includes(g.next.colour)) g.next = { ...g.next, colour: pick() }
+    sync()
     aim(g.angle)
   }
+
+  // the cluster gives a little where it was hit: nearer bubbles move more, away from the impact, and spring back
+  useLayoutEffect(() => {
+    const hit = view.impact
+    const box = field.current
+    if (!hit || !box || calm()) return
+    box.querySelectorAll<HTMLElement>('[data-cell]').forEach((el) => {
+      const x = Number(el.dataset.x)
+      const y = Number(el.dataset.y)
+      const d = Math.hypot(x - hit.x, y - hit.y)
+      if (d > 11) return
+      const amp = (hit.strength * 0.7 * geo.u) / (1 + d * 0.5)
+      const ux = d < 0.01 ? 0 : (x - hit.x) / d
+      const uy = d < 0.01 ? 0 : (y - hit.y) / d
+      el.animate(
+        [
+          { translate: '0 0' },
+          { translate: `${ux * amp}px ${uy * amp}px`, offset: 0.25 },
+          { translate: `${-ux * amp * 0.45}px ${-uy * amp * 0.45}px`, offset: 0.55 },
+          { translate: `${ux * amp * 0.15}px ${uy * amp * 0.15}px`, offset: 0.8 },
+          { translate: '0 0' },
+        ],
+        { duration: 760, delay: d * 26, easing: 'ease-out' },
+      )
+    })
+  }, [view.impact?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the bubble that becomes the ready one hops into place
+  const hopped = useRef(0)
+  useLayoutEffect(() => {
+    if (!hopped.current) return void (hopped.current = view.cur.id)
+    if (hopped.current === view.cur.id || !view.flying || calm()) return
+    hopped.current = view.cur.id
+    field.current?.querySelector<HTMLElement>(`[data-bid="${view.cur.id}"]`)?.animate([{ translate: '0 0' }, { translate: `0 ${-geo.u * 1.6}px`, offset: 0.4 }, { translate: '0 0' }], { duration: 480, easing: 'ease-out' })
+  }, [view.cur.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // the game loop
   useEffect(() => {
@@ -201,7 +290,6 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
-      // fly along the path (the bubble itself is a real task bubble, moved here)
       const s = g.shot
       const el = shotEl.current
       if (s) {
@@ -224,15 +312,13 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
           el.style.setProperty('--s', String(satOf(hueOf(s.colour))))
         }
       }
-      // the guide and the lose line
       ctx.clearRect(0, 0, w, h)
-      const lineY = 1 + (LOSE_ROW + 0.5) * ROW_H
       ctx.strokeStyle = 'rgba(120,100,160,0.2)'
       ctx.setLineDash([u * 0.5, u * 0.5])
       ctx.lineWidth = Math.max(1, u * 0.12)
       ctx.beginPath()
-      ctx.moveTo(ox, oy + lineY * u)
-      ctx.lineTo(ox + WIDTH * u, oy + lineY * u)
+      ctx.moveTo(ox, oy + LINE_Y * u)
+      ctx.lineTo(ox + WIDTH * u, oy + LINE_Y * u)
       ctx.stroke()
       if (g.phase === 'play' && g.guide && !g.shot) {
         ctx.strokeStyle = g.cancel ? 'rgba(120,100,160,0.12)' : 'rgba(110,80,170,0.32)'
@@ -281,6 +367,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     return () => {
       cancelAnimationFrame(raf)
       ro.disconnect()
+      timers.current.forEach(clearTimeout)
       cv.removeEventListener('pointerdown', down)
       cv.removeEventListener('pointermove', move)
       cv.removeEventListener('pointerup', up)
@@ -301,19 +388,35 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     return () => window.removeEventListener('keydown', key)
   }, [onClose]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // a bubble exactly like the task bubbles elsewhere (the same .pad look), `x`/`y` in radii
-  const dot = (key: string | number, x: number, y: number, hue: number, extra = '', scale = 1) => {
-    const d = geo.u * 2 * 0.96 * scale
+  /**
+   * A bubble exactly like the task bubbles elsewhere (the same .pad look). The outer box is placed (and glides when moved, with a little
+   * overshoot, so it feels loose); the inner one grows in or goes. `x`/`y` are in radii.
+   */
+  const dot = (key: string | number, x: number, y: number, hue: number, o: { inner?: string; delay?: number; scale?: number; cell?: boolean; bid?: number; style?: React.CSSProperties; hop?: boolean } = {}) => {
+    const d = geo.u * 2 * 0.96
     return (
       <div
         key={key}
         aria-hidden
-        className={`pad pointer-events-none absolute rounded-full ${extra}`}
-        style={{ ...colorVars(hue, 1), left: 0, top: 0, width: d, height: d, transform: `translate(${geo.ox + x * geo.u - d / 2}px, ${geo.oy + y * geo.u - d / 2}px)` }}
-      />
+        data-cell={o.cell ? '' : undefined}
+        data-bid={o.bid}
+        data-x={x}
+        data-y={y}
+        className="pointer-events-none absolute left-0 top-0"
+        style={{ width: d, height: d, transform: `translate(${geo.ox + x * geo.u - d / 2}px, ${geo.oy + y * geo.u - d / 2}px) scale(${o.scale ?? 1})`, transition: 'transform 520ms cubic-bezier(0.3, 1.5, 0.5, 1)' }}
+      >
+        <div className={`pad h-full w-full rounded-full ${o.inner ?? ''}`} style={{ ...colorVars(hue, 1), animationDelay: `${o.delay ?? 0}ms`, ...o.style }} />
+      </div>
     )
   }
+  const delayFor = (key: string) => {
+    let d = delays.current.get(key)
+    if (d === undefined) delays.current.set(key, (d = Math.random() * 650))
+    return d
+  }
+
   const panel = 'glass pointer-events-auto rounded-2xl !bg-white/95'
+  const rowKey = (r: number) => r - view.base
   return (
     <div data-ui data-bubble-game role="dialog" aria-label="Bubble shooter" className="absolute inset-0 z-30 flex flex-col bg-white/70 backdrop-blur-md">
       <div className="flex items-center justify-between px-4 pt-3 text-xs text-ink-soft">
@@ -327,13 +430,31 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       </div>
       <div ref={wrap} className="relative min-h-0 flex-1">
         <canvas ref={canvas} className="absolute inset-0 h-full w-full touch-none" aria-label="Game board: drag to aim, let go to fire. Arrow keys turn, space fires." />
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          {view.grid.rows.flatMap((row, r) => row.map((v, c) => (v === null ? null : dot(`${r}:${c}:${view.grid.off}`, centre(r, c, view.grid.off).x, centre(r, c, view.grid.off).y, hueOf(v)))))}
-          {view.fx.map((f) => dot(f.id, f.x, f.y, f.hue, f.fall ? 'bubble-fall' : 'bubble-pop'))}
-          {phase === 'play' && !view.flying && dot('cur', LAUNCH.x, LAUNCH.y, hueOf(view.cur))}
-          {phase === 'play' && dot('next', LAUNCH.x - 5, LAUNCH.y + 0.6, hueOf(view.next), '', 0.62)}
-          <div ref={shotEl} aria-hidden className="pad absolute rounded-full" style={{ ...colorVars(285, 1), left: 0, top: 0, width: geo.u * 2 * 0.96, height: geo.u * 2 * 0.96, opacity: 0 }} />
+        <div ref={field} className="pointer-events-none absolute inset-0 overflow-hidden">
+          {view.grid.rows.flatMap((row, r) =>
+            row.map((v, c) => {
+              if (v === null) return null
+              const key = `${rowKey(r)}:${c}`
+              const p = centre(r, c, view.grid.off)
+              const arrived = view.landed === key
+              return dot(key, p.x, p.y, hueOf(v), { cell: true, inner: arrived ? '' : 'bubble-in', delay: arrived ? 0 : delayFor(key) })
+            }),
+          )}
+          {view.fx.map((f) => dot(`fx${f.id}`, f.x, f.y, f.hue, { inner: f.float ? 'bubble-float' : 'bubble-pop', delay: f.delay, style: f.float ? ({ '--dx': `${f.dx * geo.u}px`, '--dy': `${f.dy * geo.u}px` } as React.CSSProperties) : undefined }))}
+          {phase === 'play' && dot(`b${view.cur.id}`, LAUNCH.x, LAUNCH.y, hueOf(view.cur.colour), { bid: view.cur.id, inner: 'bubble-in' })}
+          {phase === 'play' && dot(`b${view.next.id}`, NEXT.x, NEXT.y, hueOf(view.next.colour), { bid: view.next.id, scale: 0.62, inner: 'bubble-in' })}
+          {phase === 'play' && (
+            <span className="absolute -translate-x-1/2 text-[0.65rem] leading-none text-ink-faint" style={{ left: geo.ox + NEXT.x * geo.u, top: geo.oy + (NEXT.y + 1.1) * geo.u + 4 }}>
+              next
+            </span>
+          )}
+          <div ref={shotEl} aria-hidden className="pad absolute left-0 top-0 rounded-full" style={{ ...colorVars(285, 1), width: geo.u * 2 * 0.96, height: geo.u * 2 * 0.96, opacity: 0 }} />
         </div>
+        {banner && (
+          <div key={banner.key} className="all-cleared pointer-events-none absolute inset-x-0 top-1/3 text-center font-display text-5xl italic leading-tight text-lilac-700/80" aria-hidden>
+            {banner.text}
+          </div>
+        )}
         {phase !== 'play' && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center px-4">
             <div className={`${panel} flex w-fit max-w-[min(100%,22rem)] flex-col items-center gap-3 px-6 py-4 text-center`}>

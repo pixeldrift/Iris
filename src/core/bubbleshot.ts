@@ -8,7 +8,7 @@ export const COLS = 10
 export const ROW_H = Math.sqrt(3)
 export const WIDTH = COLS * 2
 /** The line below which a bubble ends the game, in rows. */
-export const LOSE_ROW = 11
+export const LOSE_ROW = 13
 export const MISSES_PER_ROW = 6
 
 /** A grid of colour indices (null = empty). `off` flips which rows are the short, shifted ones as rows are added at the top. */

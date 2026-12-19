@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { goto, open } from './helpers'
 
+test.setTimeout(90_000)
 test('Gravity has a bubble shooter: drag to aim, let go to fire, drag back to cancel', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -26,6 +27,12 @@ test('Gravity has a bubble shooter: drag to aim, let go to fire, drag back to ca
   await page.waitForTimeout(1500)
   await shoot(cx + box.width * 0.2, box.y + box.height * 0.2)
   await page.waitForTimeout(1500)
+  // keep playing: pops, drifting bubbles, the ceiling coming down and (maybe) game over must all run without errors
+  for (let i = 0; i < 22; i++) {
+    if (await game.getByText('Game over!').isVisible()) break
+    await shoot(box.x + box.width * (0.25 + ((i * 37) % 50) / 100), box.y + box.height * 0.15)
+    await page.waitForTimeout(750)
+  }
   await page.screenshot({ path: 'test-results/bubble-after.png' })
   expect(errors).toEqual([])
   await page.keyboard.press('Escape')

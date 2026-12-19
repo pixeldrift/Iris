@@ -767,9 +767,11 @@ img { -webkit-user-drag: none; user-drag: none; }
 [data-fit='4'] .fit-dots, [data-fit='5'] .fit-dots { display: none; }
 [data-fit='5'] .fit-tag { display: none; }
 
-/* the bubble shooter: a popped bubble swells and fades, a loosened one falls away */
-@keyframes bubble-pop { to { opacity: 0; scale: 1.5; } }
-@keyframes bubble-fall { 0% { translate: 0 0; } 20% { translate: 0 -1.5rem; } 100% { translate: 0 120vh; opacity: 0.85; } }
-.bubble-pop { animation: bubble-pop 0.28s ease-out forwards; }
-.bubble-fall { animation: bubble-fall 1.1s cubic-bezier(0.4, 0, 0.9, 0.6) forwards; }
-@media (prefers-reduced-motion: reduce) { .bubble-fall { animation-duration: 0.01s; } }
+/* the bubble shooter: bubbles grow in like the pop game's, a popped one swells and goes, a loosened one drifts up and fades slowly */
+@keyframes bubble-in { 0% { scale: 0; opacity: 0; } 65% { scale: 1.12; opacity: 1; } 100% { scale: 1; opacity: 1; } }
+@keyframes bubble-pop { 0% { scale: 1; opacity: 1; } 35% { scale: 1.28; opacity: 1; } 100% { scale: 1.7; opacity: 0; } }
+@keyframes bubble-float { 0% { translate: 0 0; opacity: 1; } 100% { translate: var(--dx, 0) var(--dy, -5rem); opacity: 0; } }
+.bubble-in { animation: bubble-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.bubble-pop { animation: bubble-pop 0.3s ease-out both; }
+.bubble-float { animation: bubble-float 2.6s cubic-bezier(0.25, 0.1, 0.4, 1) both; }
+@media (prefers-reduced-motion: reduce) { .bubble-float, .bubble-pop, .bubble-in { animation-duration: 0.01s; } }
