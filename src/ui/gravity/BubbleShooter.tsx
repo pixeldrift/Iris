@@ -59,6 +59,38 @@ interface View {
   impact: { id: number; x: number; y: number; strength: number } | null
 }
 
+interface DotOpts {
+  inner?: string
+  delay?: number
+  scale?: number
+  cell?: boolean
+  bid?: number
+  style?: React.CSSProperties
+}
+
+/**
+ * A bubble exactly like the task bubbles elsewhere (the same .pad look). The outer box is placed (and glides when moved, with a little
+ * overshoot, so it feels loose); the inner one grows in or goes. How it arrives is fixed when it first appears: a bubble that has been
+ * there a while must never grow in again. `x`/`y` are in radii.
+ */
+function Dot({ x, y, hue, geo, o }: { x: number; y: number; hue: number; geo: { u: number; ox: number; oy: number }; o: DotOpts }) {
+  const [entrance] = useState({ inner: o.inner ?? '', delay: o.delay ?? 0 })
+  const d = geo.u * 2 * 0.96
+  return (
+    <div
+      aria-hidden
+      data-cell={o.cell ? '' : undefined}
+      data-bid={o.bid}
+      data-x={x}
+      data-y={y}
+      className="pointer-events-none absolute left-0 top-0"
+      style={{ width: d, height: d, transform: `translate(${geo.ox + x * geo.u - d / 2}px, ${geo.oy + y * geo.u - d / 2}px) scale(${o.scale ?? 1})`, transition: 'transform 520ms cubic-bezier(0.3, 1.5, 0.5, 1)' }}
+    >
+      <div className={`pad h-full w-full rounded-full ${entrance.inner}`} style={{ ...colorVars(hue, 1), animationDelay: `${entrance.delay}ms`, ...o.style }} />
+    </div>
+  )
+}
+
 const clampAngle = (a: number) => Math.min(Math.PI - MIN_ANGLE, Math.max(MIN_ANGLE, a))
 
 /**
@@ -75,7 +107,8 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(readBest)
   const [announce, setAnnounce] = useState('')
-  const [banner, setBanner] = useState<{ text: string; key: number } | null>(null)
+  const [level, setLevel] = useState(1)
+  const [banner, setBanner] = useState<{ text: string; key: number; rows: number } | null>(null)
   const [geo, setGeo] = useState({ u: 1, ox: 0, oy: 0 })
   const serial = useRef(0)
   const delays = useRef(new Map<string, number>())
@@ -132,6 +165,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     timers.current.forEach(clearTimeout)
     timers.current = []
     g.level = 1
+    setLevel(1)
     g.score = 0
     g.phase = 'play'
     setBanner(null)
@@ -182,10 +216,12 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       ...popped.map((c) => ({ ...centre(c.r, c.c, grid.off), hue: hueOf(s.colour), float: false, delay: far(c) * STAGGER, dx: 0, dy: 0 })),
       ...dropped.map((c) => ({ ...centre(c.r, c.c, grid.off), hue: hueOf(before.rows[c.r]?.[c.c] ?? s.colour), float: true, delay: 250 + far(c) * STAGGER * 0.6 + Math.random() * 200, dx: (Math.random() - 0.5) * 3, dy: -(4 + Math.random() * 3) })),
     ])
+    if (!popped.length) sound.stick()
     if (popped.length) {
       g.score += points(popped.length, dropped.length)
       g.misses = 0
       popped.slice(0, 6).forEach((c, i) => later(() => sound.pop(), far(c) * STAGGER + i * 20))
+      dropped.slice(0, 3).forEach((c, i) => later(() => sound.spawn(), 300 + far(c) * STAGGER * 0.6 + i * 140))
       setAnnounce(`${popped.length} popped${dropped.length ? `, ${dropped.length} floated away` : ''}`)
     } else if (++g.misses >= MISSES_PER_ROW) {
       g.misses = 0
@@ -204,7 +240,10 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       g.level++
       setScore(g.score)
       setAnnounce(`Level ${g.level}`)
-      later(() => setBanner({ text: `Level ${g.level}`, key: Date.now() }), 700)
+      later(() => {
+        setLevel(g.level)
+        setBanner({ text: `Level ${g.level}`, key: Date.now(), rows: Math.min(4 + g.level, 8) })
+      }, 700)
       later(() => {
         fill(Math.min(4 + g.level, 8), Math.min(colours, 2 + g.level))
         g.phase = 'play'
@@ -392,23 +431,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
    * A bubble exactly like the task bubbles elsewhere (the same .pad look). The outer box is placed (and glides when moved, with a little
    * overshoot, so it feels loose); the inner one grows in or goes. `x`/`y` are in radii.
    */
-  const dot = (key: string | number, x: number, y: number, hue: number, o: { inner?: string; delay?: number; scale?: number; cell?: boolean; bid?: number; style?: React.CSSProperties; hop?: boolean } = {}) => {
-    const d = geo.u * 2 * 0.96
-    return (
-      <div
-        key={key}
-        aria-hidden
-        data-cell={o.cell ? '' : undefined}
-        data-bid={o.bid}
-        data-x={x}
-        data-y={y}
-        className="pointer-events-none absolute left-0 top-0"
-        style={{ width: d, height: d, transform: `translate(${geo.ox + x * geo.u - d / 2}px, ${geo.oy + y * geo.u - d / 2}px) scale(${o.scale ?? 1})`, transition: 'transform 520ms cubic-bezier(0.3, 1.5, 0.5, 1)' }}
-      >
-        <div className={`pad h-full w-full rounded-full ${o.inner ?? ''}`} style={{ ...colorVars(hue, 1), animationDelay: `${o.delay ?? 0}ms`, ...o.style }} />
-      </div>
-    )
-  }
+  const dot = (key: string | number, x: number, y: number, hue: number, o: DotOpts = {}) => <Dot key={key} x={x} y={y} hue={hue} geo={geo} o={o} />
   const delayFor = (key: string) => {
     let d = delays.current.get(key)
     if (d === undefined) delays.current.set(key, (d = Math.random() * 650))
@@ -419,10 +442,17 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   const rowKey = (r: number) => r - view.base
   return (
     <div data-ui data-bubble-game role="dialog" aria-label="Bubble shooter" className="absolute inset-0 z-30 flex flex-col bg-white/70 backdrop-blur-md">
-      <div className="flex items-center justify-between px-4 pt-3 text-xs text-ink-soft">
-        <span className="whitespace-nowrap tabular-nums" role="status">
-          score <b className="font-display text-base font-bold text-lilac-600">{score}</b>
-          <span className="mx-1.5 text-ink-faint">•</span>best <b className="font-display text-base font-bold text-lilac-600">{Math.max(best, score)}</b>
+      <div className="flex items-start justify-between px-4 pt-3 text-ink-soft">
+        <span className="flex items-baseline gap-4 whitespace-nowrap tabular-nums" role="status">
+          <span className="text-xs">
+            score <b className="font-display text-3xl font-bold leading-none text-lilac-600">{score}</b>
+          </span>
+          <span className="text-xs">
+            level <b className="font-display text-xl font-bold leading-none text-lilac-600">{level}</b>
+          </span>
+          <span className="text-[0.65rem] text-ink-faint">
+            best <b className="font-display text-sm font-bold text-lilac-500">{Math.max(best, score)}</b>
+          </span>
         </span>
         <button type="button" onClick={onClose} aria-label="Leave the game" className="grid h-8 w-8 place-items-center rounded-full text-ink-faint hover:bg-white/70 hover:text-ink">
           ✕
@@ -451,7 +481,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
           <div ref={shotEl} aria-hidden className="pad absolute left-0 top-0 rounded-full" style={{ ...colorVars(285, 1), width: geo.u * 2 * 0.96, height: geo.u * 2 * 0.96, opacity: 0 }} />
         </div>
         {banner && (
-          <div key={banner.key} className="all-cleared pointer-events-none absolute inset-x-0 top-1/3 text-center font-display text-5xl italic leading-tight text-lilac-700/80" aria-hidden>
+          <div key={banner.key} style={{ top: geo.oy + (1 + banner.rows * ROW_H + 1.5) * geo.u }} className="all-cleared pointer-events-none absolute inset-x-0 text-center font-display text-5xl italic leading-tight text-lilac-700/80" aria-hidden>
             {banner.text}
           </div>
         )}

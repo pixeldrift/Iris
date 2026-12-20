@@ -309,6 +309,12 @@ export function pop() {
   play('pop')
 }
 
+/** A bubble settling against the others in the bubble shooter: a soft, low thud-bloop. */
+export function stick() {
+  if (!can('pops')) return
+  play('arrive', { level: 0.55, rate: 0.85, variation: 0.1 })
+}
+
 /** A soft note for the pop game: each colour has its own, so a pattern can be heard as well as seen. */
 export function blip(i: number) {
   if (!can('pops')) return
