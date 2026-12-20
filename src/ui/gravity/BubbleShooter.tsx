@@ -11,8 +11,8 @@ import { WaterRipples, type WaterHandle } from '../WaterRipples'
 function layoutOf(cols: number) {
   const width = widthOf(cols)
   const lineY = 1 + (loseRowFor(cols) - 1) * ROW_H + 1.3
-  const launch = { x: width / 2, y: lineY + 2.6 }
-  return { width, lineY, launch, next: { x: width / 2 - 5, y: launch.y + 0.6 }, height: launch.y + 2.4 }
+  const launch = { x: width / 2, y: lineY + 1.2 }
+  return { width, lineY, launch, next: { x: width / 2 - 5, y: launch.y + 0.3 }, height: launch.y + 1.9 }
 }
 type Layout = ReturnType<typeof layoutOf>
 const MIN_ANGLE = (12 * Math.PI) / 180
@@ -237,7 +237,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     if (!popped.length) sound.stick()
     if (popped.length) {
       g.score += points(popped.length, dropped.length)
-      g.misses = 0
+      g.misses = Math.max(0, g.misses - 2) // (a match eases the pressure, it does not clear it)
       ripple(hit.x, hit.y, 0.45 + 0.08 * Math.min(popped.length, 6), 1 + Math.sqrt(popped.length))
       popped.slice(0, 6).forEach((c, i) => later(() => sound.pop(), far(c) * STAGGER + i * 20))
       dropped.slice(0, 3).forEach((c, i) => later(() => sound.spawn(), 300 + far(c) * STAGGER * 0.6 + i * 140))
@@ -382,13 +382,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
         }
       }
       ctx.clearRect(0, 0, w, h)
-      ctx.strokeStyle = 'rgba(120,100,160,0.2)'
-      ctx.setLineDash([u * 0.5, u * 0.5])
-      ctx.lineWidth = Math.max(1, u * 0.12)
-      ctx.beginPath()
-      ctx.moveTo(ox, oy + L.current.lineY * u)
-      ctx.lineTo(ox + L.current.width * u, oy + L.current.lineY * u)
-      ctx.stroke()
+      ctx.setLineDash([])
       if (g.phase === 'play' && g.guide && !g.shot) {
         ctx.strokeStyle = g.cancel ? 'rgba(120,100,160,0.12)' : 'rgba(110,80,170,0.32)'
         ctx.lineWidth = Math.max(2, u * 0.16)
@@ -491,6 +485,12 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
         </button>
       </div>
       <div ref={wrap} className="relative min-h-0 flex-1">
+        {/* below the line the water is a deeper layer: a soft blend into it, like the strata in the Gravity view (not a hard divider) */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0"
+          style={{ top: geo.oy + (L.current.lineY - 1.6) * geo.u, background: 'linear-gradient(to bottom, hsl(165 55% 86% / 0), hsl(165 55% 86% / 0.7) 28px, hsl(165 55% 86% / 0.7))' }}
+        />
         <WaterRipples ref={water} className="pointer-events-none absolute inset-0" />
         <canvas ref={canvas} className="absolute inset-0 h-full w-full touch-none" aria-label="Game board: drag to aim, let go to fire. Arrow keys turn, space fires." />
         <div ref={field} className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -507,7 +507,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
           {phase === 'play' && dot(`b${view.cur.id}`, L.current.launch.x, L.current.launch.y, hueOf(view.cur.colour), { bid: view.cur.id, inner: 'bubble-in' })}
           {phase === 'play' && dot(`b${view.next.id}`, L.current.next.x, L.current.next.y, hueOf(view.next.colour), { bid: view.next.id, scale: 0.62, inner: 'bubble-in' })}
           {phase === 'play' && (
-            <span className="absolute -translate-x-1/2 text-[0.65rem] leading-none text-ink-faint" style={{ left: geo.ox + L.current.next.x * geo.u, top: geo.oy + (L.current.next.y + 1.1) * geo.u + 4 }}>
+            <span className="absolute -translate-x-1/2 text-[0.65rem] leading-none text-ink-faint" style={{ left: geo.ox + L.current.next.x * geo.u, top: geo.oy + (L.current.next.y + 0.75) * geo.u + 4 }}>
               next
             </span>
           )}

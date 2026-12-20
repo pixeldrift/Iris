@@ -25,10 +25,11 @@ export interface LevelSpec {
   /** shots that pop nothing before the ceiling comes down */
   misses: number
 }
-export const MIN_COLS = 6
+export const MIN_COLS = 7
 export const levelSpec = (level: number, maxColours: number): LevelSpec => {
-  const cols = Math.min(COLS, MIN_COLS - 1 + level)
-  return { cols, rows: Math.min(loseRowFor(cols) - 4, 3 + level), colours: Math.max(2, Math.min(maxColours, 2 + level)), misses: Math.max(3, 8 - level) }
+  // the bubbles shrink a little every second level (not a big jump at the start), the ceiling comes down sooner and sooner
+  const cols = Math.min(COLS, MIN_COLS + Math.floor((level - 1) / 2))
+  return { cols, rows: Math.min(loseRowFor(cols) - 3, 3 + Math.ceil(level * 1.5)), colours: Math.max(2, Math.min(maxColours, 2 + level)), misses: level >= 8 ? 2 : Math.max(3, 7 - level) }
 }
 /** The row that ends the game, scaled with the width (a narrower board is a shorter one, the same shape with bigger bubbles). */
 export const loseRowFor = (cols: number) => Math.round((LOSE_ROW * cols) / COLS)

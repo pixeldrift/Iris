@@ -71,13 +71,15 @@ describe('bubble shooter', () => {
 
   it('levels get harder: wider boards (smaller bubbles), more colours and rows, an earlier ceiling', () => {
     const a = levelSpec(1, 5)
-    const b = levelSpec(4, 5)
+    const b = levelSpec(5, 5)
     const z = levelSpec(30, 5)
     expect(a.cols).toBeLessThan(b.cols)
     expect(z.cols).toBe(COLS)
     expect(a.colours).toBeLessThan(b.colours)
     expect(b.misses).toBeLessThan(a.misses)
-    expect(z.misses).toBeGreaterThanOrEqual(3)
+    expect(z.misses).toBeGreaterThanOrEqual(2)
+    // the size changes gently: no level changes the width by more than one column
+    for (let l = 1; l < 12; l++) expect(levelSpec(l + 1, 5).cols - levelSpec(l, 5).cols).toBeLessThanOrEqual(1)
     expect(a.rows).toBeLessThan(loseRowFor(a.cols))
     expect(z.rows).toBeLessThan(loseRowFor(z.cols))
   })
