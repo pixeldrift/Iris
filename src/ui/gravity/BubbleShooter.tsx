@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import * as sound from '../../audio/engine'
 import { satOf } from '../../core/color'
-import { addRow, centre, coloursOn, fly, isCleared, isLost, land, LOSE_ROW, makeGrid, MISSES_PER_ROW, points, ROW_H, WIDTH, type Flight, type Grid } from '../../core/bubbleshot'
+import { addRow, centre, coloursOn, fly, isCleared, isLost, land, levelSpec, loseRowFor, makeGrid, points, ROW_H, widthOf, type Flight, type Grid, type LevelSpec } from '../../core/bubbleshot'
 import { colorVars } from '../taskColor'
 import { WaterRipples, type WaterHandle } from '../WaterRipples'
 
 /** The play field in bubble radii: the ceiling at the top, the dividing line below the last row, the launcher under it. */
-const LINE_Y = 1 + (LOSE_ROW - 1) * ROW_H + 1.3
-const LAUNCH = { x: WIDTH / 2, y: LINE_Y + 2.6 }
-const NEXT = { x: WIDTH / 2 - 5, y: LAUNCH.y + 0.6 }
-const HEIGHT = LAUNCH.y + 2.4
+/** The play field for a board `cols` wide, in bubble radii: the ceiling at the top, the dividing line below the last row, the launcher under it. */
+function layoutOf(cols: number) {
+  const width = widthOf(cols)
+  const lineY = 1 + (loseRowFor(cols) - 1) * ROW_H + 1.3
+  const launch = { x: width / 2, y: lineY + 2.6 }
+  return { width, lineY, launch, next: { x: width / 2 - 5, y: launch.y + 0.6 }, height: launch.y + 2.4 }
+}
+type Layout = ReturnType<typeof layoutOf>
 const MIN_ANGLE = (12 * Math.PI) / 180
 const SPEED = 55 // radii per second
 const BEST_KEY = 'lilac-bubble-best'
@@ -111,17 +115,22 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   const [best, setBest] = useState(readBest)
   const [announce, setAnnounce] = useState('')
   const [level, setLevel] = useState(1)
-  const [banner, setBanner] = useState<{ text: string; key: number; rows: number } | null>(null)
+  const [banner, setBanner] = useState<{ text: string; key: number; top: number } | null>(null)
   const [geo, setGeo] = useState({ u: 1, ox: 0, oy: 0 })
+  const spec1 = levelSpec(1, 5)
+  const [, setCols] = useState(spec1.cols)
+  const L = useRef<Layout>(layoutOf(spec1.cols))
+  const sizeRef = useRef<() => void>(() => {})
   const serial = useRef(0)
   const delays = useRef(new Map<string, number>())
   const slot = (colour: number): Slot => ({ id: ++serial.current, colour })
-  const [view, setView] = useState<View>(() => ({ grid: { rows: [], off: 0 }, base: 0, cur: slot(0), next: slot(0), flying: false, fx: [], landed: null, impact: null }))
+  const [view, setView] = useState<View>(() => ({ grid: { rows: [], off: 0, cols: 6 }, base: 0, cur: slot(0), next: slot(0), flying: false, fx: [], landed: null, impact: null }))
   const timers = useRef<number[]>([])
   const later = (fn: () => void, ms: number) => void timers.current.push(window.setTimeout(fn, ms))
 
   const g = useRef({
-    grid: { rows: [], off: 0 } as Grid,
+    grid: { rows: [], off: 0, cols: 6 } as Grid,
+    missLimit: 8,
     base: 0,
     cur: { id: 0, colour: 0 } as Slot,
     next: { id: 0, colour: 0 } as Slot,
@@ -144,7 +153,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   }
   const aim = (a: number) => {
     g.angle = clampAngle(a)
-    g.guide = g.shot || g.phase !== 'play' ? null : fly(g.grid, LAUNCH.x, LAUNCH.y, g.angle)
+    g.guide = g.shot || g.phase !== 'play' ? null : fly(g.grid, L.current.launch.x, L.current.launch.y, g.angle)
   }
   const sync = (extra: Partial<View> = {}) => setView((v) => ({ ...v, grid: g.grid, base: g.base, cur: g.cur, next: g.next, flying: !!g.shot, ...extra }))
   const addFx = (list: Omit<Fx, 'id'>[]) => {
@@ -158,15 +167,19 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     if (!calm()) water.current?.ripple(ox + x * u, oy + y * u, { hw: size * u, hh: size * u, strength })
   }
   /** a board arriving: every bubble grows in with a little random stagger (the way the pop game's bubbles arrive) */
-  const fill = (rows: number, cols: number) => {
+  const fill = (spec: LevelSpec) => {
     delays.current.clear()
-    g.grid = makeGrid(rows, cols)
+    L.current = layoutOf(spec.cols)
+    setCols(spec.cols)
+    g.missLimit = spec.misses
+    g.grid = makeGrid(spec.rows, spec.colours, Math.random, spec.cols)
     g.base = 0
     g.misses = 0
     g.shot = null
     g.cur = slot(pick())
     g.next = slot(pick())
     sync({ landed: null, impact: null })
+    sizeRef.current()
   }
 
   const start = useCallback(() => {
@@ -178,30 +191,35 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     g.phase = 'play'
     setBanner(null)
     setView((v) => ({ ...v, fx: [] }))
-    fill(5, Math.min(colours, 3))
+    fill(levelSpec(1, colours))
     setScore(0)
     setPhase('play')
     setAnnounce('Game started')
     aim(Math.PI / 2)
   }, [colours]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Keep the best score on this device the moment it is beaten (not only when a game ends: leaving partway counts). */
+  const bank = () => {
+    if (g.score > readBest()) {
+      try {
+        localStorage.setItem(BEST_KEY, String(g.score))
+      } catch {
+        /* not saved */
+      }
+    }
+    setBest(readBest())
+  }
   const end = () => {
     g.phase = 'over'
     g.guide = null
-    const b = Math.max(readBest(), g.score)
-    try {
-      localStorage.setItem(BEST_KEY, String(b))
-    } catch {
-      /* not saved */
-    }
-    setBest(b)
+    bank()
     setPhase('over')
     sound.buzz()
   }
 
   const fire = () => {
     if (g.phase !== 'play' || g.shot) return
-    const flight = fly(g.grid, LAUNCH.x, LAUNCH.y, g.angle)
+    const flight = fly(g.grid, L.current.launch.x, L.current.launch.y, g.angle)
     const lens: number[] = [0]
     for (let i = 1; i < flight.path.length; i++) lens.push(lens[i - 1] + Math.hypot(flight.path[i].x - flight.path[i - 1].x, flight.path[i].y - flight.path[i - 1].y))
     g.shot = { flight, colour: g.cur.colour, d: 0, len: lens[lens.length - 1], lens }
@@ -232,13 +250,14 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       popped.slice(0, 6).forEach((c, i) => later(() => sound.pop(), far(c) * STAGGER + i * 20))
       dropped.slice(0, 3).forEach((c, i) => later(() => sound.spawn(), 300 + far(c) * STAGGER * 0.6 + i * 140))
       setAnnounce(`${popped.length} popped${dropped.length ? `, ${dropped.length} floated away` : ''}`)
-    } else if (++g.misses >= MISSES_PER_ROW) {
+    } else if (++g.misses >= g.missLimit) {
       g.misses = 0
       g.grid = addRow(g.grid, Math.max(1, coloursOn(g.grid).length || 1))
       g.base++
       setAnnounce('The ceiling came down')
     }
     setScore(g.score)
+    bank()
     const landed = `${s.flight.cell.r - baseBefore}:${s.flight.cell.c}`
     sync({ landed: popped.length ? null : landed, impact: { id: ++serial.current, x: hit.x, y: hit.y, strength: popped.length ? 0.55 : 1 } })
     if (isCleared(g.grid)) {
@@ -251,11 +270,17 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       setAnnounce(`Level ${g.level}`)
       later(() => {
         setLevel(g.level)
-        setBanner({ text: `Level ${g.level}`, key: Date.now(), rows: Math.min(4 + g.level, 8) })
+        const spec = levelSpec(g.level, colours)
+        const r = wrap.current?.getBoundingClientRect()
+        const lay = layoutOf(spec.cols)
+        const u = r ? Math.min(r.width / lay.width, r.height / lay.height) : geoRef.current.u
+        const oy = r ? (r.height - lay.height * u) / 2 : 0
+        setBanner({ text: `Level ${g.level}`, key: Date.now(), top: oy + (1 + spec.rows * ROW_H + 1.5) * u })
       }, 700)
       later(() => {
-        fill(Math.min(4 + g.level, 8), Math.min(colours, 2 + g.level))
-        ripple(WIDTH / 2, 1 + Math.min(4 + g.level, 8) * ROW_H * 0.5, 0.6, 3)
+        const spec = levelSpec(g.level, colours)
+        fill(spec)
+        ripple(widthOf(spec.cols) / 2, 1 + spec.rows * ROW_H * 0.5, 0.6, 3)
         g.phase = 'play'
         aim(g.angle)
       }, 1700)
@@ -327,13 +352,15 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       cv.width = Math.round(w * dpr)
       cv.height = Math.round(h * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      u = Math.min(w / WIDTH, h / HEIGHT)
-      ox = (w - WIDTH * u) / 2
-      oy = (h - HEIGHT * u) / 2
+      const lay = L.current
+      u = Math.min(w / lay.width, h / lay.height)
+      ox = (w - lay.width * u) / 2
+      oy = (h - lay.height * u) / 2
       geoRef.current = { u, ox, oy }
       setGeo({ u, ox, oy })
     }
     size()
+    sizeRef.current = size
     const ro = new ResizeObserver(size)
     ro.observe(box)
 
@@ -367,8 +394,8 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       ctx.setLineDash([u * 0.5, u * 0.5])
       ctx.lineWidth = Math.max(1, u * 0.12)
       ctx.beginPath()
-      ctx.moveTo(ox, oy + LINE_Y * u)
-      ctx.lineTo(ox + WIDTH * u, oy + LINE_Y * u)
+      ctx.moveTo(ox, oy + L.current.lineY * u)
+      ctx.lineTo(ox + L.current.width * u, oy + L.current.lineY * u)
       ctx.stroke()
       if (g.phase === 'play' && g.guide && !g.shot) {
         ctx.strokeStyle = g.cancel ? 'rgba(120,100,160,0.12)' : 'rgba(110,80,170,0.32)'
@@ -389,8 +416,9 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       const r = cv.getBoundingClientRect()
       const x = (e.clientX - r.left - ox) / u
       const y = (e.clientY - r.top - oy) / u
-      g.cancel = y > LAUNCH.y - 1.5 && Math.hypot(x - LAUNCH.x, y - LAUNCH.y) < 4
-      if (!g.cancel) aim(Math.atan2(LAUNCH.y - y, x - LAUNCH.x))
+      const lp = L.current.launch
+      g.cancel = y > lp.y - 1.5 && Math.hypot(x - lp.x, y - lp.y) < 4
+      if (!g.cancel) aim(Math.atan2(lp.y - y, x - lp.x))
     }
     const down = (e: PointerEvent) => {
       if (g.phase !== 'play' || g.shot) return
@@ -416,6 +444,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     cv.addEventListener('pointercancel', cancel)
     return () => {
       cancelAnimationFrame(raf)
+      bank()
       ro.disconnect()
       timers.current.forEach(clearTimeout)
       cv.removeEventListener('pointerdown', down)
@@ -483,17 +512,17 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
             }),
           )}
           {view.fx.map((f) => dot(`fx${f.id}`, f.x, f.y, f.hue, { inner: f.float ? 'bubble-float' : 'bubble-pop', delay: f.delay, style: f.float ? ({ '--dx': `${f.dx * geo.u}px`, '--dy': `${f.dy * geo.u}px` } as React.CSSProperties) : undefined }))}
-          {phase === 'play' && dot(`b${view.cur.id}`, LAUNCH.x, LAUNCH.y, hueOf(view.cur.colour), { bid: view.cur.id, inner: 'bubble-in' })}
-          {phase === 'play' && dot(`b${view.next.id}`, NEXT.x, NEXT.y, hueOf(view.next.colour), { bid: view.next.id, scale: 0.62, inner: 'bubble-in' })}
+          {phase === 'play' && dot(`b${view.cur.id}`, L.current.launch.x, L.current.launch.y, hueOf(view.cur.colour), { bid: view.cur.id, inner: 'bubble-in' })}
+          {phase === 'play' && dot(`b${view.next.id}`, L.current.next.x, L.current.next.y, hueOf(view.next.colour), { bid: view.next.id, scale: 0.62, inner: 'bubble-in' })}
           {phase === 'play' && (
-            <span className="absolute -translate-x-1/2 text-[0.65rem] leading-none text-ink-faint" style={{ left: geo.ox + NEXT.x * geo.u, top: geo.oy + (NEXT.y + 1.1) * geo.u + 4 }}>
+            <span className="absolute -translate-x-1/2 text-[0.65rem] leading-none text-ink-faint" style={{ left: geo.ox + L.current.next.x * geo.u, top: geo.oy + (L.current.next.y + 1.1) * geo.u + 4 }}>
               next
             </span>
           )}
           <div ref={shotEl} aria-hidden className="pad absolute left-0 top-0 rounded-full" style={{ ...colorVars(285, 1), width: geo.u * 2 * 0.96, height: geo.u * 2 * 0.96, opacity: 0 }} />
         </div>
         {banner && (
-          <div key={banner.key} style={{ top: geo.oy + (1 + banner.rows * ROW_H + 1.5) * geo.u }} className="all-cleared pointer-events-none absolute inset-x-0 text-center font-display text-5xl italic leading-tight text-lilac-700/80" aria-hidden>
+          <div key={banner.key} style={{ top: banner.top }} className="all-cleared pointer-events-none absolute inset-x-0 text-center font-display text-5xl italic leading-tight text-lilac-700/80" aria-hidden>
             {banner.text}
           </div>
         )}

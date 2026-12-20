@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { addRow, centre, COLS, coloursOn, fly, isCleared, isLost, land, LOSE_ROW, makeGrid, neighbours, ROW_H, rowLen, type Grid } from './bubbleshot'
+import { levelSpec, loseRowFor, addRow, centre, COLS, coloursOn, fly, isCleared, isLost, land, LOSE_ROW, makeGrid, neighbours, ROW_H, rowLen, type Grid } from './bubbleshot'
 
-const empty = (rows: number): Grid => ({ off: 0, rows: Array.from({ length: rows }, (_, r) => Array(rowLen(r, 0)).fill(null)) })
+const empty = (rows: number): Grid => ({ off: 0, cols: COLS, rows: Array.from({ length: rows }, (_, r) => Array(rowLen(r, 0)).fill(null)) })
 
 describe('bubble shooter', () => {
   it('lays out a hex grid with short odd rows', () => {
@@ -67,6 +67,26 @@ describe('bubble shooter', () => {
     deep.rows[LOSE_ROW][0] = 0
     expect(isLost(deep)).toBe(true)
     expect(coloursOn(deep)).toEqual([0])
+  })
+
+  it('levels get harder: wider boards (smaller bubbles), more colours and rows, an earlier ceiling', () => {
+    const a = levelSpec(1, 5)
+    const b = levelSpec(4, 5)
+    const z = levelSpec(30, 5)
+    expect(a.cols).toBeLessThan(b.cols)
+    expect(z.cols).toBe(COLS)
+    expect(a.colours).toBeLessThan(b.colours)
+    expect(b.misses).toBeLessThan(a.misses)
+    expect(z.misses).toBeGreaterThanOrEqual(3)
+    expect(a.rows).toBeLessThan(loseRowFor(a.cols))
+    expect(z.rows).toBeLessThan(loseRowFor(z.cols))
+  })
+
+  it('a narrow board bounces off its own walls and is lost sooner', () => {
+    const g = makeGrid(2, 3, () => 0, 6)
+    const f = fly(g, 6, 10, Math.PI * 0.1)
+    expect(Math.max(...f.path.map((p) => p.x))).toBeLessThanOrEqual(11.0001)
+    expect(loseRowFor(6)).toBeLessThan(loseRowFor(10))
   })
 })
 

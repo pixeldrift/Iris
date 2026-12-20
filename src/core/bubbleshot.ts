@@ -6,23 +6,40 @@
  */
 export const COLS = 10
 export const ROW_H = Math.sqrt(3)
-export const WIDTH = COLS * 2
 /** The line below which a bubble ends the game, in rows. */
 export const LOSE_ROW = 13
 export const MISSES_PER_ROW = 6
 
-/** A grid of colour indices (null = empty). `off` flips which rows are the short, shifted ones as rows are added at the top. */
+/** A grid of colour indices (null = empty). `off` flips which rows are the short, shifted ones as rows are added at the top. `cols` is how wide it is (fewer columns = bigger bubbles on the same screen). */
 export interface Grid {
   rows: (number | null)[][]
   off: 0 | 1
+  cols: number
 }
+
+/** How a level plays: early boards have few, big bubbles in few colours; each level adds columns, colours and rows, and the ceiling comes down sooner. */
+export interface LevelSpec {
+  cols: number
+  rows: number
+  colours: number
+  /** shots that pop nothing before the ceiling comes down */
+  misses: number
+}
+export const MIN_COLS = 6
+export const levelSpec = (level: number, maxColours: number): LevelSpec => {
+  const cols = Math.min(COLS, MIN_COLS - 1 + level)
+  return { cols, rows: Math.min(loseRowFor(cols) - 4, 3 + level), colours: Math.max(2, Math.min(maxColours, 2 + level)), misses: Math.max(3, 8 - level) }
+}
+/** The row that ends the game, scaled with the width (a narrower board is a shorter one, the same shape with bigger bubbles). */
+export const loseRowFor = (cols: number) => Math.round((LOSE_ROW * cols) / COLS)
+export const widthOf = (cols: number) => cols * 2
 export interface Cell {
   r: number
   c: number
 }
 
 export const isShort = (row: number, off: number) => (row + off) % 2 === 1
-export const rowLen = (row: number, off: number) => (isShort(row, off) ? COLS - 1 : COLS)
+export const rowLen = (row: number, off: number, cols = COLS) => (isShort(row, off) ? cols - 1 : cols)
 
 export function centre(row: number, col: number, off: number): { x: number; y: number } {
   return { x: 1 + col * 2 + (isShort(row, off) ? 1 : 0), y: 1 + row * ROW_H }
@@ -39,21 +56,21 @@ export function neighbours(g: Grid, { r, c }: Cell): Cell[] {
     // from a long row the cells above/below are c-1 and c; from a short row they are c and c+1
     out.push({ r: nr, c: c - 1 + shift }, { r: nr, c: c + shift })
   }
-  return out.filter((n) => n.r >= 0 && n.r < g.rows.length && n.c >= 0 && n.c < rowLen(n.r, g.off))
+  return out.filter((n) => n.r >= 0 && n.r < g.rows.length && n.c >= 0 && n.c < rowLen(n.r, g.off, g.cols))
 }
 
 export const at = (g: Grid, { r, c }: Cell) => g.rows[r]?.[c] ?? null
 
-export function makeGrid(rows: number, colours: number, rng: () => number = Math.random): Grid {
-  const g: Grid = { rows: [], off: 0 }
-  for (let r = 0; r < rows; r++) g.rows.push(Array.from({ length: rowLen(r, 0) }, () => Math.floor(rng() * colours)))
+export function makeGrid(rows: number, colours: number, rng: () => number = Math.random, cols = COLS): Grid {
+  const g: Grid = { rows: [], off: 0, cols }
+  for (let r = 0; r < rows; r++) g.rows.push(Array.from({ length: rowLen(r, 0, cols) }, () => Math.floor(rng() * colours)))
   return g
 }
 
 /** A new row at the top, pushing the rest down. */
 export function addRow(g: Grid, colours: number, rng: () => number = Math.random): Grid {
   const off = (1 - g.off) as 0 | 1
-  return { off, rows: [Array.from({ length: rowLen(0, off) }, () => Math.floor(rng() * colours)), ...g.rows] }
+  return { off, cols: g.cols, rows: [Array.from({ length: rowLen(0, off, g.cols) }, () => Math.floor(rng() * colours)), ...g.rows] }
 }
 
 /** Which colours are still on the board (the next bubble is always one of these, so it can always be matched). */
@@ -89,8 +106,8 @@ export function fly(g: Grid, x: number, y: number, angle: number): Flight {
   for (let i = 0; i < 4000; i++) {
     px += dx * STEP
     py += dy * STEP
-    if (px < 1 || px > WIDTH - 1) {
-      px = px < 1 ? 1 : WIDTH - 1
+    if (px < 1 || px > widthOf(g.cols) - 1) {
+      px = px < 1 ? 1 : widthOf(g.cols) - 1
       dx = -dx
       path.push({ x: px, y: py })
     }
@@ -102,7 +119,7 @@ export function fly(g: Grid, x: number, y: number, angle: number): Flight {
   let best: Cell = { r: 0, c: 0 }
   let bestD = Infinity
   for (let r = 0; r < rowsNeeded; r++) {
-    for (let c = 0; c < rowLen(r, g.off); c++) {
+    for (let c = 0; c < rowLen(r, g.off, g.cols); c++) {
       if (r < g.rows.length && g.rows[r][c] !== null) continue
       const p = centre(r, c, g.off)
       const d = (p.x - px) ** 2 + (p.y - py) ** 2
@@ -121,8 +138,8 @@ export interface Landing {
 /** Stick a bubble of `colour` in `cell`; pop its colour group if three or more, then drop whatever hangs from nothing. */
 export function land(g: Grid, cell: Cell, colour: number): Landing {
   const rows = g.rows.map((r) => [...r])
-  while (rows.length <= cell.r) rows.push(Array.from({ length: rowLen(rows.length, g.off) }, () => null))
-  const next: Grid = { rows, off: g.off }
+  while (rows.length <= cell.r) rows.push(Array.from({ length: rowLen(rows.length, g.off, g.cols) }, () => null))
+  const next: Grid = { rows, off: g.off, cols: g.cols }
   rows[cell.r][cell.c] = colour
   const key = (n: Cell) => n.r * 100 + n.c
   const group = [cell]
@@ -161,7 +178,7 @@ export const lowestRow = (g: Grid): number => {
   return -1
 }
 export const isCleared = (g: Grid) => lowestRow(g) < 0
-export const isLost = (g: Grid) => lowestRow(g) >= LOSE_ROW
+export const isLost = (g: Grid) => lowestRow(g) >= loseRowFor(g.cols)
 
 /** Points: 10 for each bubble popped, 20 for each one that falls (more for bigger drops). */
 export const points = (popped: number, dropped: number) => popped * 10 + dropped * 20 + (dropped > 4 ? dropped * 10 : 0)
