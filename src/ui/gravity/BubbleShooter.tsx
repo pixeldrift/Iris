@@ -7,12 +7,15 @@ import { colorVars } from '../taskColor'
 import { WaterRipples, type WaterHandle } from '../WaterRipples'
 
 /** The play field in bubble radii: the ceiling at the top, the dividing line below the last row, the launcher under it. */
-/** The play field for a board `cols` wide, in bubble radii: the ceiling at the top, the dividing line below the last row, the launcher under it. */
-function layoutOf(cols: number) {
+/**
+ * The play field for a board `cols` wide, in bubble radii: the ceiling at the top, a light line under the last row (`loseRow` rows down),
+ * and the launcher just under it, so the launcher takes little of the field.
+ */
+function layoutOf(cols: number, loseRow: number) {
   const width = widthOf(cols)
-  const lineY = 1 + (loseRowFor(cols) - 1) * ROW_H + 1.3
-  const launch = { x: width / 2, y: lineY + 1.2 }
-  return { width, lineY, launch, next: { x: width / 2 - 5, y: launch.y + 0.3 }, height: launch.y + 1.9 }
+  const lineY = 1 + (loseRow - 1) * ROW_H + 1.3
+  const launch = { x: width / 2, y: lineY + 1.1 }
+  return { cols, loseRow, width, lineY, launch, next: { x: width / 2 - 5, y: launch.y + 0.25 }, height: launch.y + 1.5 }
 }
 type Layout = ReturnType<typeof layoutOf>
 const MIN_ANGLE = (12 * Math.PI) / 180
@@ -120,7 +123,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   const [geo, setGeo] = useState({ u: 1, ox: 0, oy: 0 })
   const spec1 = levelSpec(1, 5)
   const [, setCols] = useState(spec1.cols)
-  const L = useRef<Layout>(layoutOf(spec1.cols))
+  const L = useRef<Layout>(layoutOf(spec1.cols, loseRowFor(spec1.cols)))
   const sizeRef = useRef<() => void>(() => {})
   const serial = useRef(0)
   const delays = useRef(new Map<string, number>())
@@ -170,10 +173,11 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   /** a board arriving: every bubble grows in with a little random stagger (the way the pop game's bubbles arrive) */
   const fill = (spec: LevelSpec) => {
     delays.current.clear()
-    L.current = layoutOf(spec.cols)
+    L.current = layoutOf(spec.cols, loseRowFor(spec.cols))
     setCols(spec.cols)
     g.missLimit = spec.misses
     g.grid = makeGrid(spec.rows, spec.colours, Math.random, spec.cols)
+    g.grid.loseRow = undefined
     g.base = 0
     g.misses = 0
     g.shot = null
@@ -264,10 +268,9 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
         setLevel(g.level)
         const spec = levelSpec(g.level, colours)
         const r = wrap.current?.getBoundingClientRect()
-        const lay = layoutOf(spec.cols)
+        const lay = layoutOf(spec.cols, loseRowFor(spec.cols))
         const u = r ? Math.min(r.width / lay.width, r.height / lay.height) : geoRef.current.u
-        const oy = r ? (r.height - lay.height * u) / 2 : 0
-        setBanner({ text: `Level ${g.level}`, key: Date.now(), top: oy + (1 + spec.rows * ROW_H + 1.5) * u })
+        setBanner({ text: `Level ${g.level}`, key: Date.now(), top: (0.2 + 1 + spec.rows * ROW_H + 1.5) * u })
       }, 700)
       later(() => {
         const spec = levelSpec(g.level, colours)
@@ -344,10 +347,16 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       cv.width = Math.round(w * dpr)
       cv.height = Math.round(h * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      const lay = L.current
-      u = Math.min(w / lay.width, h / lay.height)
+      // the bubbles are as big as the width and the usual number of rows allow; a taller screen gets more rows (the line moves down), not smaller bubbles
+      const cols = L.current.cols
+      const base = layoutOf(cols, loseRowFor(cols))
+      u = Math.min(w / base.width, h / base.height)
+      const extra = Math.max(0, Math.floor((h / u - base.height) / ROW_H))
+      const lay = layoutOf(cols, loseRowFor(cols) + extra)
+      if (lay.loseRow !== L.current.loseRow) g.grid = { ...g.grid, loseRow: lay.loseRow }
+      L.current = lay
       ox = (w - lay.width * u) / 2
-      oy = (h - lay.height * u) / 2
+      oy = u * 0.2 // (the bubbles start right under the score)
       geoRef.current = { u, ox, oy }
       setGeo({ u, ox, oy })
     }
@@ -485,12 +494,8 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
         </button>
       </div>
       <div ref={wrap} className="relative min-h-0 flex-1">
-        {/* below the line the water is a deeper layer: a soft blend into it, like the strata in the Gravity view (not a hard divider) */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0"
-          style={{ top: geo.oy + (L.current.lineY - 1.6) * geo.u, background: 'linear-gradient(to bottom, hsl(165 55% 86% / 0), hsl(165 55% 86% / 0.7) 28px, hsl(165 55% 86% / 0.7))' }}
-        />
+        {/* the line the bubbles must stay above: light and slightly soft */}
+        <div aria-hidden className="pointer-events-none absolute rounded-full" style={{ left: geo.ox, width: L.current.width * geo.u, top: geo.oy + L.current.lineY * geo.u - 1, height: 2, background: 'rgba(120,100,160,0.3)', filter: 'blur(1px)' }} />
         <WaterRipples ref={water} className="pointer-events-none absolute inset-0" />
         <canvas ref={canvas} className="absolute inset-0 h-full w-full touch-none" aria-label="Game board: drag to aim, let go to fire. Arrow keys turn, space fires." />
         <div ref={field} className="pointer-events-none absolute inset-0 overflow-hidden">
