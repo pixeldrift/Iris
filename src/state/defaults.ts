@@ -33,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hiddenViews: [],
   viewOrder: [],
   quickAdd: 'auto',
+  bubbleBest: 0,
   popStats: { popped: 0, points: 0, best: 0, games: 0, ms: 0 },
   limitPlay: true,
   autoUrgency: true,

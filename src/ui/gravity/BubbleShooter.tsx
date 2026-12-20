@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import * as sound from '../../audio/engine'
 import { satOf } from '../../core/color'
 import { addRow, centre, coloursOn, fly, isCleared, isLost, land, levelSpec, loseRowFor, makeGrid, points, ROW_H, widthOf, type Flight, type Grid, type LevelSpec } from '../../core/bubbleshot'
+import { useStore } from '../../state/store'
 import { colorVars } from '../taskColor'
 import { WaterRipples, type WaterHandle } from '../WaterRipples'
 
@@ -16,16 +17,8 @@ function layoutOf(cols: number) {
 type Layout = ReturnType<typeof layoutOf>
 const MIN_ANGLE = (12 * Math.PI) / 180
 const SPEED = 55 // radii per second
-const BEST_KEY = 'lilac-bubble-best'
 const STAGGER = 45 // ms per radius from where the shot hit
-
-const readBest = () => {
-  try {
-    return Number(localStorage.getItem(BEST_KEY)) || 0
-  } catch {
-    return 0
-  }
-}
+const OLD_BEST_KEY = 'lilac-bubble-best' // (where it was kept before it moved in with the saved data)
 const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** A bubble in a launcher slot: its id stays as it moves from "next" to "ready" so it can hop there. */
@@ -112,7 +105,15 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   const shotEl = useRef<HTMLDivElement>(null)
   const [phase, setPhase] = useState<'idle' | 'play' | 'over'>('idle')
   const [score, setScore] = useState(0)
-  const [best, setBest] = useState(readBest)
+  const best = useStore((st) => st.settings.bubbleBest)
+  // a best score kept by the first version moves in with the saved data
+  useEffect(() => {
+    try {
+      useStore.getState().setBubbleBest(Number(localStorage.getItem(OLD_BEST_KEY)) || 0)
+    } catch {
+      /* nothing to move */
+    }
+  }, [])
   const [announce, setAnnounce] = useState('')
   const [level, setLevel] = useState(1)
   const [banner, setBanner] = useState<{ text: string; key: number; top: number } | null>(null)
@@ -199,16 +200,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   }, [colours]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Keep the best score on this device the moment it is beaten (not only when a game ends: leaving partway counts). */
-  const bank = () => {
-    if (g.score > readBest()) {
-      try {
-        localStorage.setItem(BEST_KEY, String(g.score))
-      } catch {
-        /* not saved */
-      }
-    }
-    setBest(readBest())
-  }
+  const bank = () => useStore.getState().setBubbleBest(g.score)
   const end = () => {
     g.phase = 'over'
     g.guide = null

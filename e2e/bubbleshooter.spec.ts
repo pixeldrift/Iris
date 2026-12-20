@@ -38,3 +38,16 @@ test('Gravity has a bubble shooter: drag to aim, let go to fire, drag back to ca
   await page.keyboard.press('Escape')
   await expect(game).toHaveCount(0)
 })
+
+test('the best score is kept with the saved data and survives reopening the game', async ({ page }) => {
+  await open(page)
+  await page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem('lilac-v1')!)
+    raw.state.settings.bubbleBest = 420
+    localStorage.setItem('lilac-v1', JSON.stringify(raw))
+  })
+  await page.reload()
+  await goto(page, 'Gravity')
+  await page.getByRole('button', { name: 'Bubble game' }).click()
+  await expect(page.getByRole('dialog', { name: 'Bubble shooter' }).getByText('420')).toBeVisible()
+})

@@ -61,6 +61,8 @@ export interface Settings {
   viewsClearFilters: boolean
   /** Pop mode's running totals (kept on this device). */
   popStats: PopStats
+  /** The best score in Gravity's bubble shooter (kept on this device with the rest of the saved data). */
+  bubbleBest: number
   /** Keep playing (fun mode and the pop game) to three minutes at a time, with breaks between. Deleting is never limited. */
   limitPlay: boolean
   /** Urgency rises by itself as a deadline nears (the slider keeps your own value). */
@@ -122,6 +124,7 @@ export interface UiSlice {
   setScope: (s: Scope) => void
   /** Add a filter to the ones on, or take it off (shift/⌘-click, or a long press, in the sidebar). */
   toggleFilter: (part: Scope) => void
+  setBubbleBest: (score: number) => void
   addPopStats: (d: Partial<Omit<PopStats, 'best'>> & { best?: number }) => void
   setPlayGate: (g: PlayGate) => void
   setView: (v: ViewId) => void
