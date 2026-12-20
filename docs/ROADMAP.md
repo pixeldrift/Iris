@@ -64,6 +64,25 @@ the synced items), but the shape of the work grows with users in four places:
 3. **The reminder sweep.** Retired by the plan in section 1: reminders are scheduled when they are set and delivered one at a time, so nothing reads the table every minute.
 4. **Seeing it.** Turn on the database's slow-query view, log a one-line timing for each sync, and keep an eye on the usage page. Optimise what is measured.
 
+## 1c. Keep what people earn and choose (audit of on-device-only data)
+
+**Rule going forward: scores, stats and anything a person earned or chose must be kept in storage that survives, and ideally follow them to a new device.** New games and counters go into the saved data (`settings`, or a record that syncs), never a loose `localStorage` key.
+
+What syncs to the account today: tasks, groups, people, and the background-photo choice (with its picture). Everything below stays on one browser, so clearing site data, a browser that evicts storage (Safari drops it for sites unused for a week unless installed), or a new phone loses it. The app does not yet ask the browser to keep its storage (`navigator.storage.persist()`) and has no "download my data" backup.
+
+**Worth preserving (in rough priority order)**
+1. **Achievements** (`lilac-trophies`: counters, when each was earned, the on/off switch). The biggest loss: people cannot earn these back. Sync as one record.
+2. **Settings**, all of them (sound and volume, theme colour, sort order, quick-add mode, date and clock format, hidden and ordered views, category order, day end, notification switches, play limit). People expect these to follow them. (Already listed under "syncing settings" in section 4.)
+3. **Game scores and stats**: the pop game's totals and best (`settings.popStats`) and the bubble shooter's best (`settings.bubbleBest`). These ride along with settings once settings sync; until then they are lost with the browser.
+4. **Spatial layout** (`lilac-spatial-v5`): hand-placed clusters and the wall's curve and options. Work a person did by hand.
+5. **Sidebar layout and the last view and filter** (inside `lilac-v1`), and the **guide's progress** (`lilac-guide`: tour done, tips seen), so a new device does not replay the tour.
+
+**Nice to have**: list groups folded (`lilac-list-folded`), calendar weekends and day-plan switches, Garden tab and closed sections, collapsed boxes (`lilac-boxes`), sidebar width, address-book sort, timeline legend width, wall details switch, the break timer (`playGate`; syncing it would also stop a device swap from skipping a break).
+
+**Deliberately per device (keep local)**: device id, the sync bookkeeping (`lilac-sync-v1`, `lilac-sync-edits`), queues of pictures waiting to upload or delete (`lilac-image-drops`, `lilac-unsharing`), "seen" markers (`lilac-connections-seen`, `lilac-welcomed`), text typed but not added (`lilac-kept:*`), and the full-size picture cache (IndexedDB `lilac-images`; the originals are in the account when signed in, so check that pictures added while signed out upload once the person signs in).
+
+**Suggested order of work**: (a) ask the browser to keep storage and add a "download / restore my data" file (one JSON of everything above, which also covers people who never sign in); (b) one synced `prefs` record on the server (the backdrop `pref` already is one) carrying settings, achievements, game stats, guide progress and sidebar layout, last-write-wins per field; (c) spatial layout as its own record; (d) the nice-to-haves ride along.
+
 ## 2. Set-up and checks (not features)
 - [ ] Run the newest parts of `db/schema.sql` in Neon (`images`, `feedback`, `workspace_invites.purpose`) and set the `GITHUB_FEEDBACK_*` / `FEEDBACK_WEBHOOK_URL` variables.
 - [ ] Notifications and email (section 1): make a Resend account and verify a sending domain (SPF, DKIM); add Upstash QStash from Vercel's Integrations page.
