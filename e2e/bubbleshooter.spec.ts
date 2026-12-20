@@ -11,7 +11,7 @@ test('Gravity has a bubble shooter: drag to aim, let go to fire, drag back to ca
   const game = page.getByRole('dialog', { name: 'Bubble shooter' })
   await expect(game).toBeVisible()
   await game.getByRole('button', { name: 'Play', exact: true }).click()
-  const cv = game.locator('canvas')
+  const cv = game.locator('canvas[aria-label^="Game board"]')
   const box = (await cv.boundingBox())!
   const cx = box.x + box.width / 2
   // a cancelled shot (let go on the launcher) fires nothing; a real one does, and the game keeps going

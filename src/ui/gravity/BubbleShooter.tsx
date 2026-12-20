@@ -3,6 +3,7 @@ import * as sound from '../../audio/engine'
 import { satOf } from '../../core/color'
 import { addRow, centre, coloursOn, fly, isCleared, isLost, land, LOSE_ROW, makeGrid, MISSES_PER_ROW, points, ROW_H, WIDTH, type Flight, type Grid } from '../../core/bubbleshot'
 import { colorVars } from '../taskColor'
+import { WaterRipples, type WaterHandle } from '../WaterRipples'
 
 /** The play field in bubble radii: the ceiling at the top, the dividing line below the last row, the launcher under it. */
 const LINE_Y = 1 + (LOSE_ROW - 1) * ROW_H + 1.3
@@ -102,6 +103,8 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const field = useRef<HTMLDivElement>(null)
+  const water = useRef<WaterHandle>(null)
+  const geoRef = useRef({ u: 1, ox: 0, oy: 0 })
   const shotEl = useRef<HTMLDivElement>(null)
   const [phase, setPhase] = useState<'idle' | 'play' | 'over'>('idle')
   const [score, setScore] = useState(0)
@@ -148,6 +151,11 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     const made = list.map((f) => ({ ...f, id: ++serial.current }))
     setView((v) => ({ ...v, fx: [...v.fx, ...made] }))
     later(() => setView((v) => ({ ...v, fx: v.fx.filter((f) => !made.some((m) => m.id === f.id)) })), 3400)
+  }
+  /** One ripple on the water under the bubbles, at a spot in the field (radii): a match makes one, bigger for more bubbles; a new level one. */
+  const ripple = (x: number, y: number, strength: number, size: number) => {
+    const { u, ox, oy } = geoRef.current
+    if (!calm()) water.current?.ripple(ox + x * u, oy + y * u, { hw: size * u, hh: size * u, strength })
   }
   /** a board arriving: every bubble grows in with a little random stagger (the way the pop game's bubbles arrive) */
   const fill = (rows: number, cols: number) => {
@@ -220,6 +228,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     if (popped.length) {
       g.score += points(popped.length, dropped.length)
       g.misses = 0
+      ripple(hit.x, hit.y, 0.45 + 0.08 * Math.min(popped.length, 6), 1 + Math.sqrt(popped.length))
       popped.slice(0, 6).forEach((c, i) => later(() => sound.pop(), far(c) * STAGGER + i * 20))
       dropped.slice(0, 3).forEach((c, i) => later(() => sound.spawn(), 300 + far(c) * STAGGER * 0.6 + i * 140))
       setAnnounce(`${popped.length} popped${dropped.length ? `, ${dropped.length} floated away` : ''}`)
@@ -246,6 +255,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       }, 700)
       later(() => {
         fill(Math.min(4 + g.level, 8), Math.min(colours, 2 + g.level))
+        ripple(WIDTH / 2, 1 + Math.min(4 + g.level, 8) * ROW_H * 0.5, 0.6, 3)
         g.phase = 'play'
         aim(g.angle)
       }, 1700)
@@ -320,6 +330,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       u = Math.min(w / WIDTH, h / HEIGHT)
       ox = (w - WIDTH * u) / 2
       oy = (h - HEIGHT * u) / 2
+      geoRef.current = { u, ox, oy }
       setGeo({ u, ox, oy })
     }
     size()
@@ -459,6 +470,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
         </button>
       </div>
       <div ref={wrap} className="relative min-h-0 flex-1">
+        <WaterRipples ref={water} className="pointer-events-none absolute inset-0" />
         <canvas ref={canvas} className="absolute inset-0 h-full w-full touch-none" aria-label="Game board: drag to aim, let go to fire. Arrow keys turn, space fires." />
         <div ref={field} className="pointer-events-none absolute inset-0 overflow-hidden">
           {view.grid.rows.flatMap((row, r) =>
