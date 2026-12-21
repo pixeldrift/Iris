@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { levelSpec, loseRowFor, addRow, centre, COLS, coloursOn, fly, isCleared, isLost, land, LOSE_ROW, makeGrid, neighbours, ROW_H, rowLen, type Grid } from './bubbleshot'
+import { BIG, flowerOf, levelSpec, loseRowFor, addRow, centre, COLS, coloursOn, fly, isCleared, isLost, land, LOSE_ROW, makeGrid, neighbours, ROW_H, rowLen, type Grid } from './bubbleshot'
 
 const empty = (rows: number): Grid => ({ off: 0, cols: COLS, rows: Array.from({ length: rows }, (_, r) => Array(rowLen(r, 0)).fill(null)) })
 
@@ -67,6 +67,71 @@ describe('bubble shooter', () => {
     deep.rows[LOSE_ROW][0] = 0
     expect(isLost(deep)).toBe(true)
     expect(coloursOn(deep)).toEqual([0])
+  })
+
+  it('a big bubble fills seven cells, and a match that touches it shrinks it to a normal bubble', () => {
+    const g = empty(6)
+    const big = { r: 2, c: 3 }
+    const flower = flowerOf(g, big)!
+    expect(flower).toHaveLength(7)
+    for (const x of flower) g.rows[x.r][x.c] = BIG + 2
+    g.bigs = [big]
+    // a pair of colour 1 beside the flower, the shot makes three: they pop, and the big one next to them shrinks to its middle cell
+    g.rows[0][5] = 1
+    g.rows[0][6] = 1
+    // hang everything from the ceiling so nothing falls: a column of colour 3 from row 0 down to the flower
+    for (let c = 2; c <= 4; c++) g.rows[0][c] = 3
+    g.rows[1][2] = 3
+    const l = land(g, { r: 0, c: 7 }, 1)
+    expect(l.popped).toHaveLength(3)
+    expect(l.shrunk).toEqual([])
+    // a match touching the big one: it shrinks to one normal bubble, in the upper cell that has support above
+    const g2 = empty(6)
+    for (const x of flower) g2.rows[x.r][x.c] = BIG + 2
+    g2.bigs = [big]
+    g2.rows[0][2] = 1
+    g2.rows[0][3] = 1
+    g2.rows[0][4] = 3 // (holds the big one up)
+    const l2 = land(g2, { r: 0, c: 1 }, 1)
+    expect(l2.popped).toHaveLength(3)
+    expect(l2.shrunk).toEqual([{ from: big, to: { r: 1, c: 3 } }])
+    expect(l2.grid.bigs).toEqual([])
+    expect(l2.grid.rows[1][3]).toBe(2)
+    expect(l2.grid.rows[2]).toBeUndefined() // (the rest of the big one is gone)
+    expect(l2.droppedBigs).toEqual([])
+  })
+
+  it('a big bubble hanging from nothing comes loose as one', () => {
+    const g = empty(6)
+    const big = { r: 3, c: 3 }
+    for (const x of flowerOf(g, big)!) g.rows[x.r][x.c] = BIG + 0
+    g.bigs = [big]
+    // joined to the ceiling only through a pair that pops
+    g.rows[0][1] = 1
+    g.rows[1][1] = 1
+    g.rows[2][2] = 1
+    const l = land(g, { r: 0, c: 2 }, 1)
+    void l
+    const solo = empty(6)
+    for (const x of flowerOf(solo, big)!) solo.rows[x.r][x.c] = BIG
+    solo.bigs = [big]
+    solo.rows[0][0] = 1
+    solo.rows[0][1] = 1
+    const r = land(solo, { r: 0, c: 2 }, 1)
+    expect(r.popped).toHaveLength(3)
+    expect(r.droppedBigs).toEqual([big])
+    expect(r.grid.bigs).toEqual([])
+    expect(r.grid.rows.flat().every((v) => v === null)).toBe(true)
+  })
+
+  it('a made board can hold big bubbles, and a new row pushes them down', () => {
+    const g = makeGrid(6, 3, () => 0.5, 8, undefined, 2)
+    expect(g.bigs!.length).toBeGreaterThan(0)
+    for (const b of g.bigs!) expect(g.rows[b.r][b.c]).toBeGreaterThanOrEqual(BIG)
+    const h = addRow(g, 3, () => 0)
+    expect(h.bigs![0].r).toBe(g.bigs![0].r + 1)
+    expect(levelSpec(4, 5, true).bigs).toBeGreaterThan(0)
+    expect(levelSpec(4, 5).bigs).toBe(0)
   })
 
   it('levels get harder: wider boards (smaller bubbles), more colours and rows, an earlier ceiling', () => {
