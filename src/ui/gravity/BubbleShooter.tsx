@@ -516,7 +516,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   const panel = 'glass pointer-events-auto rounded-2xl !bg-white/95'
   const rowKey = (r: number) => r - view.base
   return (
-    <div data-ui data-bubble-game role="dialog" aria-label="Bubble shooter" className="absolute inset-0 z-30 flex flex-col bg-white/90">
+    <div data-ui data-bubble-game role="dialog" aria-label="Bubble Shoot" className={`absolute inset-0 z-30 flex flex-col transition-colors duration-700 ${phase === 'idle' ? 'bg-white/80' : 'bg-white'}`}>
       <div className="flex items-start justify-between px-4 pt-3 text-ink-soft">
         <span className="flex items-baseline gap-4 whitespace-nowrap tabular-nums" role="status">
           <span className="text-xs">
@@ -566,7 +566,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
         {phase !== 'play' && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center px-4">
             <div className={`${panel} flex w-fit max-w-[min(100%,22rem)] flex-col items-center gap-3 px-6 py-4 text-center`}>
-              <div className="font-display text-xl leading-tight">{phase === 'over' ? 'Game over!' : 'Bubble shooter'}</div>
+              <div className="font-display text-xl leading-tight">{phase === 'over' ? 'Game over!' : 'Bubble Shoot'}</div>
               {phase === 'over' ? (
                 <div className="flex items-start justify-center gap-7">
                   {(
@@ -581,11 +581,14 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
                     </div>
                   ))}
                 </div>
-              ) : (
+              ) : limit.breakText || progress ? null : (
                 <p className="text-xs text-ink-soft">Drag to aim, let go to fire. Match three or more of a colour to pop them. Drag back down onto the launcher to cancel a shot.</p>
               )}
               {limit.breakText ? (
-                <p className="max-w-[17rem] font-display text-base italic leading-snug text-lilac-700">{limit.breakText}</p>
+                <>
+                  <p className="max-w-[17rem] font-display text-base italic leading-snug text-lilac-700">{limit.breakText}</p>
+                  {progress && <p className="max-w-[17rem] text-xs text-ink-soft">Your game is saved: you’ll pick up at level {progress.level} right where you left off.</p>}
+                </>
               ) : (
                 <div className="flex items-center gap-2">
                   {phase === 'idle' && progress && (
