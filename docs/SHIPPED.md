@@ -125,3 +125,5 @@ What is still ahead is in [ROADMAP.md](ROADMAP.md).
 - **Bubble Shoot, renamed and calmer.** The game is now called Bubble Shoot. When it starts, the Gravity view behind it fades away to a plain background (so many tasks no longer weigh on it). Coming back after a break, the panel skips the instructions and reassures you: "Your game is saved: you'll pick up at level N right where you left off."
 
 - **Bubble Shoot keeps the whole board.** The mixed-sizes mode was taken back out. The saved game now holds the board itself, the bubbles in the launcher, the score and how close the ceiling is to dropping, saved after every shot, so closing the game (or a break) partway through a level loses nothing. "Continue" puts the same bubbles back. (`settings.bubbleProgress`)
+
+- **Gravity view is lighter.** The layer colours are paler and more see-through, and the empty message ("Nothing here to size yet.") sits in the middle of the Medium layer. (`src/ui/views/Gravity.tsx`)

@@ -29,11 +29,11 @@ import { paletteOf } from '../../core/popgame'
 
 /** Each layer's colour: heavier is deeper. The fog is gray. */
 const TINT: Record<Layer, string> = {
-  fog: 'hsl(262 10% 80% / 0.8)',
-  big: 'hsl(268 55% 80% / 0.7)',
-  medium: 'hsl(238 60% 84% / 0.7)',
-  small: 'hsl(200 62% 85% / 0.7)',
-  quick: 'hsl(165 55% 86% / 0.7)',
+  fog: 'hsl(262 10% 86% / 0.5)',
+  big: 'hsl(268 55% 86% / 0.42)',
+  medium: 'hsl(238 60% 89% / 0.42)',
+  small: 'hsl(200 62% 90% / 0.42)',
+  quick: 'hsl(165 55% 90% / 0.42)',
 }
 const NAME: Record<Layer, { name: string; hint: string }> = {
   fog: { name: 'Not sized yet', hint: 'drag sideways to size it' },
@@ -464,7 +464,11 @@ export function Gravity() {
                 </div>
               </div>
             ))}
-            {visible.length === 0 && <p className="absolute inset-x-0 top-1/3 text-center font-display text-lg italic text-ink-faint">Nothing here to size yet.</p>}
+            {visible.length === 0 && (() => {
+              // in the middle of the Medium layer
+              const m = plan.bands.find((b) => b.layer === 'medium')
+              return <p className="absolute inset-x-0 -translate-y-1/2 text-center font-display text-lg italic text-ink-faint" style={{ top: m ? m.top + m.height / 2 : '33%' }}>Nothing here to size yet.</p>
+            })()}
             {scaling &&
               SIZE_ORDER.map((s) => {
                 const d = diameterOf(s, zoom)
