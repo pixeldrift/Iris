@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import * as sound from '../../audio/engine'
 import { satOf } from '../../core/color'
-import { addRow, centre, coloursOn, fly, isCleared, isLost, land, levelSpec, loseRowFor, BIG_R, colourOf, isBigCell, makeGrid, points, ROW_H, widthOf, type Flight, type Grid, type LevelSpec } from '../../core/bubbleshot'
+import { addRow, centre, coloursOn, fly, isCleared, isLost, land, levelSpec, loseRowFor, makeGrid, points, ROW_H, widthOf, type Flight, type Grid, type LevelSpec } from '../../core/bubbleshot'
 import { useStore } from '../../state/store'
 import { isLocked } from '../../core/playlimit'
 import { usePlayLimit } from '../pond/usePlayLimit'
@@ -41,8 +41,6 @@ interface Fx {
   hue: number
   /** popped (swells and goes) or loosened (drifts up and away) */
   float: boolean
-  /** radii, for a big bubble */
-  size?: number
   delay: number
   dx: number
   dy: number
@@ -73,8 +71,6 @@ interface DotOpts {
   scale?: number
   cell?: boolean
   bid?: number
-  /** the bubble's radius in radii (a big bubble) */
-  size?: number
   style?: React.CSSProperties
 }
 
@@ -85,7 +81,7 @@ interface DotOpts {
  */
 function Dot({ x, y, hue, geo, o }: { x: number; y: number; hue: number; geo: { u: number; ox: number; oy: number }; o: DotOpts }) {
   const [entrance] = useState({ inner: o.inner ?? '', delay: o.delay ?? 0 })
-  const d = geo.u * 2 * 0.96 * (o.size ?? 1)
+  const d = geo.u * 2 * 0.96
   return (
     <div
       aria-hidden
@@ -117,10 +113,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   const shotEl = useRef<HTMLDivElement>(null)
   const [phase, setPhase] = useState<'idle' | 'play' | 'over'>('idle')
   const [score, setScore] = useState(0)
-  const mixedOn = useStore((st) => st.settings.bubbleMixed)
-  const setMixed = (on: boolean) => useStore.getState().setSetting('bubbleMixed', on)
-  const [playingMixed, setPlayingMixed] = useState(false)
-  const best = useStore((st) => (playingMixed ? st.settings.bubbleMixedBest : st.settings.bubbleBest))
+  const best = useStore((st) => st.settings.bubbleBest)
   // a best score kept by the first version moves in with the saved data
   useEffect(() => {
     try {
@@ -170,7 +163,6 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     aiming: false,
     guide: null as Flight | null,
     cancel: false,
-    mixed: false,
     dirty: true,
   }).current
   const colours = Math.max(3, Math.min(palette.length, 5))
@@ -202,7 +194,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     L.current = layoutOf(spec.cols, loseRowFor(spec.cols))
     setCols(spec.cols)
     g.missLimit = spec.misses
-    g.grid = makeGrid(spec.rows, spec.colours, Math.random, spec.cols, undefined, spec.bigs)
+    g.grid = makeGrid(spec.rows, spec.colours, Math.random, spec.cols)
     g.grid.loseRow = undefined
     g.base = 0
     g.misses = 0
@@ -217,8 +209,6 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     timers.current.forEach(clearTimeout)
     timers.current = []
     const saved = resume ? useStore.getState().settings.bubbleProgress : null
-    g.mixed = saved ? !!saved.mixed : useStore.getState().settings.bubbleMixed
-    setPlayingMixed(g.mixed)
     g.level = saved?.level ?? 1
     setLevel(g.level)
     g.score = saved?.score ?? 0
@@ -226,7 +216,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     if (!saved) setProgress(null)
     setBanner(null)
     setView((v) => ({ ...v, fx: [] }))
-    fill(levelSpec(g.level, colours, g.mixed))
+    fill(levelSpec(g.level, colours))
     setScore(g.score)
     setPhase('play')
     setGamePhase('play')
@@ -235,7 +225,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   }, [colours]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Keep the best score on this device the moment it is beaten (not only when a game ends: leaving partway counts). */
-  const bank = () => useStore.getState().setBubbleBest(g.score, g.mixed)
+  const bank = () => useStore.getState().setBubbleBest(g.score)
   const end = () => {
     g.phase = 'over'
     g.guide = null
@@ -264,20 +254,17 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   const settle = (s: Shot) => {
     const before = g.grid
     const baseBefore = g.base
-    const { grid, popped, dropped, shrunk, droppedBigs } = land(before, s.flight.cell, s.colour)
+    const { grid, popped, dropped } = land(before, s.flight.cell, s.colour)
     g.grid = grid
     const hit = centre(s.flight.cell.r, s.flight.cell.c, grid.off)
     const far = (c: { r: number; c: number }) => Math.hypot(centre(c.r, c.c, grid.off).x - hit.x, centre(c.r, c.c, grid.off).y - hit.y)
     addFx([
       ...popped.map((c) => ({ ...centre(c.r, c.c, grid.off), hue: hueOf(s.colour), float: false, delay: far(c) * STAGGER, dx: 0, dy: 0 })),
-      // a big bubble that was hit swells and goes as the small one it leaves grows in
-      ...shrunk.map(({ from }) => ({ ...centre(from.r, from.c, grid.off), hue: hueOf(colourOf(before.rows[from.r][from.c]!)), float: false, size: BIG_R, delay: far(from) * STAGGER, dx: 0, dy: 0 })),
-      ...dropped.map((c) => ({ ...centre(c.r, c.c, grid.off), hue: hueOf(colourOf(before.rows[c.r]?.[c.c] ?? s.colour)), float: true, delay: 250 + far(c) * STAGGER * 0.6 + Math.random() * 200, dx: (Math.random() - 0.5) * 3, dy: -(4 + Math.random() * 3) })),
-      ...droppedBigs.map((c) => ({ ...centre(c.r, c.c, grid.off), hue: hueOf(colourOf(before.rows[c.r][c.c]!)), float: true, size: BIG_R, delay: 250 + far(c) * STAGGER * 0.6, dx: (Math.random() - 0.5) * 3, dy: -(4 + Math.random() * 3) })),
+      ...dropped.map((c) => ({ ...centre(c.r, c.c, grid.off), hue: hueOf(before.rows[c.r]?.[c.c] ?? s.colour), float: true, delay: 250 + far(c) * STAGGER * 0.6 + Math.random() * 200, dx: (Math.random() - 0.5) * 3, dy: -(4 + Math.random() * 3) })),
     ])
     if (!popped.length) sound.stick()
     if (popped.length) {
-      g.score += points(popped.length + shrunk.length * 3, dropped.length + droppedBigs.length * 5)
+      g.score += points(popped.length, dropped.length)
       g.misses = Math.max(0, g.misses - 2) // (a match eases the pressure, it does not clear it)
       ripple(hit.x, hit.y, 0.45 + 0.08 * Math.min(popped.length, 6), 1 + Math.sqrt(popped.length))
       popped.slice(0, 6).forEach((c, i) => later(() => sound.pop(), far(c) * STAGGER + i * 20))
@@ -301,7 +288,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       g.level++
       setScore(g.score)
       bank()
-      setProgress({ level: g.level, score: g.score, mixed: g.mixed }) // (where to come back to)
+      setProgress({ level: g.level, score: g.score }) // (where to come back to)
       setGamePhase('over') // (the play allowance, if it has run out, ends the game here)
       setAnnounce(`Level ${g.level}`)
       later(() => {
@@ -314,7 +301,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
         }
         setGamePhase('play')
         setLevel(g.level)
-        const spec = levelSpec(g.level, colours, g.mixed)
+        const spec = levelSpec(g.level, colours)
         const r = wrap.current?.getBoundingClientRect()
         const lay = layoutOf(spec.cols, loseRowFor(spec.cols))
         const u = r ? Math.min(r.width / lay.width, r.height / lay.height) : geoRef.current.u
@@ -555,20 +542,13 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
           {view.grid.rows.flatMap((row, r) =>
             row.map((v, c) => {
               if (v === null) return null
-              if (isBigCell(v)) {
-                // a big bubble is drawn once, at its middle cell (the six around it are only where it sits)
-                if (!view.grid.bigs?.some((b) => b.r === r && b.c === c)) return null
-                const bp = centre(r, c, view.grid.off)
-                const bk = `big${rowKey(r)}:${c}`
-                return dot(bk, bp.x, bp.y, hueOf(colourOf(v)), { cell: true, size: BIG_R, inner: view.landed === bk ? '' : 'bubble-in', delay: delayFor(bk) })
-              }
               const key = `${rowKey(r)}:${c}`
               const p = centre(r, c, view.grid.off)
               const arrived = view.landed === key
               return dot(key, p.x, p.y, hueOf(v), { cell: true, inner: arrived ? '' : 'bubble-in', delay: arrived ? 0 : delayFor(key) })
             }),
           )}
-          {view.fx.map((f) => dot(`fx${f.id}`, f.x, f.y, f.hue, { size: f.size, inner: f.float ? 'bubble-float' : 'bubble-pop', delay: f.delay, style: f.float ? ({ '--dx': `${f.dx * geo.u}px`, '--dy': `${f.dy * geo.u}px` } as React.CSSProperties) : undefined }))}
+          {view.fx.map((f) => dot(`fx${f.id}`, f.x, f.y, f.hue, { inner: f.float ? 'bubble-float' : 'bubble-pop', delay: f.delay, style: f.float ? ({ '--dx': `${f.dx * geo.u}px`, '--dy': `${f.dy * geo.u}px` } as React.CSSProperties) : undefined }))}
           {phase === 'play' && dot(`b${view.cur.id}`, L.current.launch.x, L.current.launch.y, hueOf(view.cur.colour), { bid: view.cur.id, inner: 'bubble-in' })}
           {phase === 'play' && dot(`b${view.next.id}`, L.current.next.x, L.current.next.y, hueOf(view.next.colour), { bid: view.next.id, scale: 0.62, inner: 'bubble-in' })}
           {phase === 'play' && (
@@ -610,11 +590,6 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
                   {progress && <p className="max-w-[17rem] text-xs text-ink-soft">Your game is saved: you’ll pick up at level {progress.level} right where you left off.</p>}
                 </>
               ) : (
-                <>
-                  <label className="pointer-events-auto flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-xs text-ink-soft">
-                    <input type="checkbox" checked={mixedOn} onChange={(e) => setMixed(e.target.checked)} aria-label="Mixed sizes" style={{ accentColor: 'var(--color-lilac-500)' }} />
-                    Mixed sizes <span className="text-ink-faint">(big bubbles shrink when a match touches them)</span>
-                  </label>
                 <div className="flex items-center gap-2">
                   {phase === 'idle' && progress && (
                     <button type="button" onClick={() => start(true)} className="pointer-events-auto whitespace-nowrap rounded-full bg-lilac-500 px-4 py-1.5 text-sm font-medium text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-600">
@@ -629,7 +604,6 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
                     {phase === 'over' ? 'Play again' : progress && phase === 'idle' ? 'New game' : 'Play'}
                   </button>
                 </div>
-                </>
               )}
             </div>
           </div>

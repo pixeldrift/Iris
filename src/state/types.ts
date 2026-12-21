@@ -64,10 +64,7 @@ export interface Settings {
   /** The best score in Gravity's bubble shooter (kept on this device with the rest of the saved data). */
   bubbleBest: number
   /** Where the bubble shooter was left (the start of the level reached), so a break does not lose it. */
-  bubbleProgress: { level: number; score: number; mixed?: boolean } | null
-  /** Bubble Shoot's mixed-sizes mode (big bubbles that shrink when a match touches them): on for new games, and its own best score. */
-  bubbleMixed: boolean
-  bubbleMixedBest: number
+  bubbleProgress: { level: number; score: number } | null
   /** Keep playing (fun mode and the pop game) to three minutes at a time, with breaks between. Deleting is never limited. */
   limitPlay: boolean
   /** Urgency rises by itself as a deadline nears (the slider keeps your own value). */
@@ -129,8 +126,8 @@ export interface UiSlice {
   setScope: (s: Scope) => void
   /** Add a filter to the ones on, or take it off (shift/⌘-click, or a long press, in the sidebar). */
   toggleFilter: (part: Scope) => void
-  setBubbleBest: (score: number, mixed?: boolean) => void
-  setBubbleProgress: (p: { level: number; score: number; mixed?: boolean } | null) => void
+  setBubbleBest: (score: number) => void
+  setBubbleProgress: (p: { level: number; score: number } | null) => void
   addPopStats: (d: Partial<Omit<PopStats, 'best'>> & { best?: number }) => void
   setPlayGate: (g: PlayGate) => void
   setView: (v: ViewId) => void

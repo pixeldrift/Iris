@@ -76,28 +76,3 @@ test('progress is kept: Continue returns to the saved level, and a break shows i
   await expect(game.getByText(/fun little break/)).toBeVisible()
   await expect(game.getByRole('button', { name: 'Play', exact: true })).toHaveCount(0)
 })
-
-test('mixed sizes mode: big bubbles appear and the game plays on without errors', async ({ page }) => {
-  test.setTimeout(90_000)
-  const errors: string[] = []
-  page.on('pageerror', (e) => errors.push(e.message))
-  await open(page)
-  await goto(page, 'Gravity')
-  await page.getByRole('button', { name: 'Bubble Shoot' }).click()
-  const game = page.getByRole('dialog', { name: 'Bubble Shoot' })
-  await game.getByLabel('Mixed sizes').check()
-  await game.getByRole('button', { name: 'Play', exact: true }).click()
-  const box = (await game.locator('canvas[aria-label^="Game board"]').boundingBox())!
-  await page.waitForTimeout(1200)
-  await page.screenshot({ path: 'test-results/bubble-mixed-start.png' })
-  for (let i = 0; i < 16; i++) {
-    if (await game.getByText('Game over!').isVisible()) break
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.9)
-    await page.mouse.down()
-    await page.mouse.move(box.x + box.width * (0.2 + ((i * 41) % 60) / 100), box.y + box.height * 0.15, { steps: 5 })
-    await page.mouse.up()
-    await page.waitForTimeout(750)
-  }
-  await page.screenshot({ path: 'test-results/bubble-mixed-after.png' })
-  expect(errors).toEqual([])
-})

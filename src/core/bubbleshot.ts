@@ -17,16 +17,7 @@ export interface Grid {
   cols: number
   /** the row that ends the game (a tall screen allows more rows than the usual for its width) */
   loseRow?: number
-  /** Mixed-sizes mode: the centres of the big bubbles. A big bubble fills its centre cell and the six around it (all marked `BIG + colour`). */
-  bigs?: Cell[]
 }
-
-/** A cell value of BIG or more belongs to a big bubble; the colour is the value less BIG. */
-export const BIG = 100
-/** How much bigger than a normal bubble a big one is drawn (radii). */
-export const BIG_R = 2.7
-export const isBigCell = (v: number | null): v is number => v !== null && v >= BIG
-export const colourOf = (v: number) => v % BIG
 
 /** How a level plays: early boards have few, big bubbles in few colours; each level adds columns, colours and rows, and the ceiling comes down sooner. */
 export interface LevelSpec {
@@ -35,14 +26,12 @@ export interface LevelSpec {
   colours: number
   /** shots that pop nothing before the ceiling comes down */
   misses: number
-  /** how many big bubbles (mixed-sizes mode only) */
-  bigs: number
 }
 export const MIN_COLS = 6
-export const levelSpec = (level: number, maxColours: number, mixed = false): LevelSpec => {
+export const levelSpec = (level: number, maxColours: number): LevelSpec => {
   // the bubbles shrink a little every second level (not a big jump at the start), the ceiling comes down sooner and sooner
   const cols = Math.min(COLS, MIN_COLS + Math.floor((level - 1) / 2))
-  return { cols, rows: Math.min(loseRowFor(cols) - 3, 3 + Math.ceil(level * 1.5)), colours: Math.max(2, Math.min(maxColours, 2 + level)), misses: level >= 8 ? 2 : Math.max(3, 7 - level), bigs: mixed ? Math.min(4, 1 + Math.floor(level / 2)) : 0 }
+  return { cols, rows: Math.min(loseRowFor(cols) - 3, 3 + Math.ceil(level * 1.5)), colours: Math.max(2, Math.min(maxColours, 2 + level)), misses: level >= 8 ? 2 : Math.max(3, 7 - level) }
 }
 /** The row that ends the game, scaled with the width (a narrower board is a shorter one, the same shape with bigger bubbles). */
 export const loseRowFor = (cols: number) => Math.round((LOSE_ROW * cols) / COLS)
@@ -76,36 +65,20 @@ export function neighbours(g: Grid, { r, c }: Cell): Cell[] {
 
 export const at = (g: Grid, { r, c }: Cell) => g.rows[r]?.[c] ?? null
 
-export function makeGrid(rows: number, colours: number, rng: () => number = Math.random, cols = COLS, loseRow?: number, bigs = 0): Grid {
-  const g: Grid = { rows: [], off: 0, cols, loseRow, bigs: [] }
+export function makeGrid(rows: number, colours: number, rng: () => number = Math.random, cols = COLS, loseRow?: number): Grid {
+  const g: Grid = { rows: [], off: 0, cols, loseRow }
   for (let r = 0; r < rows; r++) g.rows.push(Array.from({ length: rowLen(r, 0, cols) }, () => Math.floor(rng() * colours)))
-  // big bubbles: a flower of seven cells in one colour, in the middle of the board
-  for (let tries = 0; tries < 60 && (g.bigs?.length ?? 0) < bigs && rows >= 3; tries++) {
-    const r = 1 + Math.floor(rng() * (rows - 2))
-    const c = 1 + Math.floor(rng() * Math.max(1, rowLen(r, 0, cols) - 2))
-    const flower = flowerOf(g, { r, c })
-    if (!flower || flower.some((x) => isBigCell(at(g, x)))) continue
-    const colour = Math.floor(rng() * colours)
-    for (const x of flower) g.rows[x.r][x.c] = BIG + colour
-    g.bigs!.push({ r, c })
-  }
   return g
-}
-
-/** The seven cells a big bubble centred on `c` would fill, or null if they do not all exist. */
-export function flowerOf(g: Grid, c: Cell): Cell[] | null {
-  const n = neighbours(g, c)
-  return n.length === 6 ? [c, ...n] : null
 }
 
 /** A new row at the top, pushing the rest down. */
 export function addRow(g: Grid, colours: number, rng: () => number = Math.random): Grid {
   const off = (1 - g.off) as 0 | 1
-  return { off, cols: g.cols, loseRow: g.loseRow, bigs: (g.bigs ?? []).map((b) => ({ r: b.r + 1, c: b.c })), rows: [Array.from({ length: rowLen(0, off, g.cols) }, () => Math.floor(rng() * colours)), ...g.rows] }
+  return { off, cols: g.cols, loseRow: g.loseRow, rows: [Array.from({ length: rowLen(0, off, g.cols) }, () => Math.floor(rng() * colours)), ...g.rows] }
 }
 
 /** Which colours are still on the board (the next bubble is always one of these, so it can always be matched). */
-export const coloursOn = (g: Grid): number[] => [...new Set(g.rows.flat().filter((x): x is number => x !== null).map(colourOf))]
+export const coloursOn = (g: Grid): number[] => [...new Set(g.rows.flat().filter((x): x is number => x !== null))]
 
 export interface Flight {
   /** the points the bubble passes through (bounces are corners), ending where it stopped */
@@ -162,63 +135,27 @@ export function fly(g: Grid, x: number, y: number, angle: number): Flight {
 
 export interface Landing {
   grid: Grid
-  /** normal bubbles popped */
   popped: Cell[]
-  /** normal bubbles that came loose */
   dropped: Cell[]
-  /** big bubbles that were hit and shrank to one normal bubble: where the big one was centred, and the cell the normal one stays in */
-  shrunk: { from: Cell; to: Cell }[]
-  /** big bubbles (their centres) that came loose */
-  droppedBigs: Cell[]
 }
 
-/**
- * Stick a bubble of `colour` in `cell`. A group of three or more of a colour pops (a big bubble counts as one of them); a big bubble that is
- * in the group, or touches a bubble that pops, shrinks to one normal bubble. Then whatever hangs from nothing comes loose.
- */
+/** Stick a bubble of `colour` in `cell`; pop its colour group if three or more, then drop whatever hangs from nothing. */
 export function land(g: Grid, cell: Cell, colour: number): Landing {
   const rows = g.rows.map((r) => [...r])
   while (rows.length <= cell.r) rows.push(Array.from({ length: rowLen(rows.length, g.off, g.cols) }, () => null))
-  const bigs = [...(g.bigs ?? [])]
-  const next: Grid = { rows, off: g.off, cols: g.cols, loseRow: g.loseRow, bigs }
+  const next: Grid = { rows, off: g.off, cols: g.cols, loseRow: g.loseRow }
   rows[cell.r][cell.c] = colour
   const key = (n: Cell) => n.r * 100 + n.c
-  /** the centre of the big bubble a cell belongs to */
-  const ownerOf = (n: Cell): Cell | undefined => bigs.find((b) => (b.r === n.r && b.c === n.c) || neighbours(next, b).some((m) => m.r === n.r && m.c === n.c))
-  const hue = (n: Cell) => {
-    const v = at(next, n)
-    return v === null ? -1 : colourOf(v)
-  }
   const group = [cell]
   const seen = new Set([key(cell)])
   for (let i = 0; i < group.length; i++) {
     for (const n of neighbours(next, group[i])) {
-      if (!seen.has(key(n)) && hue(n) === colour) (seen.add(key(n)), group.push(n))
+      if (!seen.has(key(n)) && at(next, n) === colour) (seen.add(key(n)), group.push(n))
     }
   }
-  const normals = group.filter((n) => !isBigCell(at(next, n)))
-  const groupBigs = new Set(group.filter((n) => isBigCell(at(next, n))).map((n) => key(ownerOf(n)!)))
-  const popped = normals.length + groupBigs.size >= 3 ? normals : []
-  const shrunk: { from: Cell; to: Cell }[] = []
-  if (normals.length + groupBigs.size >= 3) {
-    const hit = new Set<number>(groupBigs)
-    for (const p of popped) for (const n of neighbours(next, p)) if (isBigCell(at(next, n))) hit.add(key(ownerOf(n)!))
-    for (const p of popped) rows[p.r][p.c] = null
-    for (const b of bigs.filter((x) => hit.has(key(x)))) {
-      const colourHere = colourOf(rows[b.r][b.c]!)
-      // what is left is the upper cell that still has something above it to hang from (so it does not just fall away)
-      const cells = [b, ...neighbours(next, b)]
-      const top = Math.min(...cells.map((x) => x.r))
-      const uppers = cells.filter((x) => x.r === top)
-      const keep = uppers.find((x) => neighbours(next, x).some((m) => m.r < x.r && at(next, m) !== null && !cells.some((y) => y.r === m.r && y.c === m.c))) ?? uppers[0]
-      for (const x of cells) rows[x.r][x.c] = null
-      rows[keep.r][keep.c] = colourHere
-      bigs.splice(bigs.indexOf(b), 1)
-      shrunk.push({ from: b, to: keep })
-    }
-  }
+  const popped = group.length >= 3 ? group : []
+  for (const p of popped) rows[p.r][p.c] = null
   const dropped: Cell[] = []
-  const droppedBigs: Cell[] = []
   if (popped.length) {
     // everything still joined to the ceiling stays; the rest falls
     const hold = new Set<number>()
@@ -229,21 +166,15 @@ export function land(g: Grid, cell: Cell, colour: number): Landing {
         if (!hold.has(key(n)) && at(next, n) !== null) (hold.add(key(n)), queue.push(n))
       }
     }
-    for (const b of [...bigs]) {
-      if (!hold.has(key(b))) (droppedBigs.push(b), bigs.splice(bigs.indexOf(b), 1))
-    }
     rows.forEach((row, r) =>
       row.forEach((v, c) => {
-        if (v !== null && !hold.has(key({ r, c }))) {
-          if (!isBigCell(v)) dropped.push({ r, c })
-          row[c] = null
-        }
+        if (v !== null && !hold.has(key({ r, c }))) (dropped.push({ r, c }), (row[c] = null))
       }),
     )
   }
   // empty rows at the bottom are trimmed, so "the lowest bubble" is the length
   while (rows.length > 1 && rows[rows.length - 1].every((v) => v === null)) rows.pop()
-  return { grid: next, popped, dropped, shrunk, droppedBigs }
+  return { grid: next, popped, dropped }
 }
 
 export const lowestRow = (g: Grid): number => {
