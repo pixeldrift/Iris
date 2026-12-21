@@ -76,3 +76,30 @@ test('progress is kept: Continue returns to the saved level, and a break shows i
   await expect(game.getByText(/fun little break/)).toBeVisible()
   await expect(game.getByRole('button', { name: 'Play', exact: true })).toHaveCount(0)
 })
+
+test('leaving partway through a level keeps the board: Continue brings back the same bubbles', async ({ page }) => {
+  await open(page)
+  await goto(page, 'Gravity')
+  await page.getByRole('button', { name: 'Bubble Shoot' }).click()
+  const game = page.getByRole('dialog', { name: 'Bubble Shoot' })
+  await game.getByRole('button', { name: 'Play', exact: true }).click()
+  const box = (await game.locator('canvas[aria-label^="Game board"]').boundingBox())!
+  for (let i = 0; i < 3; i++) {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.9)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width * (0.3 + i * 0.2), box.y + box.height * 0.2, { steps: 5 })
+    await page.mouse.up()
+    await page.waitForTimeout(1000)
+  }
+  const count = () => page.evaluate(() => JSON.parse(localStorage.getItem('lilac-v1')!).state.settings.bubbleProgress?.grid?.rows.flat().filter((v: unknown) => v !== null).length)
+  await page.waitForTimeout(500)
+  const before = await count()
+  expect(before).toBeGreaterThan(0)
+  await game.getByRole('button', { name: 'Leave the game' }).click()
+  await page.reload()
+  await goto(page, 'Gravity')
+  await page.getByRole('button', { name: 'Bubble Shoot' }).click()
+  await game.getByRole('button', { name: 'Continue at level 1' }).click()
+  await page.waitForTimeout(1500)
+  expect(await game.locator('[data-cell]').count()).toBe(before)
+})

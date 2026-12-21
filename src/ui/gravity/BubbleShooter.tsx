@@ -205,6 +205,25 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     sizeRef.current()
   }
 
+  /** Remember the board as it stands, so closing the game (or a break) partway through a level loses nothing. */
+  const save = () => setProgress({ level: g.level, score: g.score, grid: { rows: g.grid.rows, off: g.grid.off, cols: g.grid.cols }, cur: g.cur.colour, next: g.next.colour, misses: g.misses })
+  /** Put a saved board back (its bubbles grow in again, the way a new board's do). */
+  const restore = (p: NonNullable<typeof progress>) => {
+    const saved = p.grid!
+    delays.current.clear()
+    L.current = layoutOf(saved.cols, loseRowFor(saved.cols))
+    setCols(saved.cols)
+    g.missLimit = levelSpec(p.level, colours).misses
+    g.grid = { rows: saved.rows.map((r) => [...r]), off: saved.off, cols: saved.cols }
+    g.base = 0
+    g.misses = p.misses ?? 0
+    g.shot = null
+    g.cur = slot(p.cur ?? pick())
+    g.next = slot(p.next ?? pick())
+    sync({ landed: null, impact: null })
+    sizeRef.current()
+  }
+
   const start = useCallback((resume = false) => {
     timers.current.forEach(clearTimeout)
     timers.current = []
@@ -216,7 +235,8 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     if (!saved) setProgress(null)
     setBanner(null)
     setView((v) => ({ ...v, fx: [] }))
-    fill(levelSpec(g.level, colours))
+    if (saved?.grid) restore(saved)
+    else fill(levelSpec(g.level, colours))
     setScore(g.score)
     setPhase('play')
     setGamePhase('play')
@@ -320,6 +340,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     const on = coloursOn(g.grid)
     if (!on.includes(g.cur.colour)) g.cur = { ...g.cur, colour: pick() }
     if (!on.includes(g.next.colour)) g.next = { ...g.next, colour: pick() }
+    save()
     sync()
     aim(g.angle)
   }

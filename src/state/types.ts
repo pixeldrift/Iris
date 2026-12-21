@@ -17,6 +17,17 @@ export interface Backdrops {
   spatial: BackdropSlot
 }
 
+/** Where Bubble Shoot was left: the level and score, and (partway through a level) the board itself, so nothing is lost. */
+export interface BubbleProgress {
+  level: number
+  score: number
+  grid?: { rows: (number | null)[][]; off: 0 | 1; cols: number }
+  /** the colours in the launcher and waiting, and the shots in a row that popped nothing */
+  cur?: number
+  next?: number
+  misses?: number
+}
+
 export interface Settings {
   /** Master switch: tapping the sound icon flips this. */
   sound: boolean
@@ -64,7 +75,7 @@ export interface Settings {
   /** The best score in Gravity's bubble shooter (kept on this device with the rest of the saved data). */
   bubbleBest: number
   /** Where the bubble shooter was left (the start of the level reached), so a break does not lose it. */
-  bubbleProgress: { level: number; score: number } | null
+  bubbleProgress: BubbleProgress | null
   /** Keep playing (fun mode and the pop game) to three minutes at a time, with breaks between. Deleting is never limited. */
   limitPlay: boolean
   /** Urgency rises by itself as a deadline nears (the slider keeps your own value). */
@@ -127,7 +138,7 @@ export interface UiSlice {
   /** Add a filter to the ones on, or take it off (shift/⌘-click, or a long press, in the sidebar). */
   toggleFilter: (part: Scope) => void
   setBubbleBest: (score: number) => void
-  setBubbleProgress: (p: { level: number; score: number } | null) => void
+  setBubbleProgress: (p: BubbleProgress | null) => void
   addPopStats: (d: Partial<Omit<PopStats, 'best'>> & { best?: number }) => void
   setPlayGate: (g: PlayGate) => void
   setView: (v: ViewId) => void
