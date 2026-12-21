@@ -3,6 +3,9 @@ import * as sound from '../../audio/engine'
 import { satOf } from '../../core/color'
 import { addRow, centre, coloursOn, fly, isCleared, isLost, land, levelSpec, loseRowFor, makeGrid, points, ROW_H, widthOf, type Flight, type Grid, type LevelSpec } from '../../core/bubbleshot'
 import { useStore } from '../../state/store'
+import { isLocked } from '../../core/playlimit'
+import { usePlayLimit } from '../pond/usePlayLimit'
+import type { Phase } from '../pond/usePopGame'
 import { colorVars } from '../taskColor'
 import { WaterRipples, type WaterHandle } from '../WaterRipples'
 
@@ -22,6 +25,8 @@ const MIN_ANGLE = (12 * Math.PI) / 180
 const SPEED = 55 // radii per second
 const STAGGER = 45 // ms per radius from where the shot hit
 const OLD_BEST_KEY = 'lilac-bubble-best' // (where it was kept before it moved in with the saved data)
+/** The first levels are free play; the play allowance (and so the breaks) counts from the level after these. */
+const INTRO_LEVELS = 3
 const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** A bubble in a launcher slot: its id stays as it moves from "next" to "ready" so it can hop there. */
@@ -119,6 +124,17 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   }, [])
   const [announce, setAnnounce] = useState('')
   const [level, setLevel] = useState(1)
+  const progress = useStore((st) => st.settings.bubbleProgress)
+  const setProgress = useStore((st) => st.setBubbleProgress)
+  const [gamePhase, setGamePhase] = useState<Phase>('idle')
+  // the same play allowance and breaks as the pop game, counted once the intro levels are past
+  const limit = usePlayLimit({ mode: phase === 'play' && level > INTRO_LEVELS ? 'game' : 'off', gamePhase, onStop: () => {} })
+  const [, tick] = useState(0)
+  useEffect(() => {
+    if (!limit.locked) return
+    const t = window.setInterval(() => tick((n) => n + 1), 5000)
+    return () => window.clearInterval(t)
+  }, [limit.locked])
   const [banner, setBanner] = useState<{ text: string; key: number; top: number } | null>(null)
   const [geo, setGeo] = useState({ u: 1, ox: 0, oy: 0 })
   const spec1 = levelSpec(1, 5)
@@ -147,6 +163,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     aiming: false,
     guide: null as Flight | null,
     cancel: false,
+    dirty: true,
   }).current
   const colours = Math.max(3, Math.min(palette.length, 5))
   const hueOf = (c: number) => palette[c % palette.length] ?? 285
@@ -157,6 +174,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   }
   const aim = (a: number) => {
     g.angle = clampAngle(a)
+    g.dirty = true
     g.guide = g.shot || g.phase !== 'play' ? null : fly(g.grid, L.current.launch.x, L.current.launch.y, g.angle)
   }
   const sync = (extra: Partial<View> = {}) => setView((v) => ({ ...v, grid: g.grid, base: g.base, cur: g.cur, next: g.next, flying: !!g.shot, ...extra }))
@@ -187,19 +205,22 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     sizeRef.current()
   }
 
-  const start = useCallback(() => {
+  const start = useCallback((resume = false) => {
     timers.current.forEach(clearTimeout)
     timers.current = []
-    g.level = 1
-    setLevel(1)
-    g.score = 0
+    const saved = resume ? useStore.getState().settings.bubbleProgress : null
+    g.level = saved?.level ?? 1
+    setLevel(g.level)
+    g.score = saved?.score ?? 0
     g.phase = 'play'
+    if (!saved) setProgress(null)
     setBanner(null)
     setView((v) => ({ ...v, fx: [] }))
-    fill(levelSpec(1, colours))
-    setScore(0)
+    fill(levelSpec(g.level, colours))
+    setScore(g.score)
     setPhase('play')
-    setAnnounce('Game started')
+    setGamePhase('play')
+    setAnnounce(saved ? `Back at level ${g.level}` : 'Game started')
     aim(Math.PI / 2)
   }, [colours]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -209,6 +230,8 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     g.phase = 'over'
     g.guide = null
     bank()
+    setProgress(null)
+    setGamePhase('over')
     setPhase('over')
     sound.buzz()
   }
@@ -220,6 +243,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     for (let i = 1; i < flight.path.length; i++) lens.push(lens[i - 1] + Math.hypot(flight.path[i].x - flight.path[i - 1].x, flight.path[i].y - flight.path[i - 1].y))
     g.shot = { flight, colour: g.cur.colour, d: 0, len: lens[lens.length - 1], lens }
     g.guide = null
+    g.dirty = true
     sound.blip(g.cur.colour)
     // the next bubble hops up to the ready place as a new one grows in to wait
     g.cur = g.next
@@ -263,23 +287,33 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       g.score += 500
       g.level++
       setScore(g.score)
+      bank()
+      setProgress({ level: g.level, score: g.score }) // (where to come back to)
+      setGamePhase('over') // (the play allowance, if it has run out, ends the game here)
       setAnnounce(`Level ${g.level}`)
       later(() => {
+        if (isLocked(useStore.getState().settings.playGate, Date.now())) {
+          // a break: the next level waits, saved
+          g.phase = 'idle'
+          setView((v) => ({ ...v, grid: { rows: [], off: 0, cols: v.grid.cols }, flying: false }))
+          setGamePhase('idle')
+          return setPhase('idle')
+        }
+        setGamePhase('play')
         setLevel(g.level)
         const spec = levelSpec(g.level, colours)
         const r = wrap.current?.getBoundingClientRect()
         const lay = layoutOf(spec.cols, loseRowFor(spec.cols))
         const u = r ? Math.min(r.width / lay.width, r.height / lay.height) : geoRef.current.u
         setBanner({ text: `Level ${g.level}`, key: Date.now(), top: (0.2 + 1 + spec.rows * ROW_H + 1.5) * u })
+        later(() => {
+          fill(spec)
+          ripple(widthOf(spec.cols) / 2, 1 + spec.rows * ROW_H * 0.5, 0.6, 3)
+          g.phase = 'play'
+          aim(g.angle)
+        }, 1000)
+        later(() => setBanner(null), 2000)
       }, 700)
-      later(() => {
-        const spec = levelSpec(g.level, colours)
-        fill(spec)
-        ripple(widthOf(spec.cols) / 2, 1 + spec.rows * ROW_H * 0.5, 0.6, 3)
-        g.phase = 'play'
-        aim(g.angle)
-      }, 1700)
-      later(() => setBanner(null), 2700)
       return
     }
     if (isLost(g.grid)) return end()
@@ -358,6 +392,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       ox = (w - lay.width * u) / 2
       oy = u * 0.2 // (the bubbles start right under the score)
       geoRef.current = { u, ox, oy }
+      g.dirty = true
       setGeo({ u, ox, oy })
     }
     size()
@@ -390,6 +425,11 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
           el.style.setProperty('--s', String(satOf(hueOf(s.colour))))
         }
       }
+      if (!g.dirty && !g.shot) {
+        raf = requestAnimationFrame(frame)
+        return
+      }
+      g.dirty = false
       ctx.clearRect(0, 0, w, h)
       ctx.setLineDash([])
       if (g.phase === 'play' && g.guide && !g.shot) {
@@ -476,7 +516,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
   const panel = 'glass pointer-events-auto rounded-2xl !bg-white/95'
   const rowKey = (r: number) => r - view.base
   return (
-    <div data-ui data-bubble-game role="dialog" aria-label="Bubble shooter" className="absolute inset-0 z-30 flex flex-col bg-white/70 backdrop-blur-md">
+    <div data-ui data-bubble-game role="dialog" aria-label="Bubble shooter" className="absolute inset-0 z-30 flex flex-col bg-white/90">
       <div className="flex items-start justify-between px-4 pt-3 text-ink-soft">
         <span className="flex items-baseline gap-4 whitespace-nowrap tabular-nums" role="status">
           <span className="text-xs">
@@ -544,9 +584,24 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
               ) : (
                 <p className="text-xs text-ink-soft">Drag to aim, let go to fire. Match three or more of a colour to pop them. Drag back down onto the launcher to cancel a shot.</p>
               )}
-              <button type="button" onClick={start} className="pointer-events-auto whitespace-nowrap rounded-full bg-lilac-500 px-4 py-1.5 text-sm font-medium text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-600">
-                {phase === 'over' ? 'Play again' : 'Play'}
-              </button>
+              {limit.breakText ? (
+                <p className="max-w-[17rem] font-display text-base italic leading-snug text-lilac-700">{limit.breakText}</p>
+              ) : (
+                <div className="flex items-center gap-2">
+                  {phase === 'idle' && progress && (
+                    <button type="button" onClick={() => start(true)} className="pointer-events-auto whitespace-nowrap rounded-full bg-lilac-500 px-4 py-1.5 text-sm font-medium text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-600">
+                      Continue at level {progress.level}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => start(false)}
+                    className={`pointer-events-auto whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition ${phase === 'idle' && progress ? 'text-lilac-700 hover:bg-white/70' : 'bg-lilac-500 text-white shadow-md shadow-lilac-500/30 hover:bg-lilac-600'}`}
+                  >
+                    {phase === 'over' ? 'Play again' : progress && phase === 'idle' ? 'New game' : 'Play'}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}

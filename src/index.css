@@ -767,6 +767,8 @@ img { -webkit-user-drag: none; user-drag: none; }
 [data-fit='4'] .fit-dots, [data-fit='5'] .fit-dots { display: none; }
 [data-fit='5'] .fit-tag { display: none; }
 
+/* the bubble shooter's bubbles do not blur what is behind them (dozens of blurs redrawn with every ripple frame made it laggy) */
+[data-bubble-game] .pad { backdrop-filter: none; -webkit-backdrop-filter: none; }
 /* the bubble shooter: bubbles grow in like the pop game's, a popped one swells and goes, a loosened one drifts up and fades slowly */
 @keyframes bubble-in { 0% { scale: 0; opacity: 0; } 65% { scale: 1.12; opacity: 1; } 100% { scale: 1; opacity: 1; } }
 @keyframes bubble-pop { 0% { scale: 1; opacity: 1; } 35% { scale: 1.28; opacity: 1; } 100% { scale: 1.7; opacity: 0; } }

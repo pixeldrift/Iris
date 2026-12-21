@@ -51,3 +51,28 @@ test('the best score is kept with the saved data and survives reopening the game
   await page.getByRole('button', { name: 'Bubble game' }).click()
   await expect(page.getByRole('dialog', { name: 'Bubble shooter' }).getByText('420')).toBeVisible()
 })
+
+test('progress is kept: Continue returns to the saved level, and a break shows its message instead of Play', async ({ page }) => {
+  await open(page)
+  const setSettings = (patch: Record<string, unknown>) =>
+    page.evaluate((p) => {
+      const raw = JSON.parse(localStorage.getItem('lilac-v1')!)
+      Object.assign(raw.state.settings, p)
+      localStorage.setItem('lilac-v1', JSON.stringify(raw))
+    }, patch)
+  await setSettings({ bubbleProgress: { level: 4, score: 900 } })
+  await page.reload()
+  await goto(page, 'Gravity')
+  await page.getByRole('button', { name: 'Bubble game' }).click()
+  const game = page.getByRole('dialog', { name: 'Bubble shooter' })
+  await game.getByRole('button', { name: 'Continue at level 4' }).click()
+  await expect(game.getByRole('status').getByText('900').first()).toBeVisible()
+  await game.getByRole('button', { name: 'Leave the game' }).click()
+  // a break in force: the message, no way in
+  await setSettings({ limitPlay: true, playGate: { usedMs: 0, lockUntil: Date.now() + 5 * 60_000, level: 1, lastLockAt: Date.now() } })
+  await page.reload()
+  await goto(page, 'Gravity')
+  await page.getByRole('button', { name: 'Bubble game' }).click()
+  await expect(game.getByText(/fun little break/)).toBeVisible()
+  await expect(game.getByRole('button', { name: 'Play', exact: true })).toHaveCount(0)
+})
