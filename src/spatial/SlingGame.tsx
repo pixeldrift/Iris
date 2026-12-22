@@ -10,16 +10,29 @@ const SITE_FROM_BOTTOM = 105
 const LINE_FROM_BOTTOM = 215
 const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** A bubble with its progress bar (the same bar as everywhere else, filling a point at a time). */
-function Bubble({ ball, size, innerRef, popping = false, delay = 0 }: { ball: Pick<Ball, 'hue' | 'hits'>; size: number; innerRef?: (el: HTMLDivElement | null) => void; popping?: boolean; delay?: number }) {
+/** The progress arc along the bottom of the bubble, as on the Pond's bubbles, filling a point at a time. */
+function HitArc({ r, pct }: { r: number; pct: number }) {
+  const span = 124
+  const sw = Math.max(2.5, r * 0.045) * 1.4
+  const R = r - sw / 2 - r * 0.03
+  const at = (deg: number) => [r + R * Math.cos((deg * Math.PI) / 180), r + R * Math.sin((deg * Math.PI) / 180)]
+  const [lx, ly] = at(90 + span / 2)
+  const [rx, ry] = at(90 - span / 2)
+  const [px, py] = at(90 + span / 2 - (span * pct) / 100)
+  return (
+    <svg role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label="Hits" width={r * 2} height={r * 2} viewBox={`0 0 ${r * 2} ${r * 2}`} className="pointer-events-none absolute left-0 top-0 overflow-visible">
+      <path d={`M${lx},${ly} A${R},${R} 0 0 0 ${rx},${ry}`} fill="none" style={{ stroke: 'hsla(var(--h, 285), calc(50% * var(--s, 1)), 62%, 0.22)' }} strokeWidth={sw} strokeLinecap="round" />
+      {pct > 0 && <path d={`M${lx},${ly} A${R},${R} 0 0 0 ${px},${py}`} fill="none" style={{ stroke: 'hsl(var(--h, 285), calc(58% * var(--s, 1)), 58%)', transition: 'all 0.3s' }} strokeWidth={sw} strokeLinecap="round" />}
+    </svg>
+  )
+}
+
+/** A bubble with its progress arc. */
+function Bubble({ ball, size, r = 0, innerRef, popping = false, delay = 0 }: { ball: Pick<Ball, 'hue' | 'hits'>; size: number; /** radius in the world's units */ r?: number; innerRef?: (el: HTMLDivElement | null) => void; popping?: boolean; delay?: number }) {
   const pct = Math.min(100, (ball.hits / HITS) * 100)
   return (
     <div ref={innerRef} className={`pad absolute grid place-items-center rounded-full ${popping ? 'bubble-pop' : ''}`} style={{ ...colorVars(ball.hue, 1), inset: 0, animationDelay: popping ? `${delay}ms` : undefined }}>
-      {size > 30 && (
-        <span role="progressbar" aria-valuemin={0} aria-valuemax={HITS} aria-valuenow={ball.hits} aria-label="Hits" className="absolute block overflow-hidden rounded-full border bg-white/60" style={{ left: '20%', right: '20%', bottom: '24%', height: Math.max(5, Math.min(14, size * 0.07)), borderColor: 'hsla(var(--h, 285), calc(50% * var(--s, 1)), 66%, 0.55)' }}>
-          <span className="block h-full rounded-full transition-[width] duration-300" style={{ width: `${pct}%`, background: 'hsl(var(--h, 285), calc(58% * var(--s, 1)), 60%)' }} />
-        </span>
-      )}
+      {size > 30 && <HitArc r={r} pct={pct} />}
     </div>
   )
 }
@@ -302,12 +315,12 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
             </svg>
             {balls.map((b) => (
               <div key={b.id} className="absolute" style={{ left: b.x - b.r, top: b.y - b.r, width: b.r * 2, height: b.r * 2, transition: 'width 0.2s, height 0.2s' }}>
-                <Bubble ball={b} size={b.r * 2 * s} innerRef={(el) => (el ? els.current.set(b.id, el) : els.current.delete(b.id))} />
+                <Bubble ball={b} size={b.r * 2 * s} r={b.r} innerRef={(el) => (el ? els.current.set(b.id, el) : els.current.delete(b.id))} />
               </div>
             ))}
             {leaving.map((b) => (
               <div key={`x${b.id}`} className="pointer-events-none absolute" style={{ left: b.x - b.r, top: b.y - b.r, width: b.r * 2, height: b.r * 2 }}>
-                <Bubble ball={b} size={b.r * 2 * s} popping delay={b.delay} />
+                <Bubble ball={b} size={b.r * 2 * s} r={b.r} popping delay={b.delay} />
               </div>
             ))}
             {/* the bubble in flight */}
