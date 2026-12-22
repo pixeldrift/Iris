@@ -84,6 +84,8 @@ export interface Settings {
   bubbleBest: number
   /** The most puzzles solved in one game of Flower Find. */
   flowerBest: number
+  /** The best score in Sling Pop. */
+  slingBest: number
   /** Where Flower Find was left: the puzzle, what has been marked and guessed, and the tries left. */
   flowerProgress: FlowerProgress | null
   /** Where the bubble shooter was left (the start of the level reached), so a break does not lose it. */
@@ -151,6 +153,7 @@ export interface UiSlice {
   toggleFilter: (part: Scope) => void
   setBubbleBest: (score: number) => void
   setFlowerBest: (solved: number) => void
+  setSlingBest: (score: number) => void
   setFlowerProgress: (p: FlowerProgress | null) => void
   setBubbleProgress: (p: BubbleProgress | null) => void
   addPopStats: (d: Partial<Omit<PopStats, 'best'>> & { best?: number }) => void

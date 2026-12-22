@@ -35,6 +35,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quickAdd: 'auto',
   bubbleBest: 0,
   flowerBest: 0,
+  slingBest: 0,
   flowerProgress: null,
   bubbleProgress: null,
   popStats: { popped: 0, points: 0, best: 0, games: 0, ms: 0 },

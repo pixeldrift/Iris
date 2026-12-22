@@ -10,7 +10,7 @@ import * as sound from '../audio/engine'
 import { useVisibleTasks } from '../ui/useVisible'
 import { SegmentedToggle } from '../ui/SegmentedToggle'
 import { Popover } from '../ui/Popover'
-import { IconCube, IconLevel, IconSliders, IconTidy } from '../ui/icons'
+import { IconCube, IconGame, IconLevel, IconSliders, IconTidy } from '../ui/icons'
 import { Tip } from '../ui/Tip'
 import { realId } from '../core/instances'
 import { registerSceneAnchor, registerScenePulse, registerSceneTaskAt } from '../ui/taskAt'
@@ -27,6 +27,7 @@ import { CameraEnvironment, PanoramaEnvironment, SharedCameraEnvironment, Virtua
 import { SpatialScene } from './SpatialScene'
 import { StaticCanvas } from './StaticCanvas'
 import { BackdropControls } from '../ui/BackdropControls'
+import { SlingGame } from './SlingGame'
 import { useSpatial } from './store'
 import { SpatialTracking } from './tracking'
 import type { EnvironmentKind, TrackingStatus } from './types'
@@ -99,6 +100,7 @@ export default function SpatialView() {
   const [pauseClosed, setPauseClosed] = useState(false)
   const [env, setEnv] = useState<EnvironmentKind>('virtual')
   const [menu, setMenu] = useState(false)
+  const [playing, setPlaying] = useState(false)
   // holding a slider in the menu fades the rest of the menu away, so the effect of the slider can be seen
   const [peek, setPeek] = useState<string | null>(null)
   const peekOf = (id: string) => ({
@@ -482,6 +484,7 @@ export default function SpatialView() {
       {phase === 'running' && simple && <StaticCanvas content={shownContent} layout={stored} fitTick={fitTick} edgeDots={edgeDots2d} dotsHost={dotsHost} />}
 
       {phase === 'running' && !introOpen && shownContent.tasks.length === 0 && <NothingToExplore />}
+      {playing && <SlingGame onClose={() => setPlaying(false)} />}
 
       {introOpen && (
         <div className="absolute inset-0 z-20 grid place-items-center bg-white/55 p-5 backdrop-blur-sm">
@@ -535,9 +538,16 @@ export default function SpatialView() {
             <span className="pointer-events-auto">
               <SegmentedToggle label="View" value={simple ? 'simple' : 'auto'} options={[{ id: 'simple' as const, label: '2D' }, ...(caps.webgl ? [{ id: 'auto' as const, label: '3D' }] : [])]} onChange={pick} />
             </span>
-            <button ref={menuBtn} type="button" aria-label="Spatial settings" aria-expanded={menu} onClick={() => setMenu((o) => !o)} className="pointer-events-auto grid h-9 w-9 place-items-center rounded-full bg-white/80 text-ink-soft shadow-md backdrop-blur transition hover:bg-white">
-              <IconSliders size={17} />
-            </button>
+            <span className="pointer-events-auto flex items-center gap-2">
+              <Tip label="Sling Pop">
+                <button type="button" aria-label="Sling Pop" onClick={() => setPlaying(true)} className="grid h-9 w-9 place-items-center rounded-full bg-white/80 text-ink-soft shadow-md backdrop-blur transition hover:bg-white">
+                  <IconGame size={17} />
+                </button>
+              </Tip>
+              <button ref={menuBtn} type="button" aria-label="Spatial settings" aria-expanded={menu} onClick={() => setMenu((o) => !o)} className="grid h-9 w-9 place-items-center rounded-full bg-white/80 text-ink-soft shadow-md backdrop-blur transition hover:bg-white">
+                <IconSliders size={17} />
+              </button>
+            </span>
           </div>
           <Popover open={menu} onClose={() => setMenu(false)} anchor={menuBtn} align="end" className={`w-72 p-3 ${peek ? 'pop-peek' : ''}`}>
             <div className="space-y-3 text-xs font-medium text-ink-soft">

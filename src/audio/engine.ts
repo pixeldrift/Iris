@@ -309,6 +309,12 @@ export function pop() {
   play('pop')
 }
 
+/** A small click: a bubble in the sling game is hit but does not pop. */
+export function clack() {
+  if (!can('pops')) return
+  play('pop', { level: 0.32, rate: 1.7, variation: 0.08 })
+}
+
 /** A bubble settling against the others in the bubble shooter: a soft, low thud-bloop. */
 export function stick() {
   if (!can('pops')) return
