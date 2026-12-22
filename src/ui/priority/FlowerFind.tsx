@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as sound from '../../audio/engine'
 import { makePuzzle, sizeFor, type Puzzle } from '../../core/flowerfind'
+import { isLocked } from '../../core/playlimit'
 import { useStore } from '../../state/store'
+import { usePlayLimit } from '../pond/usePlayLimit'
+import type { Phase } from '../pond/usePopGame'
 import { Flower } from '../Flower'
 import { colorVars } from '../taskColor'
 import { WaterRipples, type WaterHandle } from '../WaterRipples'
@@ -10,6 +13,8 @@ import { WaterRipples, type WaterHandle } from '../WaterRipples'
 const HUES = [285, 40, 175, 340, 215, 100, 10, 250]
 const LIVES = 3
 const DOUBLE_MS = 350
+/** The first puzzles are free play; the play allowance (and so the breaks) counts from the one after these. */
+const INTRO_PUZZLES = 3
 
 type Mark = 'open' | 'faded' | 'wrong' | 'flower'
 const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -21,6 +26,9 @@ const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-redu
  */
 export function FlowerFind({ onClose }: { onClose: () => void }) {
   const best = useStore((s) => s.settings.flowerBest)
+  const progress = useStore((s) => s.settings.flowerProgress)
+  const setProgress = useStore((s) => s.setFlowerProgress)
+  const [fading, setFading] = useState(false)
   const [phase, setPhase] = useState<'idle' | 'play' | 'won' | 'over'>('idle')
   const [solved, setSolved] = useState(0)
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null)
@@ -36,8 +44,17 @@ export function FlowerFind({ onClose }: { onClose: () => void }) {
   const last = useRef<{ id: string; t: number } | null>(null)
   const timers = useRef<number[]>([])
   const later = (fn: () => void, ms: number) => void timers.current.push(window.setTimeout(fn, ms))
-  const g = useRef({ phase: 'idle' as 'idle' | 'play' | 'won' | 'over', solved: 0, found: 0, lives: LIVES, puzzle: null as Puzzle | null, marks: [] as Mark[][] }).current
+  const g = useRef({ phase: 'idle' as 'idle' | 'play' | 'won' | 'over', solved: 0, found: 0, lives: LIVES, puzzle: null as Puzzle | null, hues: HUES as number[], marks: [] as Mark[][] }).current
   g.phase = phase
+  // the same play allowance and breaks as the other bubble games, counted once the first few puzzles are past
+  const [gamePhase, setGamePhase] = useState<Phase>('idle')
+  const limit = usePlayLimit({ mode: phase === 'play' && solved >= INTRO_PUZZLES ? 'game' : 'off', gamePhase, onStop: () => {} })
+  const [, tick] = useState(0)
+  useEffect(() => {
+    if (!limit.locked) return
+    const t = window.setInterval(() => tick((n) => n + 1), 5000)
+    return () => window.clearInterval(t)
+  }, [limit.locked])
 
   // the board is the biggest square that fits under the top bar
   useEffect(() => {
@@ -56,25 +73,51 @@ export function FlowerFind({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('keydown', key)
   }, [onClose])
 
-  const begin = useCallback((count: number) => {
-    const n = sizeFor(count)
-    const p = makePuzzle(n)
+  /** Remember the puzzle as it stands, so closing the game (or a break) partway through loses nothing. */
+  const save = () => g.puzzle && setProgress({ solved: g.solved, puzzle: g.puzzle, hues: g.hues, marks: g.marks, lives: g.lives })
+
+  /** Put a puzzle on the board (a new one of the size for `count` puzzles solved, or a saved one). Its bubbles grow in. */
+  const show = (p: Puzzle, hs: number[], ms: Mark[][], lv: number) => {
     g.puzzle = p
-    g.found = 0
-    g.lives = LIVES
-    g.marks = Array.from({ length: n }, () => new Array<Mark>(n).fill('open'))
+    g.hues = hs
+    g.marks = ms
+    g.lives = lv
+    g.found = ms.flat().filter((m) => m === 'flower').length
     setPuzzle(p)
-    setHues([...HUES].sort(() => Math.random() - 0.5).slice(0, n))
-    setMarks(g.marks)
-    setLives(LIVES)
+    setHues(hs)
+    setMarks(ms)
+    setLives(lv)
     setPopping(null)
+    setFading(false)
+  }
+  const fresh = (count: number) => {
+    const n = sizeFor(count)
+    return { p: makePuzzle(n), hs: [...HUES].sort(() => Math.random() - 0.5).slice(0, n), ms: Array.from({ length: n }, () => new Array<Mark>(n).fill('open')) }
+  }
+  const play = () => {
     setPhase('play')
     g.phase = 'play'
-    setAnnounce(`Puzzle ${count + 1}: ${n} by ${n}`)
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    setGamePhase('play')
+  }
+  const begin = (count: number, next = fresh(count)) => {
+    show(next.p, next.hs, next.ms, LIVES)
+    play()
+    setAnnounce(`Puzzle ${count + 1}: ${next.p.n} by ${next.p.n}`)
+    save()
+  }
 
-  const start = () => {
+  const start = (resume = false) => {
     timers.current.forEach(clearTimeout)
+    const p = resume ? useStore.getState().settings.flowerProgress : null
+    if (p) {
+      g.solved = p.solved
+      setSolved(p.solved)
+      show(p.puzzle, p.hues, p.marks, p.lives)
+      play()
+      setAnnounce(`Back at puzzle ${p.solved + 1}`)
+      return
+    }
+    setProgress(null)
     g.solved = 0
     setSolved(0)
     begin(0)
@@ -117,6 +160,7 @@ export function FlowerFind({ onClose }: { onClose: () => void }) {
   const set = (r: number, c: number, m: Mark) => {
     g.marks = g.marks.map((row, i) => (i === r ? row.map((v, j) => (j === c ? m : v)) : row))
     setMarks(g.marks)
+    save()
   }
 
   const guess = (r: number, c: number) => {
@@ -134,8 +178,24 @@ export function FlowerFind({ onClose }: { onClose: () => void }) {
         g.solved++
         setSolved(g.solved)
         useStore.getState().setFlowerBest(g.solved)
+        setGamePhase('over') // (the play allowance, if it has run out, ends the game here)
         later(() => ripple(Math.floor(p.n / 2), Math.floor(p.n / 2), 0.9, 4), 350)
-        later(() => begin(g.solved), 2300)
+        // the next puzzle is made now and saved, so leaving at this moment still comes back to it
+        const next = fresh(g.solved)
+        setProgress({ solved: g.solved, puzzle: next.p, hues: next.hs, marks: next.ms, lives: LIVES })
+        later(() => {
+          if (isLocked(useStore.getState().settings.playGate, Date.now())) {
+            // a break: the next puzzle waits, saved
+            g.phase = 'idle'
+            setPhase('idle')
+            setGamePhase('idle')
+            return
+          }
+          setFading(true) // the board fades away, then the next one grows in
+          later(() => {
+            begin(g.solved, next)
+          }, 650)
+        }, 1900)
       }
     } else {
       set(r, c, 'wrong')
@@ -147,10 +207,13 @@ export function FlowerFind({ onClose }: { onClose: () => void }) {
       setPopping(g.lives) // (the little bubble that goes)
       later(() => setPopping(null), 450)
       later(() => setLives(g.lives), 280)
+      save()
       setAnnounce(`No flower there. ${g.lives} ${g.lives === 1 ? 'try' : 'tries'} left`)
       if (g.lives <= 0) {
         g.phase = 'over'
         useStore.getState().setFlowerBest(g.solved)
+        setProgress(null)
+        setGamePhase('over')
         later(() => setPhase('over'), 900)
       }
     }
@@ -219,7 +282,9 @@ export function FlowerFind({ onClose }: { onClose: () => void }) {
 
   const n = puzzle?.n ?? 5
   const s = side / n
-  const shown = useMemo(() => puzzle, [puzzle])
+  const shown = puzzle
+  // each bubble grows in at its own moment, as in Bubble Shoot
+  const delays = useMemo(() => Array.from({ length: 64 }, () => Math.random() * 520), [puzzle])
   const ended = phase === 'over'
 
   return (
@@ -246,7 +311,7 @@ export function FlowerFind({ onClose }: { onClose: () => void }) {
         <div ref={wrap} className="relative min-h-0 flex-1">
           <WaterRipples ref={water} className="pointer-events-none absolute inset-0" />
           {shown && phase !== 'idle' && (
-            <div ref={board} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} className="absolute left-1/2 top-2 -translate-x-1/2 touch-none select-none" style={{ width: side, height: side, display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gridTemplateRows: `repeat(${n}, 1fr)` }}>
+            <div ref={board} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} className="absolute left-1/2 top-2 -translate-x-1/2 touch-none select-none transition-opacity duration-500" style={{ opacity: fading ? 0 : 1, width: side, height: side, display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gridTemplateRows: `repeat(${n}, 1fr)` }}>
               {shown.region.flatMap((row, r) =>
                 row.map((reg, c) => {
                   const m = marks[r]?.[c] ?? 'open'
@@ -271,8 +336,8 @@ export function FlowerFind({ onClose }: { onClose: () => void }) {
                     >
                       <span
                         aria-hidden
-                        className={`pad grid place-items-center rounded-full transition-[opacity,transform,filter] duration-300 ${faded ? 'scale-90 opacity-30 saturate-50' : ''} ${m === 'flower' ? 'bubble-in' : ''}`}
-                        style={{ ...colorVars(hues[reg] ?? 285, 1), width: s * 0.92, height: s * 0.92 }}
+                        className={`pad grid place-items-center rounded-full transition-[opacity,transform,filter] duration-300 ${faded ? 'scale-90 opacity-30 saturate-50' : ''} bubble-in`}
+                        style={{ ...colorVars(hues[reg] ?? 285, 1), width: s * 0.92, height: s * 0.92, animationDelay: `${delays[(r * n + c) % 64]}ms`, animationFillMode: 'backwards' }}
                       >
                         {(m === 'flower' || answer) && (
                           <span className={`bubble-in ${answer ? 'opacity-70' : ''}`} style={{ display: 'grid' }}>
@@ -287,8 +352,8 @@ export function FlowerFind({ onClose }: { onClose: () => void }) {
             </div>
           )}
           {phase === 'won' && (
-            <div key={solved} className="all-cleared pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center font-display text-5xl italic leading-tight text-lilac-700/80" aria-hidden>
-              All found!
+            <div key={solved} className="all-cleared pointer-events-none absolute inset-x-0 text-center font-display text-4xl italic leading-tight text-lilac-700/80" style={{ top: side + 16 }} aria-hidden>
+              All flowers found!
             </div>
           )}
           {(phase === 'idle' || phase === 'over') && (
@@ -309,14 +374,32 @@ export function FlowerFind({ onClose }: { onClose: () => void }) {
                       </div>
                     ))}
                   </div>
-                ) : (
+                ) : limit.breakText || progress ? null : (
                   <p className="text-xs leading-relaxed text-ink-soft">
-                    A flower is hidden in one bubble of every colour: one in each row and each column, and none touching, not even at a corner. Tap a bubble to fade it, double-tap to reveal a flower. Three wrong guesses and it’s over.
+                    A flower is hidden in one bubble of every colour: one in each row and each column, and none touching, not even at a corner. Tap or swipe to fade bubbles, double-tap to reveal a flower. Three wrong guesses and it’s over.
                   </p>
                 )}
-                <button type="button" onClick={start} className="whitespace-nowrap rounded-full bg-lilac-500 px-4 py-1.5 text-sm font-medium text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-600">
-                  {phase === 'over' ? 'Play again' : 'Play'}
-                </button>
+                {limit.breakText ? (
+                  <>
+                    <p className="max-w-[17rem] font-display text-base italic leading-snug text-lilac-700">{limit.breakText}</p>
+                    {progress && <p className="max-w-[17rem] text-xs text-ink-soft">Your game is saved: you’ll pick up at puzzle {progress.solved + 1} right where you left off.</p>}
+                  </>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    {phase === 'idle' && progress && (
+                      <button type="button" onClick={() => start(true)} className="whitespace-nowrap rounded-full bg-lilac-500 px-4 py-1.5 text-sm font-medium text-white shadow-md shadow-lilac-500/30 transition hover:bg-lilac-600">
+                        Continue at puzzle {progress.solved + 1}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => start(false)}
+                      className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition ${phase === 'idle' && progress ? 'text-lilac-700 hover:bg-white/70' : 'bg-lilac-500 text-white shadow-md shadow-lilac-500/30 hover:bg-lilac-600'}`}
+                    >
+                      {phase === 'over' ? 'Play again' : progress && phase === 'idle' ? 'New game' : 'Play'}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}

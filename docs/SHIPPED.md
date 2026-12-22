@@ -132,3 +132,5 @@ What is still ahead is in [ROADMAP.md](ROADMAP.md).
 - **Bubble Match.** The Pond's pop game is now called Bubble Match, and the empty-pond "Touch the water to float an idea…" line is hidden while popping.
 
 - **Flower Find, swipe and tick.** Dragging across bubbles fades each one the finger passes (starting on a faded one brings them back), and every fade or restore makes the small slider tick. A tap still fades one, a double-tap still guesses. (`src/ui/priority/FlowerFind.tsx`)
+
+- **Flower Find: saved game, breaks and a smoother next puzzle.** The puzzle, every mark and guess, the tries left and puzzles solved are saved after each move (`settings.flowerProgress`), and Continue picks up there. After the first three puzzles the game counts toward the same play allowance and breaks as Bubble Match and Bubble Shoot, with the same kind message and a note that the game is saved. Winning fades the board out and the next puzzle's bubbles grow in at random moments; "All flowers found!" sits below the grid.

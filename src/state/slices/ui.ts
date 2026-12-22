@@ -25,6 +25,7 @@ export const createUiSlice = (set: SetState, get: GetState): UiSlice => ({
         }),
       setBubbleBest: (score) => set((st) => (score > st.settings.bubbleBest ? { settings: { ...st.settings, bubbleBest: score } } : {})),
       setFlowerBest: (solved) => set((st) => (solved > st.settings.flowerBest ? { settings: { ...st.settings, flowerBest: solved } } : {})),
+      setFlowerProgress: (p) => set((st) => ({ settings: { ...st.settings, flowerProgress: p } })),
       setBubbleProgress: (p) => set((st) => ({ settings: { ...st.settings, bubbleProgress: p } })),
       setPlayGate: (g) => set((st) => ({ settings: { ...st.settings, playGate: g } })),
       toggleFilter: (part) => set((st) => ({ scope: st.scope.type === 'contacts' ? part : toggleScope(st.scope, part) })),

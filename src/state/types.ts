@@ -17,6 +17,14 @@ export interface Backdrops {
   spatial: BackdropSlot
 }
 
+export interface FlowerProgress {
+  solved: number
+  puzzle: { n: number; region: number[][]; flower: number[] }
+  hues: number[]
+  marks: ('open' | 'faded' | 'wrong' | 'flower')[][]
+  lives: number
+}
+
 /** Where Bubble Shoot was left: the level and score, and (partway through a level) the board itself, so nothing is lost. */
 export interface BubbleProgress {
   level: number
@@ -76,6 +84,8 @@ export interface Settings {
   bubbleBest: number
   /** The most puzzles solved in one game of Flower Find. */
   flowerBest: number
+  /** Where Flower Find was left: the puzzle, what has been marked and guessed, and the tries left. */
+  flowerProgress: FlowerProgress | null
   /** Where the bubble shooter was left (the start of the level reached), so a break does not lose it. */
   bubbleProgress: BubbleProgress | null
   /** Keep playing (fun mode and the pop game) to three minutes at a time, with breaks between. Deleting is never limited. */
@@ -141,6 +151,7 @@ export interface UiSlice {
   toggleFilter: (part: Scope) => void
   setBubbleBest: (score: number) => void
   setFlowerBest: (solved: number) => void
+  setFlowerProgress: (p: FlowerProgress | null) => void
   setBubbleProgress: (p: BubbleProgress | null) => void
   addPopStats: (d: Partial<Omit<PopStats, 'best'>> & { best?: number }) => void
   setPlayGate: (g: PlayGate) => void
