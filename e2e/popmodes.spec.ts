@@ -103,7 +103,7 @@ test.describe('pop modes', () => {
     const fun = await us()
     expect(new Set(fun.map((u) => u.toFixed(2))).size).toBeGreaterThan(2) // varied, but never pale (50% or more)
     expect(Math.min(...fun)).toBeGreaterThanOrEqual(0.5)
-    await page.getByRole('radio', { name: 'Game' }).click()
+    await page.getByRole('radio', { name: 'Bubble Match' }).click()
     await expect.poll(async () => (await us()).length).toBeGreaterThan(5)
     expect((await us()).every((u) => u === 1)).toBe(true)
     // and the pattern's own bubbles are made at full strength too
@@ -115,7 +115,7 @@ test.describe('pop modes', () => {
   test('the pop game always has a bubble for every colour the pattern asks for, over several rounds @slow', async ({ page }) => {
     test.setTimeout(90_000) // (the early rounds are slow on purpose)
     await page.getByRole('button', { name: 'Pop mode' }).click()
-    await page.getByRole('radio', { name: 'Game' }).click()
+    await page.getByRole('radio', { name: 'Bubble Match' }).click()
     await page.getByRole('button', { name: 'Play', exact: true }).click()
     const status = page.getByRole('status')
     for (let round = 1; round <= 4; round++) {
@@ -136,7 +136,7 @@ test.describe('pop modes', () => {
   test('starting the game frames the bubbles clear of the score box, the pattern and the buttons', async ({ page }) => {
     test.setTimeout(60_000)
     await page.getByRole('button', { name: 'Pop mode' }).click()
-    await page.getByRole('radio', { name: 'Game' }).click()
+    await page.getByRole('radio', { name: 'Bubble Match' }).click()
     await page.getByRole('button', { name: 'Play', exact: true }).click()
     await expect(page.getByRole('status')).toContainText('Your turn', { timeout: 15000 })
     await page.waitForTimeout(1600) // (the framing glides in slowly)
@@ -155,7 +155,7 @@ test.describe('pop modes', () => {
   test('the pop game: a right pop moves on, a wrong one ends it, and the scores are kept @slow', async ({ page }) => {
     test.setTimeout(60_000)
     await page.getByRole('button', { name: 'Pop mode' }).click()
-    await page.getByRole('radio', { name: 'Game' }).click()
+    await page.getByRole('radio', { name: 'Bubble Match' }).click()
     await page.getByRole('button', { name: 'Play', exact: true }).click()
     await expect(page.getByText('Watch and learn')).toBeVisible() // while the pattern is shown
     const status = page.getByRole('status')
@@ -211,7 +211,7 @@ test.describe('pop modes: group names and the pattern box', () => {
     await open(page)
     await goto(page, 'Pond')
     await page.getByRole('button', { name: 'Pop mode' }).click()
-    await page.getByRole('radio', { name: 'Game' }).click()
+    await page.getByRole('radio', { name: 'Bubble Match' }).click()
     await page.getByRole('button', { name: 'Play', exact: true }).click()
     const box = page.locator('[aria-label="The pattern"]')
     await expect(box).toBeVisible()

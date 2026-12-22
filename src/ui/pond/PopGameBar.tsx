@@ -107,7 +107,7 @@ export function PopGameBar({ game, palette, breakText = null }: { game: { g: Gam
   return (
     <div data-ui className="pointer-events-none absolute inset-0 z-10 grid place-items-center px-4">
       <div className={`${panel} flex w-fit max-w-[min(100%,24rem)] flex-col items-center gap-4 px-6 py-4 text-center`} role="status" aria-live="polite">
-        <div className="font-display text-xl leading-tight">{g.phase === 'over' ? 'Game over!' : 'Pop game'}</div>
+        <div className="font-display text-xl leading-tight">{g.phase === 'over' ? 'Game over!' : 'Bubble Match'}</div>
         {g.phase === 'over' ? (
           <div className="flex items-start justify-center gap-7">
             {(

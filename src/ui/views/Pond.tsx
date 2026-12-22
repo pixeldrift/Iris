@@ -965,12 +965,12 @@ export function Pond() {
         </p>
       )}
 
-      {visible.length === 0 && (
+      {visible.length === 0 && popMode === 'off' && (
         <p className="pointer-events-none absolute inset-0 grid place-items-center px-8 text-center font-display text-xl italic text-ink-faint">Touch the water to float an idea…</p>
       )}
       {visible.length > 0 && !phone && (
         <p className="pointer-events-none absolute inset-x-0 bottom-3 hidden pl-32 pr-40 text-left text-xs text-ink-faint/80 sm:block">
-          {popMode === 'delete' ? 'Delete mode: popping a bubble deletes its task · undo brings it back' : popMode === 'fun' ? 'Fun mode: pop away, nothing is deleted' : popMode === 'game' ? 'Pop game: watch the colours, then pop them in the same order' : 'Click the water to add (near a group, to add to it) · drag to wander · scroll or pinch to zoom'}
+          {popMode === 'delete' ? 'Delete mode: popping a bubble deletes its task · undo brings it back' : popMode === 'fun' ? 'Fun mode: pop away, nothing is deleted' : popMode === 'game' ? 'Bubble Match: watch the colours, then pop them in the same order' : 'Click the water to add (near a group, to add to it) · drag to wander · scroll or pinch to zoom'}
         </p>
       )}
 
@@ -988,7 +988,7 @@ export function Pond() {
             }}
             options={[
               { id: 'fun', label: 'Fun', icon: <IconPop size={14} /> },
-              { id: 'game', label: 'Game', icon: <IconGame size={14} /> },
+              { id: 'game', label: 'Bubble Match', icon: <IconGame size={14} /> },
               { id: 'delete', label: 'Delete', icon: <IconTrash size={14} /> },
             ]}
           />

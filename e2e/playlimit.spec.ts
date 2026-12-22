@@ -44,7 +44,7 @@ test.describe('limiting play', () => {
     await expect(page.getByRole('alert')).toContainText('Pop to delete!')
     await page.getByRole('radio', { name: 'Fun' }).click()
     await expect(page.getByRole('radio', { name: 'Delete' })).toHaveAttribute('aria-checked', 'true')
-    await page.getByRole('radio', { name: 'Game' }).click()
+    await page.getByRole('radio', { name: 'Bubble Match' }).click()
     await expect(page.getByRole('radio', { name: 'Delete' })).toHaveAttribute('aria-checked', 'true')
   })
 
@@ -52,7 +52,7 @@ test.describe('limiting play', () => {
     test.setTimeout(60_000)
     await almostOut(page, 6000) // (a few seconds, so a game is under way when the limit comes)
     await page.getByRole('button', { name: 'Pop mode' }).click()
-    await page.getByRole('radio', { name: 'Game' }).click()
+    await page.getByRole('radio', { name: 'Bubble Match' }).click()
     await page.getByRole('button', { name: 'Play', exact: true }).click()
     await expect(page.getByRole('timer')).toContainText('Last game', { timeout: 12000 })
     const status = page.getByRole('status').first()
@@ -68,7 +68,7 @@ test.describe('limiting play', () => {
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toHaveCount(0)
     // switching away and trying to come back: just the message, no game stats
     await page.getByRole('radio', { name: 'Delete' }).click()
-    await page.getByRole('radio', { name: 'Game' }).click()
+    await page.getByRole('radio', { name: 'Bubble Match' }).click()
     await expect(page.locator('.break-note')).toContainText('fun little break')
     await expect(page.getByText('Game over!')).toHaveCount(0)
     await expect(page.getByText('score', { exact: true })).toHaveCount(0)
