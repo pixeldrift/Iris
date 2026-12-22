@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import * as sound from '../audio/engine'
-import { clampPull, HITS, MIN_PULL, R0, step, velocityFor, WIDTH, type Ball, type Event, type Shot, type World } from '../core/slingshot'
+import { HITS, MAX_PULL, MIN_PULL, R0, rubberPull, step, velocityFor, WIDTH, type Ball, type Event, type Shot, type World } from '../core/slingshot'
 import { useStore } from '../state/store'
 import { colorVars } from '../ui/taskColor'
 import { WaterRipples, type WaterHandle } from '../ui/WaterRipples'
 
 const HUES = [285, 40, 175, 340, 215, 100, 10, 250]
 /** the launch zone: this tall below the divider, with the bubble at its top so there is room to pull back */
-const LINE_FROM_BOTTOM = 290
+const LINE_FROM_BOTTOM = 310
 const GRID = 32
 const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -49,6 +49,8 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
   const [balls, setBalls] = useState<Ball[]>([])
   const [leaving, setLeaving] = useState<(Ball & { delay: number })[]>([])
   const [next, setNext] = useState({ hue: HUES[0], key: 0 })
+  /** the colour the divider glows when a bubble touches it (ending the game) */
+  const [glow, setGlow] = useState<number | null>(null)
   const [fly, setFly] = useState(HUES[0])
   const [box, setBox] = useState({ w: 0, h: 0 })
   const wrap = useRef<HTMLDivElement>(null)
@@ -119,6 +121,7 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
     g.balls = []
     g.shot = null
     g.score = 0
+    setGlow(null)
     g.phase = 'play'
     setScore(0)
     setLeaving([])
@@ -180,6 +183,7 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
         if (shotEl.current) shotEl.current.style.display = 'none'
         deal()
       } else if (e.type === 'lost') {
+        setGlow(g.shot?.hue ?? g.hue)
         changed = true
         end()
       }
@@ -227,11 +231,10 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
   }
   const showPull = (dx: number, dy: number, len: number) => {
     const el = siteEl.current
-    const k = len ? Math.min(len, 90) * 0.55 / len : 0
-    if (el) el.style.transform = `translate(${dx * k}px, ${dy * k}px)`
+    if (el) el.style.transform = `translate(${dx}px, ${dy}px)`
     const ln = guide.current
     if (ln) {
-      const v = len ? (len / 330) * 380 : 0
+      const v = len ? (len / MAX_PULL) * 420 : 0
       const ux = len ? -dx / len : 0
       const uy = len ? -dy / len : 0
       ln.setAttribute('x1', String(anchor.x))
@@ -241,10 +244,11 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
       ln.style.opacity = len > MIN_PULL ? '1' : '0'
     }
   }
-  const springBack = () => {
+  /** let go without enough pull: the bubble snaps back past its place and settles, like a spring */
+  const springBack = (dx = 0, dy = 0) => {
     showPull(0, 0, 0)
     const el = siteEl.current
-    if (el && !calm()) el.animate([{ translate: '0 14px' }, { translate: '0 -6px', offset: 0.5 }, { translate: '0 0' }], { duration: 380, easing: 'ease-out' })
+    if (el && !calm()) el.animate([{ translate: `${dx}px ${dy}px` }, { translate: `${-dx * 0.3}px ${-dy * 0.3}px`, offset: 0.5 }, { translate: `${dx * 0.1}px ${dy * 0.1}px`, offset: 0.75 }, { translate: '0 0' }], { duration: 420, easing: 'ease-out' })
   }
 
   const down = (e: React.PointerEvent) => {
@@ -259,7 +263,7 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
     const pl = g.pull as (typeof g.pull & { from: { x: number; y: number } }) | null
     if (!pl || pl.id !== e.pointerId) return
     const p = world(e)
-    const c = clampPull(p.x - pl.from.x, p.y - pl.from.y)
+    const c = rubberPull(p.x - pl.from.x, p.y - pl.from.y)
     // the slider sound as the pull grows (a tick every so often)
     const ticks = Math.floor(c.len / 22)
     if (ticks !== pl.ticks) sound.sliderTick()
@@ -270,13 +274,15 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
     const pl = g.pull
     if (!pl || pl.id !== e.pointerId) return
     g.pull = null
-    if (pl.len < MIN_PULL) return springBack()
+    if (pl.len < MIN_PULL) return springBack(pl.dx, pl.dy)
     const v = velocityFor(pl.dx, pl.dy, g.world.h)
-    g.shot = { x: anchor.x, y: anchor.y, r: R0, vx: v.vx, vy: v.vy, hue: g.hue, crossed: false, growTo: null, growFrom: 0, growT: 0 }
+    // (it leaves from where it was pulled back to, and is snapped back toward the bow)
+    const sx = Math.max(R0, Math.min(WIDTH - R0, anchor.x + pl.dx))
+    g.shot = { x: sx, y: anchor.y + pl.dy, r: R0, vx: v.vx, vy: v.vy, hue: g.hue, crossed: false, growTo: null, growFrom: 0, growT: 0 }
     g.ready = false
     setFly(g.hue)
     setNext((n) => ({ ...n, key: -1 }))
-    springBack()
+    showPull(0, 0, 0)
     sound.blip(Math.max(0, HUES.indexOf(g.hue)))
     const el = shotEl.current
     if (el) {
@@ -293,8 +299,8 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
   const shotHue = fly
   return (
     <div data-sling-game role="dialog" aria-label="Sling Pop" className="absolute inset-0 z-30 sling-in">
-      <div className="absolute inset-0 bg-white/95" />
-      <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: 'linear-gradient(rgb(var(--lr-500) / 0.07) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--lr-500) / 0.07) 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
+      {/* everything else is covered; only the grid (the same one) shows */}
+      <div className="space-grid pointer-events-none absolute inset-0" />
       <div className="pointer-events-none absolute left-0 right-0 top-0 z-10 flex items-start justify-between px-4 pt-3 text-xs text-ink-soft">
         <span className="whitespace-nowrap tabular-nums">
           score <b className="font-display text-3xl font-bold leading-none text-lilac-600">{score}</b>
@@ -311,7 +317,10 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
         {box.w > 0 && (
           <div className="absolute left-0 top-0 origin-top-left" style={{ width: WIDTH, height: H, transform: `scale(${s})` }}>
             {/* the divider: light and a little soft, as in Bubble Shoot */}
-            <div className="pointer-events-none absolute left-0 right-0 h-[2px] bg-lilac-400/50 blur-[1px]" style={{ top: g.world.line - 1 }} />
+            <div
+              className={`pointer-events-none absolute left-0 right-0 transition-all duration-300 ${glow === null ? 'h-[2px] bg-lilac-400/50 blur-[1px]' : 'h-[5px]'}`}
+              style={glow === null ? { top: g.world.line - 1 } : { top: g.world.line - 2, background: `hsl(${glow} 85% 62%)`, boxShadow: `0 0 18px 6px hsl(${glow} 90% 62% / 0.75), 0 0 48px 14px hsl(${glow} 90% 70% / 0.4)` }}
+            />
             <svg className="pointer-events-none absolute inset-0" width={WIDTH} height={H} aria-hidden>
               <line ref={guide} stroke="rgb(var(--lr-400))" strokeWidth={5} strokeLinecap="round" strokeDasharray="2 16" style={{ opacity: 0, transition: 'opacity 0.15s' }} />
             </svg>

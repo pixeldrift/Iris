@@ -10,8 +10,8 @@ export const HITS = 5
 export const R0 = 38
 export const R_MAX = 420
 /** velocity per unit of pull; the longest pull; the slowing (per second); and the speed at which it counts as stopped */
-export const GAIN = 5.2
-export const MAX_PULL = 330
+export const GAIN = 11.5
+export const MAX_PULL = 200
 export const MIN_PULL = 28
 export const DRAG = 0.9
 export const REST_SPEED = 32
@@ -36,7 +36,7 @@ export interface Shot {
   vx: number
   vy: number
   hue: number
-  /** has been above the line (so coming back into the launch zone ends the game) */
+  /** has been above the line (so touching the line again, by its edge, ends the game) */
   crossed: boolean
   /** swelling toward this size once it has stopped (null while it is still moving) */
   growTo: number | null
@@ -64,12 +64,15 @@ export type Event =
 /** (scaled to the height of the world, so the longest pull carries a bubble most of the way up, whatever shape the space is) */
 export const velocityFor = (pullX: number, pullY: number, h = 1500): { vx: number; vy: number } => ({ vx: -pullX * GAIN * (h / 1500), vy: -pullY * GAIN * (h / 1500) })
 
-/** Clamp a pull to the longest allowed, keeping its direction. */
-export function clampPull(dx: number, dy: number): { dx: number; dy: number; len: number } {
-  const len = Math.hypot(dx, dy)
-  if (len <= MAX_PULL) return { dx, dy, len }
-  const k = MAX_PULL / len
-  return { dx: dx * k, dy: dy * k, len: MAX_PULL }
+/**
+ * The pull as the bubble shows it, like the rubber band at the end of a scrolling list: it follows the finger at first, then gives less and less
+ * the farther back it goes, never quite reaching MAX_PULL. The power comes from this same length.
+ */
+export function rubberPull(dx: number, dy: number): { dx: number; dy: number; len: number } {
+  const raw = Math.hypot(dx, dy)
+  if (raw === 0) return { dx: 0, dy: 0, len: 0 }
+  const len = MAX_PULL * (1 - Math.exp(-raw / MAX_PULL))
+  return { dx: (dx / raw) * len, dy: (dy / raw) * len, len }
 }
 
 /** How big a bubble at (x, y) may swell: until it touches a wall, the divider or a neighbour. */
@@ -146,7 +149,7 @@ export function step(world: World, balls: Ball[], shot: Shot, dt: number): { eve
       break
     }
     if (shot.y + shot.r < world.line) shot.crossed = true
-    else if (shot.crossed && shot.y > world.line) {
+    else if (shot.crossed && shot.y + shot.r > world.line) {
       events.push({ type: 'lost' })
       return { events, done: true }
     }

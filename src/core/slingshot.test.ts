@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HITS, R0, room, step, strike, velocityFor, type Ball, type Event, type Shot, type World } from './slingshot'
+import { HITS, MAX_PULL, R0, room, rubberPull, step, strike, velocityFor, type Ball, type Event, type Shot, type World } from './slingshot'
 
 const world: World = { h: 1600, line: 1300 }
 const ball = (id: number, x: number, y: number, r = 60, hits = 0): Ball => ({ id, x, y, r, hue: 285, hits })
@@ -20,6 +20,14 @@ describe('sling pop', () => {
     expect(v.vx).toBeCloseTo(0)
     expect(v.vy).toBeLessThan(0)
     expect(velocityFor(-100, 0).vx).toBeGreaterThan(0)
+  })
+  it('the pull is like a rubber band: it gives less and less, and never reaches the limit', () => {
+    const a = rubberPull(0, 20).len
+    const b = rubberPull(0, 200).len - rubberPull(0, 180).len
+    expect(a).toBeGreaterThan(18)
+    expect(b).toBeLessThan(10)
+    expect(rubberPull(0, 5000).len).toBeLessThan(MAX_PULL + 0.001)
+    expect(rubberPull(30, 40).dx / rubberPull(30, 40).dy).toBeCloseTo(0.75)
   })
   it('a hit takes a point and bounces the shot; the fifth pops the bubble', () => {
     const balls = [ball(1, 500, 600)]
