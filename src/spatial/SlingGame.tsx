@@ -50,6 +50,8 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
   const [leaving, setLeaving] = useState<(Ball & { delay: number })[]>([])
   const [next, setNext] = useState({ hue: HUES[0], key: 0 })
   /** the colour the divider glows when a bubble touches it (ending the game) */
+  /** how close a returning bubble is to the line, 0 to 1: the line glows more as it nears */
+  const [near, setNear] = useState(0)
   const [glow, setGlow] = useState<number | null>(null)
   const [fly, setFly] = useState(HUES[0])
   const [box, setBox] = useState({ w: 0, h: 0 })
@@ -122,6 +124,7 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
     g.shot = null
     g.score = 0
     setGlow(null)
+    setNear(0)
     g.phase = 'play'
     setScore(0)
     setLeaving([])
@@ -130,15 +133,17 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
     deal()
   }
 
-  const end = () => {
+  const end = (frozen?: Shot | null) => {
     g.phase = 'over'
     g.ready = false
     g.shot = null
     if (shotEl.current) shotEl.current.style.display = 'none'
     sound.buzz()
-    const all = g.balls.map((b, i) => ({ ...b, delay: 380 + i * 35 }))
+    // (the bubble that touched the line stops where it is, and pops with the rest)
+    const all = [...g.balls, ...(frozen ? [{ id: -1, x: frozen.x, y: frozen.y, r: frozen.r, hue: frozen.hue, hits: 0 }] : [])].map((b, i) => ({ ...b, delay: 380 + i * 35 }))
     // everything gives a quick jiggle, then pops (no points)
     g.balls.forEach((b) => jiggle(b.id, 1.2))
+    setNear(0)
     later(() => {
       g.balls = []
       sync()
@@ -154,6 +159,7 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
     for (const e of events) {
       if (e.type === 'wall') {
         const sh = g.shot
+        sound.clack()
         if (sh) ripple(sh.x, sh.y, sh.r * 0.8, 0.12)
       } else if (e.type === 'hit') {
         add(1)
@@ -185,13 +191,15 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
       } else if (e.type === 'lost') {
         setGlow(g.shot?.hue ?? g.hue)
         changed = true
-        end()
+        end(g.shot)
       }
     }
     if (changed) sync()
   }
 
   // the physics loop, while a bubble is in flight
+  const nearRef = useRef(0)
+  const [glowHue, setGlowHue] = useState(285)
   const raf = useRef(0)
   const loop = useRef<(t: number) => void>(() => {})
   const lastT = useRef(0)
@@ -216,6 +224,12 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
       })
     }
     handle(res.events)
+    if (g.shot && g.phase === 'play') {
+      const d = g.world.line - (sh.y + sh.r)
+      const close = sh.crossed && sh.vy > 0 && sh.growTo === null && d < 300 ? 1 - Math.max(0, d) / 300 : 0
+      if (Math.abs(close - nearRef.current) > 0.02) ((nearRef.current = close), setNear(close))
+      if (close) setGlowHue(sh.hue)
+    } else if (nearRef.current) ((nearRef.current = 0), setNear(0))
     const el = shotEl.current
     if (el && g.shot) {
       el.style.display = 'block'
@@ -237,10 +251,11 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
       const v = len ? (len / MAX_PULL) * 420 : 0
       const ux = len ? -dx / len : 0
       const uy = len ? -dy / len : 0
-      ln.setAttribute('x1', String(anchor.x))
-      ln.setAttribute('y1', String(anchor.y))
-      ln.setAttribute('x2', String(anchor.x + ux * v))
-      ln.setAttribute('y2', String(anchor.y + uy * v))
+      // (from the middle of the pulled-back bubble, so there is no gap)
+      ln.setAttribute('x1', String(anchor.x + dx))
+      ln.setAttribute('y1', String(anchor.y + dy))
+      ln.setAttribute('x2', String(anchor.x + dx + ux * v))
+      ln.setAttribute('y2', String(anchor.y + dy + uy * v))
       ln.style.opacity = len > MIN_PULL ? '1' : '0'
     }
   }
@@ -319,7 +334,7 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
             {/* the divider: light and a little soft, as in Bubble Shoot */}
             <div
               className={`pointer-events-none absolute left-0 right-0 transition-all duration-300 ${glow === null ? 'h-[2px] bg-lilac-400/50 blur-[1px]' : 'h-[5px]'}`}
-              style={glow === null ? { top: g.world.line - 1 } : { top: g.world.line - 2, background: `hsl(${glow} 85% 62%)`, boxShadow: `0 0 18px 6px hsl(${glow} 90% 62% / 0.75), 0 0 48px 14px hsl(${glow} 90% 70% / 0.4)` }}
+              style={glow === null ? { top: g.world.line - 1, boxShadow: near > 0 ? `0 0 ${10 + near * 30}px ${2 + near * 10}px hsl(${glowHue} 90% 62% / ${0.15 + near * 0.75})` : undefined } : { top: g.world.line - 2, background: `hsl(${glow} 85% 62%)`, boxShadow: `0 0 18px 6px hsl(${glow} 90% 62% / 0.75), 0 0 48px 14px hsl(${glow} 90% 70% / 0.4)` }}
             />
             <svg className="pointer-events-none absolute inset-0" width={WIDTH} height={H} aria-hidden>
               <line ref={guide} stroke="rgb(var(--lr-400))" strokeWidth={5} strokeLinecap="round" strokeDasharray="2 16" style={{ opacity: 0, transition: 'opacity 0.15s' }} />
