@@ -8,16 +8,16 @@ export const WIDTH = 1000
 export const HITS = 5
 /** the size a bubble is launched at, and the largest one may swell to */
 export const R0 = 38
-export const R_MAX = 125
+export const R_MAX = 420
 /** velocity per unit of pull; the longest pull; the slowing (per second); and the speed at which it counts as stopped */
-export const GAIN = 3.6
+export const GAIN = 5.2
 export const MAX_PULL = 330
 export const MIN_PULL = 28
 export const DRAG = 0.9
 export const REST_SPEED = 32
 /** how fast a bubble swells (units a second) and the gap it leaves */
 export const GROW = 420
-export const GAP = 3
+export const GAP = 0
 /** a pop reaches the bubbles whose edges are within this many of its own radius */
 export const NEAR = 0.9
 
@@ -36,10 +36,13 @@ export interface Shot {
   vx: number
   vy: number
   hue: number
-  /** has been above the line (so coming back below it ends the game) */
+  /** has been above the line (so coming back into the launch zone ends the game) */
   crossed: boolean
   /** swelling toward this size once it has stopped (null while it is still moving) */
   growTo: number | null
+  /** its size when it began to swell, and how long it has swollen (it eases in and out) */
+  growFrom: number
+  growT: number
 }
 export interface World {
   /** height of the world */
@@ -105,8 +108,12 @@ export function strike(balls: Ball[], id: number, events: Event[]): void {
 export function step(world: World, balls: Ball[], shot: Shot, dt: number): { events: Event[]; done: boolean } {
   const events: Event[] = []
   if (shot.growTo !== null) {
-    shot.r = Math.min(shot.growTo, shot.r + GROW * dt)
-    if (shot.r >= shot.growTo) {
+    shot.growT += dt
+    const dur = Math.max(0.3, (shot.growTo - shot.growFrom) / GROW)
+    const k = Math.min(1, shot.growT / dur)
+    shot.r = shot.growFrom + (shot.growTo - shot.growFrom) * (k * k * (3 - 2 * k)) // (smooth at both ends)
+    if (k >= 1) {
+      shot.r = shot.growTo
       events.push({ type: 'settled', ball: { id: 0, x: shot.x, y: shot.y, r: shot.r, hue: shot.hue, hits: 0 } })
       return { events, done: true }
     }
@@ -139,7 +146,7 @@ export function step(world: World, balls: Ball[], shot: Shot, dt: number): { eve
       break
     }
     if (shot.y + shot.r < world.line) shot.crossed = true
-    else if (shot.crossed && shot.y - shot.r > world.line) {
+    else if (shot.crossed && shot.y > world.line) {
       events.push({ type: 'lost' })
       return { events, done: true }
     }
@@ -155,6 +162,8 @@ export function step(world: World, balls: Ball[], shot: Shot, dt: number): { eve
       }
       shot.vx = shot.vy = 0
       shot.growTo = Math.max(shot.r, fit)
+      shot.growFrom = shot.r
+      shot.growT = 0
       events.push({ type: 'rest' })
       return { events, done: false }
     }

@@ -3,7 +3,7 @@ import { HITS, R0, room, step, strike, velocityFor, type Ball, type Event, type 
 
 const world: World = { h: 1600, line: 1300 }
 const ball = (id: number, x: number, y: number, r = 60, hits = 0): Ball => ({ id, x, y, r, hue: 285, hits })
-const shot = (x: number, y: number, vx: number, vy: number): Shot => ({ x, y, r: R0, vx, vy, hue: 40, crossed: false, growTo: null })
+const shot = (x: number, y: number, vx: number, vy: number): Shot => ({ x, y, r: R0, vx, vy, hue: 40, crossed: false, growTo: null, growFrom: 0, growT: 0 })
 const run = (balls: Ball[], s: Shot, seconds = 12) => {
   const events: Event[] = []
   for (let t = 0; t < seconds * 60; t++) {
@@ -66,7 +66,7 @@ describe('sling pop', () => {
     void e
   })
   it('room is limited by walls, the line and neighbours', () => {
-    expect(room(world, [], 500, 100)).toBeLessThanOrEqual(100 - 3)
-    expect(room(world, [ball(1, 500, 500, 100)], 500, 700)).toBeCloseTo(200 - 100 - 3, 0)
+    expect(room(world, [], 500, 100)).toBeLessThanOrEqual(100)
+    expect(room(world, [ball(1, 500, 500, 100)], 500, 700)).toBeCloseTo(200 - 100, 0)
   })
 })

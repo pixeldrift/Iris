@@ -13,7 +13,7 @@ test('Sling Pop: pull back and let go, the bubble flies, rests, swells and stays
   const game = page.getByRole('dialog', { name: 'Sling Pop' })
   await game.getByRole('button', { name: 'Play', exact: true }).click()
   const box = (await game.boundingBox())!
-  const site = { x: box.x + box.width / 2, y: box.y + box.height - box.width * 0.105 }
+  const site = { x: box.x + box.width / 2, y: box.y + box.height - 255 }
   const shoot = async (dx: number, dy: number) => {
     await page.waitForTimeout(700)
     await page.mouse.move(site.x, site.y)

@@ -6,8 +6,9 @@ import { colorVars } from '../ui/taskColor'
 import { WaterRipples, type WaterHandle } from '../ui/WaterRipples'
 
 const HUES = [285, 40, 175, 340, 215, 100, 10, 250]
-const SITE_FROM_BOTTOM = 105
-const LINE_FROM_BOTTOM = 215
+/** the launch zone: this tall below the divider, with the bubble at its top so there is room to pull back */
+const LINE_FROM_BOTTOM = 290
+const GRID = 32
 const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** The progress arc along the bottom of the bubble, as on the Pond's bubbles, filling a point at a time. */
@@ -89,8 +90,10 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
   // the world is 1000 wide and as tall as the space is, drawn to fit
   const s = box.w ? box.w / WIDTH : 1
   const H = box.w ? box.h / s : 1500
-  g.world = { h: H, line: H - LINE_FROM_BOTTOM }
-  const anchor = { x: WIDTH / 2, y: H - SITE_FROM_BOTTOM }
+  // the divider sits on the nearest horizontal line of the grid behind
+  const line = box.w ? Math.round((H - LINE_FROM_BOTTOM) * s / GRID) * GRID / s : H - LINE_FROM_BOTTOM
+  g.world = { h: H, line }
+  const anchor = { x: WIDTH / 2, y: line + R0 + 22 }
 
   const sync = () => setBalls(g.balls.map((b) => ({ ...b })))
   const ripple = (x: number, y: number, r: number, strength: number) => {
@@ -269,13 +272,12 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
     g.pull = null
     if (pl.len < MIN_PULL) return springBack()
     const v = velocityFor(pl.dx, pl.dy, g.world.h)
-    g.shot = { x: anchor.x, y: anchor.y, r: R0, vx: v.vx, vy: v.vy, hue: g.hue, crossed: false, growTo: null }
+    g.shot = { x: anchor.x, y: anchor.y, r: R0, vx: v.vx, vy: v.vy, hue: g.hue, crossed: false, growTo: null, growFrom: 0, growT: 0 }
     g.ready = false
     setFly(g.hue)
     setNext((n) => ({ ...n, key: -1 }))
     springBack()
     sound.blip(Math.max(0, HUES.indexOf(g.hue)))
-    ripple(anchor.x, anchor.y, R0 * 1.4, 0.4)
     const el = shotEl.current
     if (el) {
       el.style.display = 'block'
@@ -309,12 +311,12 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
         {box.w > 0 && (
           <div className="absolute left-0 top-0 origin-top-left" style={{ width: WIDTH, height: H, transform: `scale(${s})` }}>
             {/* the divider: light and a little soft, as in Bubble Shoot */}
-            <div className="pointer-events-none absolute left-0 right-0 h-[3px] bg-lilac-300/60 blur-[1.5px]" style={{ top: g.world.line }} />
+            <div className="pointer-events-none absolute left-0 right-0 h-[2px] bg-lilac-400/50 blur-[1px]" style={{ top: g.world.line - 1 }} />
             <svg className="pointer-events-none absolute inset-0" width={WIDTH} height={H} aria-hidden>
               <line ref={guide} stroke="rgb(var(--lr-400))" strokeWidth={5} strokeLinecap="round" strokeDasharray="2 16" style={{ opacity: 0, transition: 'opacity 0.15s' }} />
             </svg>
             {balls.map((b) => (
-              <div key={b.id} className="absolute" style={{ left: b.x - b.r, top: b.y - b.r, width: b.r * 2, height: b.r * 2, transition: 'width 0.2s, height 0.2s' }}>
+              <div key={b.id} className="absolute" style={{ left: b.x - b.r, top: b.y - b.r, width: b.r * 2, height: b.r * 2, }}>
                 <Bubble ball={b} size={b.r * 2 * s} r={b.r} innerRef={(el) => (el ? els.current.set(b.id, el) : els.current.delete(b.id))} />
               </div>
             ))}
