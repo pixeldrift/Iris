@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { slideClaim } from './dnd'
+import { holdPlace, releasePlace } from './slideHold'
 import { HOLD_MS, HOLD_SLOP } from './holdRule'
 import { isDoneNow } from '../core/recurrence'
 import { goalOf } from '../core/goal'
@@ -70,6 +71,7 @@ export function useSlide(task: Task, measure: () => Measure, onSliding?: (v: num
         const [ax, ay] = m.along(sx, sy)
         if (Math.abs((dx * ax + dy * ay) / d) < FOLLOW) return stop() // across the bar, or up and down: not a slide
         mode = 'slide'
+        holdPlace(taskRef.current)
         claim()
         document.body.classList.add('dragging')
       }
@@ -98,6 +100,7 @@ export function useSlide(task: Task, measure: () => Measure, onSliding?: (v: num
       window.removeEventListener('pointercancel', stop)
       document.body.classList.remove('dragging')
       onSliding?.(null)
+      releasePlace(taskRef.current.id)
       // (after the item's own pointer-up has looked: a slide is not a tap)
       window.setTimeout(() => (slideClaim.active = false), 0)
     }

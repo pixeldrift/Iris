@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { isDoneNow } from '../../core/recurrence'
 import { rowKeys } from '../rowKeys'
+import { useHeldPlaces } from '../slideHold'
 import { countOf, hasProgress, orderInStage, patchForStage, percentsFor, progressOf, stageIndex, stagesOf, topRank, type Stage } from '../../core/progress'
 import { NumberField } from '../NumberPad'
 import { sortTasks, effectiveUrgency } from '../../core/tasks'
@@ -66,6 +67,7 @@ function Card({ task }: { task: Task }) {
 }
 
 export function Board() {
+  const placeOf = useHeldPlaces()
   const visible = useVisibleTasks(true)
   const addTask = useStore((s) => s.addTask)
   const scope = useStore((s) => s.scope)
@@ -103,7 +105,7 @@ export function Board() {
       </div>
       <div ref={columns} className="pointer-events-none -mx-8 -mb-8 -mt-3 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-8 pb-8 pt-3 md:grid md:grid-flow-col md:auto-cols-[minmax(15rem,1fr)] md:overflow-x-auto md:overflow-y-visible">
         {stages.map((st, i) => {
-          const tasks = orderInStage(sorted.filter((t) => stageIndex(t, stages) === i))
+          const tasks = orderInStage(sorted.filter((t) => stageIndex(placeOf(t), stages) === i))
           return (
             <Column
               key={st.id}

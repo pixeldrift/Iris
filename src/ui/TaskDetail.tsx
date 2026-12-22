@@ -24,6 +24,7 @@ import { askConfirm } from './dialogs'
 import { NumberField } from './NumberPad'
 import * as sound from '../audio/engine'
 import { progressOf } from '../core/progress'
+import { holdPlace, releasePlace } from './slideHold'
 import { IconCalendar, IconChart, IconImage, IconCheck, IconChevron, IconClose, IconPencil, IconPin, IconPlus, IconPriority, IconRepeat, IconNote, IconTrash, IconCopy } from './icons'
 import { DoneButton, KindHint, KINDS, OpenPlace, STATUSES } from './shared'
 import { TagInput } from './TagInput'
@@ -170,7 +171,7 @@ function ProgressBox({ task, onUseList }: { task: Task; onUseList: () => void })
   return (
     <Box title="Progress" icon={<IconChart size={13} />} summary={pct + '% complete'}>
       <div className="flex items-center gap-3">
-        <input type="range" min={0} max={100} step={1} value={pct} disabled={fromList} aria-label="Progress" onChange={(e) => { setProgress(task.id, Number(e.target.value)); sound.sliderTick() }} className="soft progress-slider mx-0 min-w-0 flex-1 px-3" style={{ ['--fill' as string]: pct + '%' }} />
+        <input type="range" min={0} max={100} step={1} value={pct} disabled={fromList} aria-label="Progress" onPointerDown={() => { holdPlace(task); const end = () => { releasePlace(task.id); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end) }; window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end) }} onChange={(e) => { setProgress(task.id, Number(e.target.value)); sound.sliderTick() }} className="soft progress-slider mx-0 min-w-0 flex-1 px-3" style={{ ['--fill' as string]: pct + '%' }} />
         <span className="w-10 shrink-0 text-right text-sm font-medium tabular-nums text-lilac-700" aria-live="polite">{pct}%</span>
       </div>
       <div>

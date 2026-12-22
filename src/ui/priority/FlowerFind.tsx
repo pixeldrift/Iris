@@ -5,7 +5,7 @@ import { isLocked } from '../../core/playlimit'
 import { useStore } from '../../state/store'
 import { usePlayLimit } from '../pond/usePlayLimit'
 import type { Phase } from '../pond/usePopGame'
-import { Flower } from '../Flower'
+import { Flower, FLOWER_SHAPES } from '../Flower'
 import { colorVars } from '../taskColor'
 import { WaterRipples, type WaterHandle } from '../WaterRipples'
 
@@ -283,6 +283,8 @@ export function FlowerFind({ onClose }: { onClose: () => void }) {
   const n = puzzle?.n ?? 5
   const s = side / n
   const shown = puzzle
+  // every colour has its own kind of flower (fixed by the colour, so a saved game comes back the same)
+  const shapes = HUES.map((_, i) => FLOWER_SHAPES[[0, 3, 5, 9, 2, 7, 10, 11][i]].id)
   // each bubble grows in at its own moment, as in Bubble Shoot
   const delays = useMemo(() => Array.from({ length: 64 }, () => Math.random() * 520), [puzzle])
   const ended = phase === 'over'
@@ -341,7 +343,7 @@ export function FlowerFind({ onClose }: { onClose: () => void }) {
                       >
                         {(m === 'flower' || answer) && (
                           <span className={`bubble-in ${answer ? 'opacity-70' : ''}`} style={{ display: 'grid' }}>
-                            <Flower hue={hues[reg] ?? 285} shape="blossom" mono={false} size={s * 0.56} />
+                            <Flower hue={hues[reg] ?? 285} shape={shapes[Math.max(0, HUES.indexOf(hues[reg]))]} mono={false} size={s * 0.56} />
                           </span>
                         )}
                       </span>
@@ -352,8 +354,8 @@ export function FlowerFind({ onClose }: { onClose: () => void }) {
             </div>
           )}
           {phase === 'won' && (
-            <div key={solved} className="all-cleared pointer-events-none absolute inset-x-0 text-center font-display text-4xl italic leading-tight text-lilac-700/80" style={{ top: side + 16 }} aria-hidden>
-              All flowers found!
+            <div key={solved} className="all-cleared pointer-events-none absolute inset-x-0 bottom-0 grid place-items-center text-center font-display text-3xl italic leading-tight text-lilac-700/80" style={{ top: side + 8 }} aria-hidden>
+              <span>All flowers found!</span>
             </div>
           )}
           {(phase === 'idle' || phase === 'over') && (
