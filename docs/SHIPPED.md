@@ -144,3 +144,5 @@ What is still ahead is in [ROADMAP.md](ROADMAP.md).
 - **Sling Pop: rubber band and glowing line.** Only the grid shows behind the game (nothing else bleeds through). The bubble follows the finger all the way back into the launch zone with resistance that grows the farther it goes (like iOS scrolling), the power comes from that same length, and the gain is higher; it leaves from where it was pulled to. The danger line is judged by the bubble's edge: touching it from above ends the game and the line glows in that bubble's colour.
 
 - **Sling Pop: wall tick, danger glow, attached guide.** A bounce off a wall makes the same small click as a hit. As a bubble comes back toward the line, the line glows more in its colour; only on touching does the line turn solid, the bubble freezes where it is, and every bubble pops. The dotted guide now starts at the middle of the pulled-back bubble.
+
+- **Sling Pop: calmer danger warning.** The glow near the line is now a soft gradient band that only changes opacity (and the line has no blur), replacing the blurred, shadowed 2px line that was redrawn every frame and flickered with stray lines.

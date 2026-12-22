@@ -332,9 +332,14 @@ export function SlingGame({ onClose }: { onClose: () => void }) {
         {box.w > 0 && (
           <div className="absolute left-0 top-0 origin-top-left" style={{ width: WIDTH, height: H, transform: `scale(${s})` }}>
             {/* the divider: light and a little soft, as in Bubble Shoot */}
+            {/* the warning glow is a soft gradient whose opacity changes (no blur or shadow to redraw, which flickered) */}
             <div
-              className={`pointer-events-none absolute left-0 right-0 transition-all duration-300 ${glow === null ? 'h-[2px] bg-lilac-400/50 blur-[1px]' : 'h-[5px]'}`}
-              style={glow === null ? { top: g.world.line - 1, boxShadow: near > 0 ? `0 0 ${10 + near * 30}px ${2 + near * 10}px hsl(${glowHue} 90% 62% / ${0.15 + near * 0.75})` : undefined } : { top: g.world.line - 2, background: `hsl(${glow} 85% 62%)`, boxShadow: `0 0 18px 6px hsl(${glow} 90% 62% / 0.75), 0 0 48px 14px hsl(${glow} 90% 70% / 0.4)` }}
+              className="pointer-events-none absolute left-0 right-0"
+              style={{ top: g.world.line - 130, height: 170, opacity: glow !== null ? 1 : near, transition: 'opacity 0.12s linear', background: `linear-gradient(to bottom, transparent 0%, hsl(${glow ?? glowHue} 90% 64% / 0.5) 76%, transparent 100%)` }}
+            />
+            <div
+              className="pointer-events-none absolute left-0 right-0"
+              style={glow === null ? { top: g.world.line - 1, height: 2, background: 'rgb(var(--lr-400) / 0.5)' } : { top: g.world.line - 2, height: 5, background: `hsl(${glow} 85% 62%)` }}
             />
             <svg className="pointer-events-none absolute inset-0" width={WIDTH} height={H} aria-hidden>
               <line ref={guide} stroke="rgb(var(--lr-400))" strokeWidth={5} strokeLinecap="round" strokeDasharray="2 16" style={{ opacity: 0, transition: 'opacity 0.15s' }} />
