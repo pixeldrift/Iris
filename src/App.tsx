@@ -39,7 +39,6 @@ import { AddressBook } from './ui/views/AddressBook'
 import { Pond } from './ui/views/Pond'
 import { Priority } from './ui/views/Priority'
 import { Gravity } from './ui/views/Gravity'
-import { FlowerFind } from './ui/views/FlowerFind'
 import { Timeline } from './ui/views/Timeline'
 import { Overview } from './ui/views/Overview'
 import { useLandscapePhone } from './ui/useMedia'
@@ -52,7 +51,7 @@ const Spatial = () => (
     <SpatialView />
   </Suspense>
 )
-const VIEW = { pond: Pond, list: ListView, board: Board, flower: FlowerFind, priority: Priority, gravity: Gravity, calendar: CalendarView, timeline: Timeline, overview: Overview, spatial: Spatial }
+const VIEW = { pond: Pond, list: ListView, board: Board, priority: Priority, gravity: Gravity, calendar: CalendarView, timeline: Timeline, overview: Overview, spatial: Spatial }
 
 export default function App() {
   const view = useStore((s) => s.view)

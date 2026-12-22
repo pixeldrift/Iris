@@ -10,6 +10,9 @@ import { useFloatDrag } from '../useFloatDrag'
 import { BubbleChrome } from '../BubbleChrome'
 import { TitleFit } from '../TitleFit'
 import { ZoomControl } from '../ZoomControl'
+import { IconGame } from '../icons'
+import { Tip } from '../Tip'
+import { FlowerFind } from '../priority/FlowerFind'
 import { useLeaveClass, useVisibleTasks } from '../useVisible'
 import { groupLook } from '../../core/looks'
 import { colorVars, useExtraHues } from '../taskColor'
@@ -133,6 +136,7 @@ function Glow({ x, y, hue, task, field, live, glowRef }: { x: number; y: number;
 }
 
 export function Priority() {
+  const [playing, setPlaying] = useState(false)
   const field = useRef<HTMLDivElement>(null)
   const visible = useVisibleTasks()
   const folders = useStore((s) => s.folders)
@@ -346,6 +350,15 @@ export function Priority() {
           <div data-ui className="absolute bottom-[5px] left-1/2 z-10 -translate-x-1/2 [&_button]:!h-8 [&_button]:!w-8">
             <ZoomControl onZoom={zoomBubbles} onFit={() => setSetting('priorityScale', fitPriorityScale(visible.map((t) => ({ fx: t.urgency, fy: 1 - t.importance, weight: weightOf(t) })), size.w, size.h))} fitLabel="Fit bubbles to the grid" />
           </div>
+          {/* top middle, the game's button (the same one the Gravity view has) */}
+          <div data-ui className="absolute left-1/2 top-1.5 z-10 -translate-x-1/2">
+            <Tip label="Flower Find">
+              <button onClick={() => setPlaying(true)} aria-label="Flower Find" className="glass-soft grid h-8 w-8 place-items-center rounded-full text-ink-soft transition hover:bg-white/80">
+                <IconGame size={17} />
+              </button>
+            </Tip>
+          </div>
+          {playing && <FlowerFind onClose={() => setPlaying(false)} />}
           <div ref={field} className="absolute inset-x-2.5 bottom-[42px] top-[42px] md:inset-x-3.5">
             <div className="pointer-events-none absolute inset-0 rounded-3xl bg-white/20 shadow-[inset_0_0_30px_rgb(var(--lr-300)/0.35)]" />
             {/* the axis names sit just inside the grid, so the card needs no side margin for them */}

@@ -19,7 +19,7 @@ const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-redu
  * and none touching another. Tap a bubble to fade it (you think it is empty); double-tap to say "the flower is here". A wrong guess
  * pops one of the three little bubbles at the top; when all three are gone the game is over.
  */
-export function FlowerFind() {
+export function FlowerFind({ onClose }: { onClose: () => void }) {
   const best = useStore((s) => s.settings.flowerBest)
   const [phase, setPhase] = useState<'idle' | 'play' | 'won' | 'over'>('idle')
   const [solved, setSolved] = useState(0)
@@ -50,6 +50,11 @@ export function FlowerFind() {
     return () => ro.disconnect()
   }, [])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [onClose])
 
   const begin = useCallback((count: number) => {
     const n = sizeFor(count)
@@ -151,9 +156,34 @@ export function FlowerFind() {
     }
   }
 
-  /** One tap fades a bubble (or brings it back); two quick taps on the same one is a guess. */
-  const tap = (r: number, c: number) => {
-    if (g.phase !== 'play') return
+  const board = useRef<HTMLDivElement>(null)
+  const swipe = useRef<{ mode: 'fade' | 'clear'; moved: boolean; seen: Set<string>; start: string } | null>(null)
+  const cellAt = (e: React.PointerEvent): [number, number] | null => {
+    const box = board.current?.getBoundingClientRect()
+    if (!box || !g.puzzle) return null
+    const x = e.clientX - box.left
+    const y = e.clientY - box.top
+    if (x < 0 || y < 0 || x >= box.width || y >= box.height) return null
+    const sz = box.width / g.puzzle.n
+    return [Math.floor(y / sz), Math.floor(x / sz)]
+  }
+  /** fade a bubble, or bring it back (with a small tick); one already answered is left alone */
+  const mark = (r: number, c: number, mode: 'fade' | 'clear') => {
+    const m = g.marks[r][c]
+    if (mode === 'fade' && m === 'open') set(r, c, 'faded')
+    else if (mode === 'clear' && m === 'faded') set(r, c, 'open')
+    else return
+    sound.sliderTick()
+  }
+  /**
+   * One tap fades a bubble (or brings it back); two quick taps on the same one is a guess; and dragging across bubbles fades each of them
+   * as the finger passes (or, starting on a faded one, brings each back).
+   */
+  const down = (e: React.PointerEvent) => {
+    if (g.phase !== 'play' || (e.pointerType === 'mouse' && e.button !== 0)) return
+    const at = cellAt(e)
+    if (!at) return
+    const [r, c] = at
     const id = `${r}:${c}`
     const m = g.marks[r][c]
     if (m === 'wrong' || m === 'flower') return
@@ -163,9 +193,28 @@ export function FlowerFind() {
       set(r, c, 'open') // (the first tap's fade is taken back: this is a guess, not a note)
       return guess(r, c)
     }
-    last.current = { id, t: now }
-    set(r, c, m === 'faded' ? 'open' : 'faded')
+    const mode = m === 'faded' ? 'clear' : 'fade'
+    swipe.current = { mode, moved: false, seen: new Set([id]), start: id }
+    board.current?.setPointerCapture(e.pointerId)
+    mark(r, c, mode)
     jiggle(r, c, 0.25)
+  }
+  const move = (e: React.PointerEvent) => {
+    const sw = swipe.current
+    if (!sw) return
+    const at = cellAt(e)
+    if (!at) return
+    const id = `${at[0]}:${at[1]}`
+    if (sw.seen.has(id)) return
+    sw.seen.add(id)
+    sw.moved = true
+    mark(at[0], at[1], sw.mode)
+  }
+  const up = () => {
+    const sw = swipe.current
+    swipe.current = null
+    // a tap that went nowhere can be the first half of a double-tap; a swipe never is
+    last.current = sw && !sw.moved ? { id: sw.start, t: Date.now() } : null
   }
 
   const n = puzzle?.n ?? 5
@@ -174,25 +223,30 @@ export function FlowerFind() {
   const ended = phase === 'over'
 
   return (
-    <div className="relative flex h-full flex-col">
-      <div data-flower-game className="glass relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-[2rem]" style={{ padding: 0 }}>
+    <div data-flower-game role="dialog" aria-label="Flower Find" className="absolute inset-0 z-30 flex flex-col rounded-[2rem] bg-white">
+      <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-[2rem]">
         <div className="flex items-center justify-between px-4 pt-3 text-xs text-ink-soft">
           <span className="flex items-center gap-1.5" role="status" aria-label={`${lives} tries left`}>
             {Array.from({ length: LIVES }, (_, i) =>
               i < lives || popping === i ? <span key={i} aria-hidden className={`pad block h-5 w-5 rounded-full ${popping === i ? 'bubble-pop' : ''}`} style={colorVars(285, 1)} /> : <span key={i} aria-hidden className="block h-5 w-5 rounded-full border border-dashed border-ink-faint/40" />,
             )}
           </span>
-          <span className="whitespace-nowrap tabular-nums">
+          <span className="flex items-center gap-3 whitespace-nowrap tabular-nums">
+            <span>
             solved <b className="font-display text-2xl font-bold leading-none text-lilac-600">{solved}</b>
             <span className="ml-3 text-[0.65rem] text-ink-faint">
               best <b className="font-display text-sm font-bold text-lilac-500">{Math.max(best, solved)}</b>
             </span>
+            </span>
+            <button type="button" onClick={onClose} aria-label="Leave the game" className="grid h-8 w-8 place-items-center rounded-full text-ink-faint hover:bg-white/70 hover:text-ink">
+              ✕
+            </button>
           </span>
         </div>
         <div ref={wrap} className="relative min-h-0 flex-1">
           <WaterRipples ref={water} className="pointer-events-none absolute inset-0" />
           {shown && phase !== 'idle' && (
-            <div className="absolute left-1/2 top-2 -translate-x-1/2" style={{ width: side, height: side, display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gridTemplateRows: `repeat(${n}, 1fr)` }}>
+            <div ref={board} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} className="absolute left-1/2 top-2 -translate-x-1/2 touch-none select-none" style={{ width: side, height: side, display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gridTemplateRows: `repeat(${n}, 1fr)` }}>
               {shown.region.flatMap((row, r) =>
                 row.map((reg, c) => {
                   const m = marks[r]?.[c] ?? 'open'
@@ -206,13 +260,10 @@ export function FlowerFind() {
                         if (el) cells.current.set(`${r}:${c}`, el)
                         else cells.current.delete(`${r}:${c}`)
                       }}
-                      onPointerUp={(e) => {
-                        if (e.pointerType === 'mouse' && e.button !== 0) return
-                        tap(r, c)
-                      }}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter') guess(r, c)
-                        else if (e.key === ' ') (e.preventDefault(), tap(r, c))
+                        if (g.phase !== 'play') return
+                        if (e.key === 'Enter' && g.marks[r][c] !== 'wrong' && g.marks[r][c] !== 'flower') guess(r, c)
+                        else if (e.key === ' ') (e.preventDefault(), mark(r, c, g.marks[r][c] === 'faded' ? 'clear' : 'fade'))
                       }}
                       aria-label={`Row ${r + 1}, column ${c + 1}, colour ${reg + 1}${m === 'flower' ? ', flower' : faded ? ', faded' : ''}`}
                       className="relative grid place-items-center outline-none [touch-action:manipulation] focus-visible:ring-2 focus-visible:ring-lilac-400"
@@ -269,7 +320,7 @@ export function FlowerFind() {
               </div>
             </div>
           )}
-          {phase === 'play' && <p className="pointer-events-none absolute inset-x-0 bottom-1 text-center text-[0.7rem] text-ink-faint">Tap to fade · double-tap to reveal a flower</p>}
+          {phase === 'play' && <p className="pointer-events-none absolute inset-x-0 bottom-1 text-center text-[0.7rem] text-ink-faint">Tap or swipe to fade · double-tap to reveal a flower</p>}
         </div>
         <span className="sr-only" aria-live="polite">
           {announce}
