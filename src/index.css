@@ -110,6 +110,10 @@ body.dragging {
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.9) inset,
     0 10px 40px -12px rgb(var(--lr-glass)/0.22);
+}
+/* panels only blur what is behind them when a background photo is in use (see Backdrop): over the plain background there is nothing to soften,
+   and a blur costs a full-screen pass every frame that anything moves behind it */
+:root[data-photo] .glass {
   backdrop-filter: blur(22px) saturate(1.3);
   -webkit-backdrop-filter: blur(22px) saturate(1.3);
 }
@@ -133,6 +137,7 @@ body.dragging {
 @media (prefers-reduced-motion: reduce) { .tag-landed, .tag-badge { animation-duration: 0.01s; } }
 
 /* a menu while one of its sliders is held: it fades away (all but that slider) so what the slider changes can be watched behind it */
+:root[data-photo] .glass.pop-peek,
 .glass.pop-peek {
   background: transparent;
   border-color: transparent;
@@ -146,6 +151,8 @@ body.dragging {
   background: rgba(255, 255, 255, 0.42);
   border: 1px solid rgba(255, 255, 255, 0.7);
   box-shadow: 0 6px 24px -10px rgb(var(--lr-glass)/0.2);
+}
+:root[data-photo] .glass-soft {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
@@ -258,11 +265,7 @@ body.dragging {
 }
 /* a flat row's glow is capped at 24rem (a bubble's is its own width), so it hugs the title however wide the screen is */
 .tint { --glow-rx: 24rem; }
-/* only the bubbles blur what is behind them (a long list of blurred rows is what made scrolling heavy) */
-.pad {
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
+/* (bubbles do not blur what is behind them: a backdrop blur on every bubble is a separate pass for each, and made busy views and games lag) */
 .tint:hover { filter: brightness(1.03); }
 /* a round pond bubble puts the other groups' glows in its lower right and left */
 .pad {

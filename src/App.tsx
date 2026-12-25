@@ -173,10 +173,10 @@ export default function App() {
         <TopBar onNew={() => openCompose()} />
         <OverdueBar />
         <div data-ctx-blank className="relative min-h-0 flex-1 px-3 pb-3 md:px-4 md:pb-4" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))', ...(land ? { paddingTop: '0.75rem', paddingRight: 'calc(var(--rail) + 0.25rem)' } : {}) }}>
-          {view !== 'spatial' && <Snow />}
           <View />
         </div>
       </main>
+      <Snow />
       <TaskDetail />
       <NewTask />
       <PersonDialog />

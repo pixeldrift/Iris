@@ -12,7 +12,7 @@ interface Flake {
 }
 
 /**
- * Gently drifting snow, a seasonal touch. It sits behind the view's contents (bubbles, cards and words all paint over it) and ignores the
+ * Gently drifting snow, a seasonal touch. It is drawn over the whole interface (under dialogs and the task panel) and ignores the
  * pointer. Slow, soft and sparse; it stops when the tab is hidden, and is not drawn at all if the device asks for less motion.
  */
 export function Snow({ className = '' }: { className?: string }) {
@@ -84,5 +84,5 @@ export function Snow({ className = '' }: { className?: string }) {
     }
   }, [on])
   if (!on) return null
-  return <canvas ref={ref} aria-hidden data-snow className={`pointer-events-none absolute inset-0 -z-[1] h-full w-full ${className}`} />
+  return <canvas ref={ref} aria-hidden data-snow className={`pointer-events-none fixed inset-0 z-[45] h-full w-full ${className}`} />
 }

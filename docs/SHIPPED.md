@@ -148,3 +148,5 @@ What is still ahead is in [ROADMAP.md](ROADMAP.md).
 - **Sling Pop: calmer danger warning.** The glow near the line is now a soft gradient band that only changes opacity (and the line has no blur), replacing the blurred, shadowed 2px line that was redrawn every frame and flickered with stray lines.
 
 - **Falling snow.** Soft, slow snow drifts down behind the views (under the bubbles, cards and words; over the Spatial grid). It never takes a tap, pauses when the tab is hidden, is not drawn when the device asks for less motion, and can be switched off in Settings ("Falling snow"). (`src/ui/Snow.tsx`)
+
+- **Snow over the whole interface; fewer blurs.** The snow is one layer over the entire interface (under dialogs and the task panel), so nothing hides it. For speed: bubbles no longer blur what is behind them (a separate backdrop pass per bubble), and the frosted panels (`.glass`, `.glass-soft`) blur only while a background photo is set (`:root[data-photo]`, set by `Backdrop`); otherwise there is nothing for the blur to soften and it was a screen-sized pass every frame anything moved behind it.
