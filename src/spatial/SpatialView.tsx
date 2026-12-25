@@ -28,6 +28,7 @@ import { SpatialScene } from './SpatialScene'
 import { StaticCanvas } from './StaticCanvas'
 import { BackdropControls } from '../ui/BackdropControls'
 import { SlingGame } from './SlingGame'
+import { Snow } from '../ui/Snow'
 import { useSpatial } from './store'
 import { SpatialTracking } from './tracking'
 import type { EnvironmentKind, TrackingStatus } from './types'
@@ -481,6 +482,8 @@ export default function SpatialView() {
       <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
       {/* where the camera or sky goes sits behind the canvas, in the same box */}
       <div ref={host} className={`${simple ? 'space-plain' : 'space-grid'} absolute inset-0`} />
+      {/* snow over the grid, under the cards */}
+      <Snow className="!z-0" />
       {phase === 'running' && simple && <StaticCanvas content={shownContent} layout={stored} fitTick={fitTick} edgeDots={edgeDots2d} dotsHost={dotsHost} />}
 
       {phase === 'running' && !introOpen && shownContent.tasks.length === 0 && <NothingToExplore />}

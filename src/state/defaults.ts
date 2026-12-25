@@ -40,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bubbleProgress: null,
   popStats: { popped: 0, points: 0, best: 0, games: 0, ms: 0 },
   limitPlay: true,
+  snow: true,
   autoUrgency: true,
   systemNotifications: true,
   notifyShared: false,

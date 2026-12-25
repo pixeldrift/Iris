@@ -146,3 +146,5 @@ What is still ahead is in [ROADMAP.md](ROADMAP.md).
 - **Sling Pop: wall tick, danger glow, attached guide.** A bounce off a wall makes the same small click as a hit. As a bubble comes back toward the line, the line glows more in its colour; only on touching does the line turn solid, the bubble freezes where it is, and every bubble pops. The dotted guide now starts at the middle of the pulled-back bubble.
 
 - **Sling Pop: calmer danger warning.** The glow near the line is now a soft gradient band that only changes opacity (and the line has no blur), replacing the blurred, shadowed 2px line that was redrawn every frame and flickered with stray lines.
+
+- **Falling snow.** Soft, slow snow drifts down behind the views (under the bubbles, cards and words; over the Spatial grid). It never takes a tap, pauses when the tab is hidden, is not drawn when the device asks for less motion, and can be switched off in Settings ("Falling snow"). (`src/ui/Snow.tsx`)

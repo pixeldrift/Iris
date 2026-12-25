@@ -92,6 +92,8 @@ export interface Settings {
   bubbleProgress: BubbleProgress | null
   /** Keep playing (fun mode and the pop game) to three minutes at a time, with breaks between. Deleting is never limited. */
   limitPlay: boolean
+  /** Gently falling snow behind the views. */
+  snow: boolean
   /** Urgency rises by itself as a deadline nears (the slider keeps your own value). */
   autoUrgency: boolean
   /** Reminders may also appear as system notifications (once the browser allows them); off keeps them inside Lilac. */

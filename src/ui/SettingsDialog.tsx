@@ -547,6 +547,7 @@ export function SettingsDialog() {
           </div>
           <Row k="viewsClearFilters" label="Switching views resets filters" hint="start every view from Everything" />
           <Row k="autoUrgency" label="Automatic urgency" hint="increase urgency as deadline nears" />
+          <Row k="snow" label="Falling snow" hint="a gentle seasonal touch behind the views" />
           <Row k="limitPlay" label="Limit play time" hint="3 minutes of play at a time, then a break" />
           <AchievementsRow />
           <GuideRow />
