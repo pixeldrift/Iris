@@ -489,7 +489,7 @@ export function Gravity() {
               return (
                 <div
                   aria-live="polite"
-                  className="pointer-events-none absolute z-[6] flex -translate-x-1/2 items-center gap-1 rounded-full bg-white/85 px-2.5 py-0.5 text-xs font-medium text-lilac-700 shadow-sm backdrop-blur-sm"
+                  className="pointer-events-none absolute z-[6] flex -translate-x-1/2 items-center gap-1 rounded-full bg-white/85 px-2.5 py-0.5 text-xs font-medium text-lilac-700 shadow-sm"
                   style={{ left: Math.min(dims.w - 40, Math.max(40, scaling.x)), top: Math.max(4, scaling.y - scaling.d / 2 - 26) }}
                 >
                   {NAME[to].name}

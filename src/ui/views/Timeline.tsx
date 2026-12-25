@@ -357,9 +357,9 @@ export function Timeline() {
       <div ref={scroller} className="scroll-soft min-h-0 flex-1 overflow-auto rounded-2xl bg-white/30" style={{ touchAction: 'pan-x pan-y' }}>
         <div className="flex min-h-full flex-col" style={{ width: labelW + gridW }}>
           {/* the dates run along the top, over everything; the names column starts below them */}
-          <div className="sticky top-0 z-30 flex bg-white/70 backdrop-blur-md" style={{ height: headerH }}>
+          <div className="sticky top-0 z-30 flex bg-white/70" style={{ height: headerH }}>
             {legend && (
-              <div className="sticky left-0 z-40 shrink-0 bg-white/70 backdrop-blur-md" style={{ width: labelW }}>
+              <div className="sticky left-0 z-40 shrink-0 bg-white/70" style={{ width: labelW }}>
                 <span
                   role="separator"
                   aria-orientation="vertical"

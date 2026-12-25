@@ -111,12 +111,6 @@ body.dragging {
     0 1px 0 rgba(255, 255, 255, 0.9) inset,
     0 10px 40px -12px rgb(var(--lr-glass)/0.22);
 }
-/* panels only blur what is behind them when a background photo is in use (see Backdrop): over the plain background there is nothing to soften,
-   and a blur costs a full-screen pass every frame that anything moves behind it */
-:root[data-photo] .glass {
-  backdrop-filter: blur(22px) saturate(1.3);
-  -webkit-backdrop-filter: blur(22px) saturate(1.3);
-}
 
 .glass-strong {
   background: linear-gradient(150deg, rgba(255, 255, 255, 0.95), rgba(250, 244, 255, 0.92));
@@ -137,7 +131,6 @@ body.dragging {
 @media (prefers-reduced-motion: reduce) { .tag-landed, .tag-badge { animation-duration: 0.01s; } }
 
 /* a menu while one of its sliders is held: it fades away (all but that slider) so what the slider changes can be watched behind it */
-:root[data-photo] .glass.pop-peek,
 .glass.pop-peek {
   background: transparent;
   border-color: transparent;
@@ -151,10 +144,6 @@ body.dragging {
   background: rgba(255, 255, 255, 0.42);
   border: 1px solid rgba(255, 255, 255, 0.7);
   box-shadow: 0 6px 24px -10px rgb(var(--lr-glass)/0.2);
-}
-:root[data-photo] .glass-soft {
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 
 .no-scrollbar {

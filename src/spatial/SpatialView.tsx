@@ -487,7 +487,7 @@ export default function SpatialView() {
       {playing && <SlingGame onClose={() => setPlaying(false)} />}
 
       {introOpen && (
-        <div className="absolute inset-0 z-20 grid place-items-center bg-white/55 p-5 backdrop-blur-sm">
+        <div className="absolute inset-0 z-20 grid place-items-center bg-white/55 p-5">
           <div className="glass glass-strong w-full max-w-sm rounded-3xl p-5 text-center" role="dialog" aria-label="Looking around in 3D">
             <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-lilac-100 text-lilac-600">
               <IconCube size={24} />
@@ -540,11 +540,11 @@ export default function SpatialView() {
             </span>
             <span className="pointer-events-auto flex items-center gap-2">
               <Tip label="Sling Pop">
-                <button type="button" aria-label="Sling Pop" onClick={() => setPlaying(true)} className="grid h-9 w-9 place-items-center rounded-full bg-white/80 text-ink-soft shadow-md backdrop-blur transition hover:bg-white">
+                <button type="button" aria-label="Sling Pop" onClick={() => setPlaying(true)} className="grid h-9 w-9 place-items-center rounded-full bg-white/80 text-ink-soft shadow-md transition hover:bg-white">
                   <IconGame size={17} />
                 </button>
               </Tip>
-              <button ref={menuBtn} type="button" aria-label="Spatial settings" aria-expanded={menu} onClick={() => setMenu((o) => !o)} className="grid h-9 w-9 place-items-center rounded-full bg-white/80 text-ink-soft shadow-md backdrop-blur transition hover:bg-white">
+              <button ref={menuBtn} type="button" aria-label="Spatial settings" aria-expanded={menu} onClick={() => setMenu((o) => !o)} className="grid h-9 w-9 place-items-center rounded-full bg-white/80 text-ink-soft shadow-md transition hover:bg-white">
                 <IconSliders size={17} />
               </button>
             </span>
@@ -763,7 +763,7 @@ export default function SpatialView() {
                   </button>
                 </Tip>
               ) : (
-                <button type="button" onClick={cleanUp} className="whitespace-nowrap rounded-full bg-white/80 px-3.5 py-1.5 text-sm text-ink-soft shadow-md backdrop-blur transition hover:bg-white">
+                <button type="button" onClick={cleanUp} className="whitespace-nowrap rounded-full bg-white/80 px-3.5 py-1.5 text-sm text-ink-soft shadow-md transition hover:bg-white">
                   Clean up
                 </button>
               )}
@@ -774,12 +774,12 @@ export default function SpatialView() {
             {!simple ? <ZoomControl className="pointer-events-auto" onZoom={(f) => scene.current?.zoom(f)} onFit={() => scene.current?.frameAll()} fitLabel="Fit all" /> : <span />}
           </div>
           {!note && !showPaused && !tipSeen && !simple && (
-            <button type="button" onClick={() => prefs({ tipSeen: true })} className="absolute inset-x-6 top-14 z-10 mx-auto max-w-sm rounded-2xl bg-white/85 px-3.5 py-2 text-center text-xs text-ink-soft shadow-md backdrop-blur">
+            <button type="button" onClick={() => prefs({ tipSeen: true })} className="absolute inset-x-6 top-14 z-10 mx-auto max-w-sm rounded-2xl bg-white/85 px-3.5 py-2 text-center text-xs text-ink-soft shadow-md">
               Drag a task or a group to move it. Pull a task out into the open, then drop it into another group. <b className="font-bold text-lilac-700 underline decoration-lilac-300 underline-offset-2">Got it</b>
             </button>
           )}
           {showPaused && (
-            <div role="status" className="absolute inset-x-6 top-14 z-10 mx-auto flex max-w-sm items-center gap-2 rounded-2xl bg-white/90 py-2 pl-3.5 pr-2 text-xs text-ink-soft shadow-md backdrop-blur">
+            <div role="status" className="absolute inset-x-6 top-14 z-10 mx-auto flex max-w-sm items-center gap-2 rounded-2xl bg-white/90 py-2 pl-3.5 pr-2 text-xs text-ink-soft shadow-md">
               <span className="min-w-0 flex-1">Motion tracking paused.</span>
               <button type="button" onClick={() => void track.current?.resume().then((ok) => !ok && setNote('Motion tracking is not available right now, so you can look around by dragging.'))} className="whitespace-nowrap rounded-full bg-lilac-500 px-3 py-1 text-white transition hover:bg-lilac-600">
                 Resume
@@ -793,7 +793,7 @@ export default function SpatialView() {
             </div>
           )}
           {note && (
-            <p role="status" className="absolute inset-x-6 top-14 z-10 mx-auto max-w-sm rounded-2xl bg-white/85 px-3.5 py-2 text-center text-xs text-ink-soft shadow-md backdrop-blur" onClick={() => setNote(null)}>
+            <p role="status" className="absolute inset-x-6 top-14 z-10 mx-auto max-w-sm rounded-2xl bg-white/85 px-3.5 py-2 text-center text-xs text-ink-soft shadow-md" onClick={() => setNote(null)}>
               {note}
             </p>
           )}

@@ -35,12 +35,6 @@ export function useBackdrop(view: BackdropView) {
  */
 export const Backdrop = forwardRef<HTMLDivElement, { view: BackdropView; transform?: string }>(function Backdrop({ view, transform }, ref) {
   const { url, look } = useBackdrop(view)
-  // (panels blur what is behind them only while a photo is there to soften)
-  useEffect(() => {
-    if (!url) return
-    document.documentElement.dataset.photo = ''
-    return () => void delete document.documentElement.dataset.photo
-  }, [url])
   if (!url) return null
   const a = look.veil
   return (

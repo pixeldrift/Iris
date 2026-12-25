@@ -91,9 +91,9 @@ function AchievementCard({ id, earned, result, onClose }: { id: string | null; e
   const locked = hidden || !got
   const p = result?.progress
   return createPortal(
-    <div className={`fixed inset-0 z-[var(--z-modal)] grid place-items-center bg-[#3a2a55]/35 p-4 backdrop-blur-[2px] ${closing ? 'pop-out' : 'pop-in'}`} onClick={onClose} role="presentation">
+    <div className={`fixed inset-0 z-[var(--z-modal)] grid place-items-center bg-[#3a2a55]/35 p-4 ${closing ? 'pop-out' : 'pop-in'}`} onClick={onClose} role="presentation">
       <div ref={panel} role="dialog" aria-modal="true" aria-label={hidden ? 'A secret achievement' : t!.name} tabIndex={-1} onClick={(e) => e.stopPropagation()} className="relative w-[18rem] max-w-full rounded-[1.6rem] p-2.5 shadow-[0_24px_60px_-20px_rgb(var(--lr-700)/0.55)] outline-none" style={{ background: locked ? 'linear-gradient(160deg,#ece6f4,#d9d0e6)' : `linear-gradient(155deg, hsl(${hue} 70% 88%), hsl(${hue} 60% 96%) 45%, hsl(${(hue + 40) % 360} 70% 90%))` }}>
-        <div className="rounded-[1.25rem] border border-white/80 bg-white/70 p-3 backdrop-blur">
+        <div className="rounded-[1.25rem] border border-white/80 bg-white/70 p-3">
           <div className="flex items-start justify-between gap-2">
             <h3 className="font-display text-lg font-bold italic leading-tight" style={{ color: locked ? '#6d6480' : `hsl(${hue} 45% 32%)` }}>
               {hidden ? 'A secret' : t!.name}

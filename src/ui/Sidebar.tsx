@@ -368,7 +368,7 @@ export function Sidebar() {
 
   return (
     <>
-      {open && !land && <div className="fixed inset-0 z-40 bg-ink/20 backdrop-blur-[2px] md:hidden" onClick={() => setSidebar(false)} />}
+      {open && !land && <div className="fixed inset-0 z-40 bg-ink/20 md:hidden" onClick={() => setSidebar(false)} />}
       <aside
         ref={asideRef}
         className={

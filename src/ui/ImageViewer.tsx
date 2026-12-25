@@ -155,11 +155,11 @@ export function ImageViewer({ images, full, workspaceId, initialIndex = 0, origi
           willChange: 'left,top,width,height,transform',
         }}
       />
-      <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={close} aria-label="Close image" className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 grid h-10 w-10 place-items-center rounded-full bg-black/35 text-white shadow-lg backdrop-blur-md transition hover:bg-black/50">
+      <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={close} aria-label="Close image" className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 grid h-10 w-10 place-items-center rounded-full bg-black/35 text-white shadow-lg transition hover:bg-black/50">
         <IconClose size={19} />
       </button>
       {images.length > 1 && (
-        <div className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/35 px-3 py-2 backdrop-blur-md">
+        <div className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/35 px-3 py-2">
           {images.map((_, i) => (
             <span key={i} aria-label={`Image ${i + 1}`} className={`h-1.5 rounded-full transition-all ${i === index ? 'w-4 bg-white' : 'w-1.5 bg-white/45'}`} />
           ))}
