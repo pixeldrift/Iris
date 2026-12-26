@@ -214,10 +214,42 @@ export function RepeatField({ task }: { task: Task }) {
   return (
     <div>
       <SegmentedToggle label="Repeat" value={active} options={PRESETS} onChange={choose} />
-      {goalOk && (
-        <p className="mt-2 text-xs text-ink-soft">
-          {r?.goal ? `${r.goal}× a ${per}, any day. Change it under Progress.` : 'Any day, a few times? Use Count under Progress.'}
-        </p>
+      {goalOk && r && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-soft">
+          {r.goal ? (
+            <>
+              <button type="button" onClick={() => r.goal && r.goal > 1 && set({ ...r, goal: r.goal - 1 })} aria-label={`Fewer a ${per}`} className="grid h-6 w-6 place-items-center rounded-full bg-white/60 hover:bg-white">
+                −
+              </button>
+              <span className="w-4 text-center text-sm font-semibold tabular-nums text-lilac-700">{r.goal}</span>
+              <button type="button" onClick={() => set({ ...r, goal: Math.min(99, (r.goal ?? 1) + 1) })} aria-label={`More a ${per}`} className="grid h-6 w-6 place-items-center rounded-full bg-white/60 hover:bg-white">
+                +
+              </button>
+              <span>× a {per}, on any day. It starts over each {per}; nothing to tick off if you miss.</span>
+              <button
+                type="button"
+                onClick={() => {
+                  const { goal: _g, ...rest } = r
+                  set({ ...rest, ...(r.freq === 'weekly' ? { byDay: [anchorDow] } : {}) })
+                }}
+                className="text-lilac-700 underline-offset-2 hover:underline"
+              >
+                Back to a set day
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                const { byDay: _b, ...rest } = r
+                set({ ...rest, goal: 3 })
+              }}
+              className="rounded-full bg-white/60 px-3 py-1 text-lilac-700 transition hover:bg-white"
+            >
+              Or: any day, a few times a {per}
+            </button>
+          )}
+        </div>
       )}
       {r && active === 'custom' && (
         <div className="mt-2.5 space-y-2.5 rounded-2xl bg-white/35 p-3">

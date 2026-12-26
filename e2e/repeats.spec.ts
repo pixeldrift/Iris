@@ -49,8 +49,8 @@ test.describe('goals: so many times, on no particular day', () => {
     await page.keyboard.press('n')
     await page.keyboard.type('Work out every week')
     await page.keyboard.press('Enter')
-    // the repeat box points to the one way of counting times: Count under Progress
-    await expect(page.getByText(/Use Count under Progress/)).toBeVisible()
+    // the repeat box offers it too
+    await expect(page.getByRole('button', { name: 'Or: any day, a few times a week' })).toBeVisible()
     const count = page.getByRole('button', { name: /^Count/ })
     if (!(await count.isVisible())) await page.getByRole('button', { name: /^Progress/ }).click()
     await count.click()
@@ -67,4 +67,32 @@ test.describe('goals: so many times, on no particular day', () => {
     await row.getByRole('button', { name: /Completed this one|Mark completed/ }).click()
     await expect.poll(async () => (await taskNamed(page, 'Work out'))?.log.length).toBe(3)
   })
+})
+
+test('"3 times a week, any day" is set right in the Repeat box, and starts over each week', async ({ page }) => {
+  await open(page)
+  await goto(page, 'List')
+  await page.keyboard.press('n')
+  await page.keyboard.type('Study every week')
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Or: any day, a few times a week' }).click()
+  await expect.poll(async () => (await taskNamed(page, 'Study'))?.repeat?.goal).toBe(3)
+  await expect(page.getByText(/× a week, on any day/)).toBeVisible()
+  await page.getByRole('button', { name: 'More a week' }).click()
+  await expect.poll(async () => (await taskNamed(page, 'Study'))?.repeat?.goal).toBe(4)
+  await page.getByRole('button', { name: 'Fewer a week' }).click()
+  await page.keyboard.press('Escape')
+  const row = page.locator('[data-card-id]').filter({ hasText: 'Study' }).first()
+  await expect(row).toContainText('0/3')
+  // last week's times do not count toward this week (the count is by the week of each date)
+  await page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem('lilac-v1')!)
+    const d = new Date(Date.now() - 8 * 864e5)
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    raw.state.tasks.find((t: { title: string }) => t.title.startsWith('Study')).log = [iso, iso, iso]
+    localStorage.setItem('lilac-v1', JSON.stringify(raw))
+  })
+  await page.reload()
+  await goto(page, 'List')
+  await expect(page.locator('[data-card-id]').filter({ hasText: 'Study' }).first()).toContainText('0/3')
 })
