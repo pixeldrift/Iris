@@ -152,3 +152,5 @@ What is still ahead is in [ROADMAP.md](ROADMAP.md).
 - **Snow over the whole interface; no content blurs.** The snow is one layer over the entire interface (under dialogs and the task panel). Nothing blurs the content behind it any more (no `backdrop-filter` or `backdrop-blur` anywhere): bubbles, panels, popovers and controls are plain translucent. The only blurs left are soft halos and the background photo itself, which is blurred as an image (`Backdrop`).
 
 - **"N times a week, any day" is set in the Repeat box.** The feature already existed (a goal, set with Count under Progress) but a user could not find it. A plain Daily, Weekly or Monthly repeat now shows "Or: any day, a few times a week" right under the choices, which makes it 3× with a − / + to change it and "Back to a set day". It starts over each period by itself: the count is by the week of each logged date, so a missed week never needs checking off. (`src/ui/KindFields.tsx`)
+
+- **Sidebar blur is back.** Without it the menu was just semi-transparent and hard to read. Only the sidebar panel blurs what is behind it (`.glass-blur`, one panel, a small cost); everything else stays unblurred.
