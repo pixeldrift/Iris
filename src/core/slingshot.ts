@@ -8,7 +8,7 @@ export const WIDTH = 1000
 export const HITS = 5
 /** the size a bubble is launched at, and the largest one may swell to */
 export const R0 = 38
-export const R_MAX = 420
+export const R_MAX = 140
 /** velocity per unit of pull; the longest pull; the slowing (per second); and the speed at which it counts as stopped */
 export const GAIN = 11.5
 export const MAX_PULL = 200
@@ -19,7 +19,7 @@ export const REST_SPEED = 32
 export const GROW = 420
 export const GAP = 0
 /** a pop reaches the bubbles whose edges are within this many of its own radius */
-export const NEAR = 0.9
+export const NEAR = 1.4
 
 export interface Ball {
   id: number

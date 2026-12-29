@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import * as sound from '../../audio/engine'
 import { satOf } from '../../core/color'
-import { addRow, centre, coloursOn, fly, isCleared, isLost, land, levelSpec, loseRowFor, makeGrid, points, ROW_H, widthOf, type Flight, type Grid, type LevelSpec } from '../../core/bubbleshot'
+import { addRow, centre, coloursOn, fly, isCleared, isLost, land, levelSpec, loseRowFor, makeGrid, points, ROW_H, scatter, widthOf, type Flight, type Grid, type LevelSpec } from '../../core/bubbleshot'
 import { useStore } from '../../state/store'
 import { isLocked } from '../../core/playlimit'
 import { usePlayLimit } from '../pond/usePlayLimit'
@@ -156,6 +156,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     next: { id: 0, colour: 0 } as Slot,
     shot: null as Shot | null,
     misses: 0,
+    lastDrop: 0,
     score: 0,
     level: 1,
     phase: 'idle' as 'idle' | 'play' | 'between' | 'over',
@@ -165,7 +166,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     cancel: false,
     dirty: true,
   }).current
-  const colours = Math.max(3, Math.min(palette.length, 5))
+  const colours = Math.max(3, Math.min(palette.length, 6))
   const hueOf = (c: number) => palette[c % palette.length] ?? 285
 
   const pick = () => {
@@ -195,6 +196,8 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     setCols(spec.cols)
     g.missLimit = spec.misses
     g.grid = makeGrid(spec.rows, spec.colours, Math.random, spec.cols)
+    scatter(g.grid, spec.colours, spec.loners)
+    g.lastDrop = Date.now()
     g.grid.loseRow = undefined
     g.base = 0
     g.misses = 0
@@ -217,6 +220,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     g.grid = { rows: saved.rows.map((r) => [...r]), off: saved.off, cols: saved.cols }
     g.base = 0
     g.misses = p.misses ?? 0
+    g.lastDrop = Date.now()
     g.shot = null
     g.cur = slot(p.cur ?? pick())
     g.next = slot(p.next ?? pick())
@@ -292,6 +296,7 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
       setAnnounce(`${popped.length} popped${dropped.length ? `, ${dropped.length} floated away` : ''}`)
     } else if (++g.misses >= g.missLimit) {
       g.misses = 0
+      g.lastDrop = Date.now()
       g.grid = addRow(g.grid, Math.max(1, coloursOn(g.grid).length || 1))
       g.base++
       setAnnounce('The ceiling came down')
@@ -344,6 +349,28 @@ export function BubbleShooter({ palette, onClose }: { palette: number[]; onClose
     sync()
     aim(g.angle)
   }
+
+  // from level 7 the ceiling also comes down on its own, every 25 seconds, so there is no taking all the time in the world
+  const dropRef = useRef<() => void>(() => {})
+  dropRef.current = () => {
+    g.misses = 0
+    g.lastDrop = Date.now()
+    g.grid = addRow(g.grid, Math.max(1, coloursOn(g.grid).length || 1))
+    g.base++
+    setAnnounce('The ceiling came down')
+    bank()
+    if (isLost(g.grid)) return end()
+    save()
+    sync({ landed: null, impact: { id: ++serial.current, x: 5, y: 1, strength: 0.6 } })
+    aim(g.angle)
+  }
+  useEffect(() => {
+    if (phase !== 'play' || level < 7) return
+    const t = window.setInterval(() => {
+      if (g.phase === 'play' && !g.shot && Date.now() - g.lastDrop >= 25_000) dropRef.current()
+    }, 1000)
+    return () => window.clearInterval(t)
+  }, [phase, level]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // the cluster gives a little where it was hit: nearer bubbles move more, away from the impact, and spring back
   useLayoutEffect(() => {

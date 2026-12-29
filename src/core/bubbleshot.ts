@@ -24,6 +24,8 @@ export interface LevelSpec {
   cols: number
   rows: number
   colours: number
+  /** bubbles on a new board that no neighbour matches, so the board has to be planned */
+  loners: number
   /** shots that pop nothing before the ceiling comes down */
   misses: number
 }
@@ -31,7 +33,16 @@ export const MIN_COLS = 6
 export const levelSpec = (level: number, maxColours: number): LevelSpec => {
   // the bubbles shrink a little every second level (not a big jump at the start), the ceiling comes down sooner and sooner
   const cols = Math.min(COLS, MIN_COLS + Math.floor((level - 1) / 2))
-  return { cols, rows: Math.min(loseRowFor(cols) - 3, 3 + Math.ceil(level * 1.5)), colours: Math.max(2, Math.min(maxColours, 2 + level)), misses: level >= 8 ? 2 : Math.max(3, 7 - level) }
+  const rows = Math.min(loseRowFor(cols) - 3, 3 + Math.ceil(level * 1.5))
+  return {
+    cols,
+    rows,
+    // three colours to begin with and a new one every second level
+    colours: Math.max(2, Math.min(maxColours, 3 + Math.floor((level - 1) / 2))),
+    // six wasted shots at first, two from level 5: every wasted shot then counts
+    misses: Math.max(2, 7 - level),
+    loners: level < 5 ? 0 : Math.min(8, Math.round(rows * cols * 0.03 * (level - 4))),
+  }
 }
 /** The row that ends the game, scaled with the width (a narrower board is a shorter one, the same shape with bigger bubbles). */
 export const loseRowFor = (cols: number) => Math.round((LOSE_ROW * cols) / COLS)
@@ -186,3 +197,14 @@ export const isLost = (g: Grid) => lowestRow(g) >= loseRowOf(g)
 
 /** Points: 10 for each bubble popped, 20 for each one that falls (more for bigger drops). */
 export const points = (popped: number, dropped: number) => popped * 10 + dropped * 20 + (dropped > 4 ? dropped * 10 : 0)
+
+/** Make `count` bubbles a colour none of their neighbours is (so each is on its own, and a shot has to be planned). Mutates the grid. */
+export function scatter(g: Grid, colours: number, count: number, rng: () => number = Math.random): void {
+  for (let k = 0; k < count; k++) {
+    const r = Math.floor(rng() * g.rows.length)
+    const c = Math.floor(rng() * g.rows[r].length)
+    const near = new Set(neighbours(g, { r, c }).map((n) => g.rows[n.r]?.[n.c]).filter((x): x is number => typeof x === 'number'))
+    const free = Array.from({ length: colours }, (_, i) => i).filter((i) => !near.has(i))
+    if (free.length) g.rows[r][c] = free[Math.floor(rng() * free.length)]
+  }
+}

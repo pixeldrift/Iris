@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { levelSpec, loseRowFor, addRow, centre, COLS, coloursOn, fly, isCleared, isLost, land, LOSE_ROW, makeGrid, neighbours, ROW_H, rowLen, type Grid } from './bubbleshot'
+import { levelSpec, loseRowFor, scatter, addRow, centre, COLS, coloursOn, fly, isCleared, isLost, land, LOSE_ROW, makeGrid, neighbours, ROW_H, rowLen, type Grid } from './bubbleshot'
 
 const empty = (rows: number): Grid => ({ off: 0, cols: COLS, rows: Array.from({ length: rows }, (_, r) => Array(rowLen(r, 0)).fill(null)) })
 
@@ -82,6 +82,25 @@ describe('bubble shooter', () => {
     for (let l = 1; l < 12; l++) expect(levelSpec(l + 1, 5).cols - levelSpec(l, 5).cols).toBeLessThanOrEqual(1)
     expect(a.rows).toBeLessThan(loseRowFor(a.cols))
     expect(z.rows).toBeLessThan(loseRowFor(z.cols))
+  })
+
+  it('harder in the ways planned: three colours to start and one more every other level (up to six), 6 misses falling to 2 by level 5, loners from level 5', () => {
+    expect(levelSpec(1, 6).colours).toBe(3)
+    expect(levelSpec(2, 6).colours).toBe(3)
+    expect(levelSpec(3, 6).colours).toBe(4)
+    expect(levelSpec(9, 6).colours).toBe(6)
+    expect(levelSpec(1, 6).misses).toBe(6)
+    expect(levelSpec(5, 6).misses).toBe(2)
+    expect(levelSpec(4, 6).loners).toBe(0)
+    expect(levelSpec(8, 6).loners).toBeGreaterThan(0)
+  })
+
+  it('scatter leaves bubbles that no neighbour matches', () => {
+    let n = 0
+    const g = makeGrid(6, 5, () => 0, 8) // all one colour
+    scatter(g, 5, 6, () => (n = (n * 7 + 3) % 10) / 10)
+    const lone = g.rows.flatMap((row, r) => row.map((v, c) => ({ v, r, c }))).filter(({ v, r, c }) => v !== 0 && neighbours(g, { r, c }).every((x) => g.rows[x.r]?.[x.c] !== v))
+    expect(lone.length).toBeGreaterThan(0)
   })
 
   it('a narrow board bounces off its own walls and is lost sooner', () => {
