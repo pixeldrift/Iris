@@ -52,7 +52,7 @@ export function ZoomControl({
     if (d && !d.moved) onZoom(factor)
   }
 
-  const btn = 'glass-soft grid h-9 w-9 touch-none select-none place-items-center rounded-full text-ink-soft transition hover:bg-white/80 active:scale-95'
+  const btn = 'glass-soft glass-blur grid h-9 w-9 touch-none select-none place-items-center rounded-full text-ink-soft transition hover:bg-white/80 active:scale-95'
   return (
     <div className={`flex items-center gap-1.5 ${className}`}>
       <Tip label="Zoom out">

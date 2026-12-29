@@ -154,3 +154,5 @@ What is still ahead is in [ROADMAP.md](ROADMAP.md).
 - **"N times a week, any day" is set in the Repeat box.** The feature already existed (a goal, set with Count under Progress) but a user could not find it. A plain Daily, Weekly or Monthly repeat now shows "Or: any day, a few times a week" right under the choices, which makes it 3× with a − / + to change it and "Back to a set day". It starts over each period by itself: the count is by the week of each logged date, so a missed week never needs checking off. (`src/ui/KindFields.tsx`)
 
 - **Sidebar blur is back.** Without it the menu was just semi-transparent and hard to read. Only the sidebar panel blurs what is behind it (`.glass-blur`, one panel, a small cost); everything else stays unblurred.
+
+- **Blur, only where something moves behind.** `.glass-blur` (the frosted look) is back on the sidebar, the Timeline's sticky date and label headers (bars scroll under them) and the zoom buttons (bubbles sit under them). Dialogs, popovers, menus, the task panel and the big view cards stay unblurred: they are nearly opaque or have only the plain background behind them.
